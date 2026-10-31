@@ -413,9 +413,8 @@ class ListenRoomNotifier extends Notifier<ListenRoomState> {
     final List<ListenRoomUser> prev = state.users;
     state = state.copyWith(users: users);
     // 角色与本地 phase 不一致时拉回（服务端权威，第二十七批防御纵深）
-    final ListenRoomPhase expectPhase = _svc.isCreator
-        ? ListenRoomPhase.host
-        : ListenRoomPhase.guest;
+    final ListenRoomPhase expectPhase =
+        _svc.isCreator ? ListenRoomPhase.host : ListenRoomPhase.guest;
     if (state.inRoom && state.phase != expectPhase && !state.busy) {
       state = state.copyWith(phase: expectPhase);
     }
@@ -481,9 +480,8 @@ class ListenRoomNotifier extends Notifier<ListenRoomState> {
     );
     _startMemberLoop();
     _svc.startSync();
-    AppNotify.show(server.iAmHost
-        ? '检测到你的房间仍在进行中，已恢复连接'
-        : '检测到你仍在好友的一起听房间中，已恢复连接');
+    AppNotify.show(
+        server.iAmHost ? '检测到你的房间仍在进行中，已恢复连接' : '检测到你仍在好友的一起听房间中，已恢复连接');
   }
 
   /// 创建房间（官方语义：已有房间时返回已存在的房间）

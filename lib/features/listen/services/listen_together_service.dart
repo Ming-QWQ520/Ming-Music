@@ -317,7 +317,10 @@ class ListenTogetherService {
       extractListenHostId(info);
 
   /// 以恢复姿态回填本地房间状态（服务端会话自愈用，不触发任何写通路）。
-  void resumeRoom({required String roomId, required int inviterId, required bool isCreator}) {
+  void resumeRoom(
+      {required String roomId,
+      required int inviterId,
+      required bool isCreator}) {
     _roomId = roomId;
     _inviterId = inviterId;
     _isCreator = isCreator;
@@ -659,13 +662,21 @@ void debugListenLog(String message) {
 int? extractListenHostId(Map<String, Object?>? info) {
   if (info == null) return null;
   const List<String> intKeys = <String>[
-    'hostUserId', 'hostId', 'creatorId', 'createUserId', 'ownerId',
-    'roomOwnerId', 'anchorUserId',
+    'hostUserId',
+    'hostId',
+    'creatorId',
+    'createUserId',
+    'ownerId',
+    'roomOwnerId',
+    'anchorUserId',
   ];
   for (final String k in intKeys) {
     final Object? v = info[k];
-    final int? id =
-        v is num ? v.toInt() : v is String ? int.tryParse(v) : null;
+    final int? id = v is num
+        ? v.toInt()
+        : v is String
+            ? int.tryParse(v)
+            : null;
     if (id != null && id > 0) return id;
   }
   final Object? users = info['roomUsers'];
@@ -675,23 +686,36 @@ int? extractListenHostId(Map<String, Object?>? info) {
       for (final String k in const <String>['isHost', 'isCreator']) {
         if (u[k] == true || u[k] == 1 || u[k] == '1') {
           final Object? uid = u['userId'];
-          final int? id =
-              uid is num ? uid.toInt() : uid is String ? int.tryParse(uid) : null;
+          final int? id = uid is num
+              ? uid.toInt()
+              : uid is String
+                  ? int.tryParse(uid)
+                  : null;
           if (id != null && id > 0) return id;
         }
       }
       const List<String> roleKeys = <String>[
-        'userType', 'userRole', 'role', 'userIdentity', 'memberType',
+        'userType',
+        'userRole',
+        'role',
+        'userIdentity',
+        'memberType',
       ];
       for (final String k in roleKeys) {
         final Object? v = u[k];
         // 常见约定：1=房主（TYPE_HOST），0/2=普通成员
-        final int? role =
-            v is num ? v.toInt() : v is String ? int.tryParse(v) : null;
+        final int? role = v is num
+            ? v.toInt()
+            : v is String
+                ? int.tryParse(v)
+                : null;
         if (role == 1) {
           final Object? uid = u['userId'];
-          final int? id =
-              uid is num ? uid.toInt() : uid is String ? int.tryParse(uid) : null;
+          final int? id = uid is num
+              ? uid.toInt()
+              : uid is String
+                  ? int.tryParse(uid)
+                  : null;
           if (id != null && id > 0) return id;
         }
       }
