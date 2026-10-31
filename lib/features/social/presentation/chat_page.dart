@@ -59,7 +59,8 @@ class _ChatPageState extends ConsumerState<ChatPage> {
     super.initState();
     unawaited(_loadMe());
     unawaited(_load());
-    _poll = Timer.periodic(const Duration(seconds: 5), (_) => _load(silent: true));
+    _poll =
+        Timer.periodic(const Duration(seconds: 5), (_) => _load(silent: true));
   }
 
   @override
@@ -229,8 +230,8 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                             : ListView.builder(
                                 controller: _scroll,
                                 reverse: true,
-                                padding: const EdgeInsets.fromLTRB(
-                                    14, 10, 14, 10),
+                                padding:
+                                    const EdgeInsets.fromLTRB(14, 10, 14, 10),
                                 itemCount: _msgs.length + (_more ? 1 : 0),
                                 itemBuilder: (BuildContext context, int i) {
                                   if (i >= _msgs.length) {
@@ -308,15 +309,13 @@ class _Bubble extends StatelessWidget {
             self ? MainAxisAlignment.end : MainAxisAlignment.start,
         children: <Widget>[
           if (!self) ...<Widget>[
-            UserAvatar(
-                url: avatarUrl, nickname: name, userId: uid, radius: 16),
+            UserAvatar(url: avatarUrl, nickname: name, userId: uid, radius: 16),
             const SizedBox(width: 8),
           ],
           Flexible(
             child: Column(
-              crossAxisAlignment: self
-                  ? CrossAxisAlignment.end
-                  : CrossAxisAlignment.start,
+              crossAxisAlignment:
+                  self ? CrossAxisAlignment.end : CrossAxisAlignment.start,
               children: <Widget>[
                 if (msg.invite != null)
                   _InviteCard(
@@ -328,8 +327,8 @@ class _Bubble extends StatelessWidget {
                   Container(
                     constraints: BoxConstraints(
                         maxWidth: MediaQuery.of(context).size.width * 0.64),
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 9),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                     decoration: BoxDecoration(
                       color: self
                           ? AppConstants.brandColor.withValues(alpha: 0.9)
@@ -338,10 +337,8 @@ class _Bubble extends StatelessWidget {
                       borderRadius: BorderRadius.only(
                         topLeft: const Radius.circular(14),
                         topRight: const Radius.circular(14),
-                        bottomLeft:
-                            Radius.circular(self ? 14 : 4),
-                        bottomRight:
-                            Radius.circular(self ? 4 : 14),
+                        bottomLeft: Radius.circular(self ? 14 : 4),
+                        bottomRight: Radius.circular(self ? 4 : 14),
                       ),
                     ),
                     child: Text(
@@ -349,9 +346,8 @@ class _Bubble extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 13.5,
                         height: 1.4,
-                        color: self
-                            ? Colors.white
-                            : theme.colorScheme.onSurface,
+                        color:
+                            self ? Colors.white : theme.colorScheme.onSurface,
                       ),
                     ),
                   ),
@@ -365,8 +361,7 @@ class _Bubble extends StatelessWidget {
           ),
           if (self) ...<Widget>[
             const SizedBox(width: 8),
-            UserAvatar(
-                url: avatarUrl, nickname: name, userId: uid, radius: 16),
+            UserAvatar(url: avatarUrl, nickname: name, userId: uid, radius: 16),
           ],
         ],
       ),
@@ -397,8 +392,7 @@ class _InviteCard extends StatelessWidget {
         color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-            color: AppConstants.brandColor.withValues(alpha: 0.55),
-            width: 1.2),
+            color: AppConstants.brandColor.withValues(alpha: 0.55), width: 1.2),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -451,8 +445,7 @@ class _InviteCard extends StatelessWidget {
           else
             Text('等待对方点击链接加入，保持房间开启',
                 style: TextStyle(
-                    fontSize: 10.5,
-                    color: theme.colorScheme.onSurfaceVariant)),
+                    fontSize: 10.5, color: theme.colorScheme.onSurfaceVariant)),
         ],
       ),
     );
@@ -478,7 +471,8 @@ class _InputBar extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.fromLTRB(14, 8, 10, 8),
         decoration: BoxDecoration(
-          color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
+          color:
+              theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
         ),
         child: Row(
           children: <Widget>[
@@ -493,11 +487,11 @@ class _InputBar extends StatelessWidget {
                 decoration: InputDecoration(
                   hintText: '输入消息…',
                   isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 14, vertical: 10),
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   filled: true,
-                  fillColor:
-                      theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                  fillColor: theme.colorScheme.surfaceContainerHighest
+                      .withValues(alpha: 0.5),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(20),
                     borderSide: BorderSide.none,

@@ -43,8 +43,7 @@ class ListenTogetherPage extends ConsumerStatefulWidget {
   final int? initialInviterId;
 
   @override
-  ConsumerState<ListenTogetherPage> createState() =>
-      _ListenTogetherPageState();
+  ConsumerState<ListenTogetherPage> createState() => _ListenTogetherPageState();
 }
 
 class _ListenTogetherPageState extends ConsumerState<ListenTogetherPage> {
@@ -64,8 +63,7 @@ class _ListenTogetherPageState extends ConsumerState<ListenTogetherPage> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final ListenRoomNotifier notifier =
-          ref.read(listenRoomProvider.notifier);
+      final ListenRoomNotifier notifier = ref.read(listenRoomProvider.notifier);
       unawaited(notifier.refreshLogin());
       _handleIncomingInvite();
     });
@@ -79,8 +77,7 @@ class _ListenTogetherPageState extends ConsumerState<ListenTogetherPage> {
 
   /// 深链参数优先 → 自动加入；否则读剪贴板识别邀请给出确认卡
   Future<void> _handleIncomingInvite() async {
-    final ListenRoomNotifier notifier =
-        ref.read(listenRoomProvider.notifier);
+    final ListenRoomNotifier notifier = ref.read(listenRoomProvider.notifier);
     final ListenRoomState st = ref.read(listenRoomProvider);
     final String? deepRoom = widget.initialRoomId;
     final int? deepInviter = widget.initialInviterId;
@@ -91,8 +88,7 @@ class _ListenTogetherPageState extends ConsumerState<ListenTogetherPage> {
         !st.inRoom) {
       _autoJoinDone = true;
       _inviteCtrl.text = '$deepRoom|$deepInviter';
-      final String? err =
-          await notifier.joinRoom(deepRoom, deepInviter ?? 0);
+      final String? err = await notifier.joinRoom(deepRoom, deepInviter ?? 0);
       if (!mounted) return;
       if (err != null) {
         AppNotify.show(err);
@@ -178,9 +174,9 @@ class _ListenTogetherPageState extends ConsumerState<ListenTogetherPage> {
     // 房间列表点播：换到该曲并上报 GOTO（其余成员跟随）
     _svc.suppressReportFor(const Duration(seconds: 2));
     await ref.read(playerProvider.notifier).playSongs(
-          <Track>[t],
-          queueTitle: '一起听',
-        );
+      <Track>[t],
+      queueTitle: '一起听',
+    );
   }
 
   Future<void> _leave({bool end = false}) async {
@@ -358,8 +354,7 @@ class _ListenTogetherPageState extends ConsumerState<ListenTogetherPage> {
               users: st.users,
               onShare: () =>
                   ref.read(listenRoomProvider.notifier).shareInvite(),
-              onCopy: () =>
-                  ref.read(listenRoomProvider.notifier).copyInvite(),
+              onCopy: () => ref.read(listenRoomProvider.notifier).copyInvite(),
               onInviteFriends: () => context.push('/friends'),
               onRefresh: () => ref
                   .read(listenRoomProvider.notifier)
@@ -392,8 +387,7 @@ class _ListenTogetherPageState extends ConsumerState<ListenTogetherPage> {
           if (st.notice.isNotEmpty) ...<Widget>[
             const SizedBox(height: 14),
             Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
                 color: theme.colorScheme.surfaceContainerHighest
                     .withValues(alpha: 0.5),
@@ -540,8 +534,8 @@ class _InviteConfirmCard extends StatelessWidget {
               const SizedBox(width: 8),
               const Expanded(
                 child: Text('检测到好友的一起听邀请',
-                    style: TextStyle(
-                        fontSize: 13.5, fontWeight: FontWeight.w700)),
+                    style:
+                        TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
               ),
               GestureDetector(
                 onTap: onDismiss,
@@ -562,8 +556,7 @@ class _InviteConfirmCard extends StatelessWidget {
                 backgroundColor: AppConstants.brandColor,
               ),
               onPressed: onJoin,
-              icon: const Icon(Icons.connect_without_contact_rounded,
-                  size: 17),
+              icon: const Icon(Icons.connect_without_contact_rounded, size: 17),
               label: const Text('立即加入'),
             ),
           ),

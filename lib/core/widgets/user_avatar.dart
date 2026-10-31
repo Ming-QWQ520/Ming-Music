@@ -211,8 +211,7 @@ class _UserAvatarState extends State<UserAvatar> {
   Future<void> _load() async {
     final String url = widget.url.trim();
     if (url.isEmpty || !url.startsWith('http')) return;
-    final Uint8List? bytes =
-        await fetchBytes(url, CoverSize.small).timeout(
+    final Uint8List? bytes = await fetchBytes(url, CoverSize.small).timeout(
       const Duration(seconds: 15),
       onTimeout: () => null,
     );

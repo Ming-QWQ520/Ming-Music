@@ -218,10 +218,8 @@ class NeteaseApi {
         request.add(utf8.encode(text));
         final HttpClientResponse response =
             await request.close().timeout(_timeout);
-        final String respText = await response
-            .transform(utf8.decoder)
-            .join()
-            .timeout(_timeout);
+        final String respText =
+            await response.transform(utf8.decoder).join().timeout(_timeout);
         if (response.statusCode != 200) {
           throw ApiException('HTTP ${response.statusCode}',
               code: response.statusCode);

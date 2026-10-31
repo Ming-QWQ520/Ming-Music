@@ -13,8 +13,7 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/services.dart'
-    show Clipboard, ClipboardData;
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/netease_models.dart' show Song;
@@ -71,8 +70,7 @@ ListenInvite? parseListenInvite(String raw) {
   final String s = raw.trim();
   if (s.isEmpty) return null;
   final RegExpMatch? room =
-      RegExp(r'roomId\s*=\s*([^&\s<>]+)', caseSensitive: false)
-          .firstMatch(s);
+      RegExp(r'roomId\s*=\s*([^&\s<>]+)', caseSensitive: false).firstMatch(s);
   final RegExpMatch? inviter =
       RegExp(r'inviterId\s*=\s*([^&\s<>]+)', caseSensitive: false)
           .firstMatch(s);
@@ -222,8 +220,7 @@ class ListenRoomNotifier extends Notifier<ListenRoomState> {
       _startMemberLoop();
       unawaited(_ensureLogin().then<void>((_) => refreshStatus(silent: true)));
       return ListenRoomState(
-        phase:
-            _svc.isCreator ? ListenRoomPhase.host : ListenRoomPhase.guest,
+        phase: _svc.isCreator ? ListenRoomPhase.host : ListenRoomPhase.guest,
         roomId: _svc.roomId ?? '',
         inviterId: _svc.inviterId,
       );
@@ -306,7 +303,8 @@ class ListenRoomNotifier extends Notifier<ListenRoomState> {
     // 加入对齐命令（服务端为新成员合成的 self/clientSeq=0 命令）：
     // 只对「加入方」生效 —— 房主不被合成命令劫持（否则开房瞬间可能被
     // 强制切到公布列表第一首）。
-    final bool selfAlignment = cmd.userId == _svc.myUserId && cmd.clientSeq == 0;
+    final bool selfAlignment =
+        cmd.userId == _svc.myUserId && cmd.clientSeq == 0;
     if (selfAlignment && _svc.isCreator) return;
     // 未装载过任何歌曲（loaded=false）时：换歌型命令（GOTO/PLAY/seek 指向
     // 不同歌）仍要应用 —— 新用户点邀请加入应当直接开播房内歌曲；
@@ -383,8 +381,7 @@ class ListenRoomNotifier extends Notifier<ListenRoomState> {
 
     // ③ 进度（仅同曲 seek）
     if (cmd.isSeek && currentId == cmd.targetSongId) {
-      await notifier
-          .seek(Duration(milliseconds: progressMs.clamp(0, 1 << 31)));
+      await notifier.seek(Duration(milliseconds: progressMs.clamp(0, 1 << 31)));
     }
   }
 
@@ -400,9 +397,8 @@ class ListenRoomNotifier extends Notifier<ListenRoomState> {
     _lastReportedSongId = null;
     _lastReportedPlaying = null;
     unawaited(_svc.leave());
-    final String notice = wasCreator
-        ? '一起听房间已失效，请重新创建房间并重新邀请好友'
-        : '一起听房间已失效，请让好友重新发起邀请后再加入';
+    final String notice =
+        wasCreator ? '一起听房间已失效，请重新创建房间并重新邀请好友' : '一起听房间已失效，请让好友重新发起邀请后再加入';
     state = ListenRoomState(
       loggedIn: state.loggedIn,
       nickname: state.nickname,
@@ -532,8 +528,7 @@ class ListenRoomNotifier extends Notifier<ListenRoomState> {
   /// 解析剪贴板中的邀请信息（一起听页/面板打开时调用）
   Future<ListenInvite?> readInviteFromClipboard() async {
     try {
-      final ClipboardData? data =
-          await Clipboard.getData(Clipboard.kTextPlain);
+      final ClipboardData? data = await Clipboard.getData(Clipboard.kTextPlain);
       final String? text = data?.text;
       if (text == null || text.isEmpty) return null;
       return parseListenInvite(text);
@@ -589,12 +584,13 @@ class ListenRoomNotifier extends Notifier<ListenRoomState> {
         '若无法点击，复制邀请串到 MingMusic「一起听 → 加入一起听」粘贴：\n'
         '$rid|${_svc.inviterId}';
     try {
-      final Map<String, Object?> res = await ref
-          .read(neteaseApiProvider)
-          .post('/send/text', <String, String>{
-        'user_ids': '$friendId',
-        'msg': msg,
-      }, throwOnCode: false);
+      final Map<String, Object?> res = await ref.read(neteaseApiProvider).post(
+          '/send/text',
+          <String, String>{
+            'user_ids': '$friendId',
+            'msg': msg,
+          },
+          throwOnCode: false);
       final int code = (res['code'] as num?)?.toInt() ?? 0;
       if (code == 200) {
         AppNotify.success('已把一起听邀请私信给 $friendName');
@@ -610,8 +606,7 @@ class ListenRoomNotifier extends Notifier<ListenRoomState> {
   Future<void> shareInvite() async {
     final String rid = state.roomId;
     if (rid.isEmpty) return;
-    await PlatformActions.shareText(
-        buildListenShareText(rid, _svc.inviterId));
+    await PlatformActions.shareText(buildListenShareText(rid, _svc.inviterId));
   }
 
   /// 复制邀请串（纯 roomId|inviterId）
@@ -623,7 +618,6 @@ class ListenRoomNotifier extends Notifier<ListenRoomState> {
 }
 
 /// 一起听房间全局状态（keepAlive：进程内常驻，页面/面板/播放页共享）
-final NotifierProvider<ListenRoomNotifier, ListenRoomState>
-    listenRoomProvider =
+final NotifierProvider<ListenRoomNotifier, ListenRoomState> listenRoomProvider =
     NotifierProvider<ListenRoomNotifier, ListenRoomState>(
         ListenRoomNotifier.new);

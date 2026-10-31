@@ -177,8 +177,7 @@ void main() {
     });
 
     test('旧纯数字 roomId 兼容', () {
-      final ListenInvite? invite =
-          parseListenInvite('1873123456789|36547588');
+      final ListenInvite? invite = parseListenInvite('1873123456789|36547588');
       expect(invite, isNotNull);
       expect(invite!.roomId, '1873123456789');
     });
@@ -208,10 +207,8 @@ void main() {
     test('同一命令 serverSeq 变化后元组仍相同（判重不失效）', () {
       // 实测：同一命令两次读取 serverSeq 不同（服务端时间戳），
       // 元组判重必须不受 serverSeq 影响
-      final ListenPlayCommand a =
-          cmd(serverSeq: 1793444806105);
-      final ListenPlayCommand b =
-          cmd(serverSeq: 1793444943933);
+      final ListenPlayCommand a = cmd(serverSeq: 1793444806105);
+      final ListenPlayCommand b = cmd(serverSeq: 1793444943933);
       expect(a.identity, b.identity);
     });
 

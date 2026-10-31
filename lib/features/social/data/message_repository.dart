@@ -46,8 +46,7 @@ class Conversation {
   final int newMsgCount;
 
   static Conversation fromJson(Map<String, Object?> j, int myId) {
-    final Map<String, Object?>? from =
-        j['fromUser'] as Map<String, Object?>?;
+    final Map<String, Object?>? from = j['fromUser'] as Map<String, Object?>?;
     final Map<String, Object?>? to = j['toUser'] as Map<String, Object?>?;
     // 对方 = fromUser 不是自己就是 fromUser，否则是 toUser（Zephyr 同款）
     final Map<String, Object?>? other =
@@ -86,8 +85,7 @@ class ChatMessage {
   final ListenInvite? invite;
 
   static ChatMessage fromJson(Map<String, Object?> j, int myId) {
-    final Map<String, Object?>? from =
-        j['fromUser'] as Map<String, Object?>?;
+    final Map<String, Object?>? from = j['fromUser'] as Map<String, Object?>?;
     final Map<String, Object?>? to = j['toUser'] as Map<String, Object?>?;
     final int fromId = (from?['userId'] as num?)?.toInt() ?? 0;
     final String content = parseMsgField(j['msg']);

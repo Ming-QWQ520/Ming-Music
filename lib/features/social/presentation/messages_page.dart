@@ -51,12 +51,10 @@ class _MessagesPageState extends ConsumerState<MessagesPage> {
           ? _NotLoggedIn(onLogin: () => showLoginSheet(context))
           : RefreshIndicator(
               color: AppConstants.brandColor,
-              onRefresh: () =>
-                  ref.read(conversationsProvider.notifier).load(),
+              onRefresh: () => ref.read(conversationsProvider.notifier).load(),
               child: NotificationListener<ScrollNotification>(
                 onNotification: (ScrollNotification n) {
-                  if (n.metrics.pixels >
-                      n.metrics.maxScrollExtent - 240) {
+                  if (n.metrics.pixels > n.metrics.maxScrollExtent - 240) {
                     unawaited(
                         ref.read(conversationsProvider.notifier).loadMore());
                   }
@@ -97,8 +95,7 @@ class _MessagesPageState extends ConsumerState<MessagesPage> {
             child: Text('加载失败：${st.error}',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                    fontSize: 12.5,
-                    color: theme.colorScheme.onSurfaceVariant)),
+                    fontSize: 12.5, color: theme.colorScheme.onSurfaceVariant)),
           ),
           const SizedBox(height: 14),
           Center(
@@ -117,12 +114,10 @@ class _MessagesPageState extends ConsumerState<MessagesPage> {
         padding: const EdgeInsets.all(24),
         children: const <Widget>[
           SizedBox(height: 60),
-          Icon(Icons.mail_outline_rounded,
-              size: 44, color: Colors.grey),
+          Icon(Icons.mail_outline_rounded, size: 44, color: Colors.grey),
           SizedBox(height: 12),
           Center(
-            child: Text('暂无私信，去好友页邀请好友一起听吧',
-                style: TextStyle(fontSize: 13)),
+            child: Text('暂无私信，去好友页邀请好友一起听吧', style: TextStyle(fontSize: 13)),
           ),
         ],
       );
@@ -249,9 +244,8 @@ String _formatTime(int ms) {
   if (ms <= 0) return '';
   final DateTime d = DateTime.fromMillisecondsSinceEpoch(ms);
   final DateTime now = DateTime.now();
-  final bool today = d.year == now.year &&
-      d.month == now.month &&
-      d.day == now.day;
+  final bool today =
+      d.year == now.year && d.month == now.month && d.day == now.day;
   final String hh = d.hour.toString().padLeft(2, '0');
   final String mm = d.minute.toString().padLeft(2, '0');
   if (today) return '$hh:$mm';
@@ -273,8 +267,7 @@ class _NotLoggedIn extends StatelessWidget {
           Icon(Icons.mail_outline_rounded,
               size: 44, color: theme.colorScheme.onSurfaceVariant),
           const SizedBox(height: 12),
-          const Text('登录后查看与好友的私信',
-              style: TextStyle(fontSize: 13)),
+          const Text('登录后查看与好友的私信', style: TextStyle(fontSize: 13)),
           const SizedBox(height: 14),
           FilledButton(
             style: FilledButton.styleFrom(

@@ -12,8 +12,7 @@ library;
 import 'dart:async' show unawaited;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart'
-    show Clipboard, ClipboardData;
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -53,8 +52,7 @@ class _ListenRoomSheetState extends ConsumerState<_ListenRoomSheet> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final ListenRoomNotifier notifier =
-          ref.read(listenRoomProvider.notifier);
+      final ListenRoomNotifier notifier = ref.read(listenRoomProvider.notifier);
       unawaited(notifier.refreshLogin());
       unawaited(_detectClipboardInvite());
     });
@@ -77,11 +75,10 @@ class _ListenRoomSheetState extends ConsumerState<_ListenRoomSheet> {
   }
 
   Future<void> _join(ListenInvite invite) async {
-    final String? err =
-        await ref.read(listenRoomProvider.notifier).joinRoom(
-              invite.roomId,
-              invite.inviterId,
-            );
+    final String? err = await ref.read(listenRoomProvider.notifier).joinRoom(
+          invite.roomId,
+          invite.inviterId,
+        );
     if (!mounted) return;
     if (err != null) {
       AppNotify.show(err);
@@ -179,8 +176,7 @@ class _ListenRoomSheetState extends ConsumerState<_ListenRoomSheet> {
                         children: <Widget>[
                           const Text('一起听',
                               style: TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w800)),
+                                  fontSize: 17, fontWeight: FontWeight.w800)),
                           Text(
                             st.inRoom
                                 ? (st.phase == ListenRoomPhase.host
@@ -227,8 +223,7 @@ class _ListenRoomSheetState extends ConsumerState<_ListenRoomSheet> {
                           _InviteFoundCard(
                             invite: _clipInvite!,
                             onJoin: () => _join(_clipInvite!),
-                            onDismiss: () =>
-                                setState(() => _clipInvite = null),
+                            onDismiss: () => setState(() => _clipInvite = null),
                           ),
                           const SizedBox(height: 12),
                         ],
@@ -254,8 +249,8 @@ class _ListenRoomSheetState extends ConsumerState<_ListenRoomSheet> {
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(st.notice,
-                              style: const TextStyle(
-                                  fontSize: 12, height: 1.4)),
+                              style:
+                                  const TextStyle(fontSize: 12, height: 1.4)),
                         ),
                       ],
                     ],
@@ -282,7 +277,8 @@ class _LoginCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
+        color:
+            theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
@@ -291,14 +287,12 @@ class _LoginCard extends StatelessWidget {
               size: 20, color: theme.colorScheme.onSurfaceVariant),
           const SizedBox(width: 10),
           const Expanded(
-            child: Text('一起听需要登录网易云账号（双方都要）',
-                style: TextStyle(fontSize: 13)),
+            child: Text('一起听需要登录网易云账号（双方都要）', style: TextStyle(fontSize: 13)),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: AppConstants.brandColor,
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             ),
             onPressed: () => showLoginSheet(context),
             child: const Text('去登录'),
@@ -364,8 +358,7 @@ class _InviteFoundCard extends StatelessWidget {
                 backgroundColor: AppConstants.brandColor,
               ),
               onPressed: onJoin,
-              icon: const Icon(Icons.connect_without_contact_rounded,
-                  size: 17),
+              icon: const Icon(Icons.connect_without_contact_rounded, size: 17),
               label: const Text('立即加入'),
             ),
           ),
@@ -492,8 +485,7 @@ class _FriendsEntry extends StatelessWidget {
           context.push('/friends');
         },
         icon: Icon(Icons.group_rounded,
-            size: 17,
-            color: theme.colorScheme.onSurfaceVariant),
+            size: 17, color: theme.colorScheme.onSurfaceVariant),
         label: Text('打开好友列表，直接私信邀请',
             style: TextStyle(
                 fontSize: 12.5, color: theme.colorScheme.onSurfaceVariant)),
@@ -625,8 +617,7 @@ class _RoomPanel extends ConsumerWidget {
                   AppNotify.show(err ?? '已把当前队列公布到房间');
                 },
                 icon: const Icon(Icons.playlist_add_check_rounded, size: 16),
-                label: const Text('公布当前队列',
-                    style: TextStyle(fontSize: 12.5)),
+                label: const Text('公布当前队列', style: TextStyle(fontSize: 12.5)),
               ),
             ),
             const SizedBox(width: 10),
@@ -650,8 +641,7 @@ class _RoomPanel extends ConsumerWidget {
     );
   }
 
-  int _myUserId(WidgetRef ref) =>
-      ref.read(listenServiceProvider).myUserId;
+  int _myUserId(WidgetRef ref) => ref.read(listenServiceProvider).myUserId;
 }
 
 /// 成员头像堆叠（正常渲染保证：空头像/加载失败/超长昵称都有兜底）
