@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart'
     show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/api/netease_api.dart' show apiPayload;
 import '../../../core/constants/app_constants.dart';
@@ -457,6 +458,21 @@ class _FriendCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
+              // 需求（第二十六批）：私信直达 —— 点击进聊天页
+              // （邀请闭环：聊天页里发/收邀请卡，对方点击即加入）
+              IconButton(
+                tooltip: '发私信',
+                onPressed: () {
+                  context.push('/messages/${user.userId}'
+                      '?name=${Uri.encodeComponent(user.nickname.isEmpty ? '用户${user.userId}' : user.nickname)}'
+                      '&avatar=${Uri.encodeComponent(user.avatarUrl)}');
+                },
+                icon: Icon(
+                  Icons.chat_bubble_outline_rounded,
+                  size: 20,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
               _InviteBadge(inRoom: inRoom),
             ],
           ),

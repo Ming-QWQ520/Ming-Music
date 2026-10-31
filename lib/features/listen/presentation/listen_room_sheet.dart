@@ -20,6 +20,8 @@ import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/widgets/app_notify.dart';
 import '../../../core/widgets/sheet_host.dart' show GlassSheet, showMingSheet;
+import '../../../core/widgets/user_avatar.dart'
+    show UserAvatar, avatarDisplayName;
 import '../../auth/presentation/login_sheet.dart' show showLoginSheet;
 import '../providers/listen_room_provider.dart';
 import '../services/listen_together_service.dart' show ListenRoomUser;
@@ -675,7 +677,7 @@ class _MemberStrip extends StatelessWidget {
       );
     }
     return SizedBox(
-      height: 52,
+      height: 56,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: users.length,
@@ -684,28 +686,44 @@ class _MemberStrip extends StatelessWidget {
           final ListenRoomUser u = users[index];
           final bool isMe = u.userId == myUserId;
           return SizedBox(
-            width: 56,
+            width: 60,
             child: Column(
               children: <Widget>[
-                CircleAvatar(
-                  radius: 17,
-                  backgroundColor:
-                      theme.colorScheme.primary.withValues(alpha: 0.16),
-                  backgroundImage: u.avatarUrl.isNotEmpty
-                      ? NetworkImage(u.avatarUrl)
-                      : null,
-                  onBackgroundImageError: u.avatarUrl.isEmpty
-                      ? null
-                      : (_, __) {},
-                  child: u.avatarUrl.isEmpty
-                      ? Icon(Icons.person_rounded,
-                          size: 17,
-                          color: theme.colorScheme.onSurfaceVariant)
-                      : null,
+                // 需求（第二十六批）：双方头像 —— UserAvatar 统一兜底
+                // （无头像/加载失败/匿名号昵称为空 → 首字彩色圆）
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: <Widget>[
+                    UserAvatar(
+                      url: u.avatarUrl,
+                      nickname: u.nickname,
+                      userId: u.userId,
+                      radius: 17,
+                    ),
+                    if (isMe)
+                      Positioned(
+                        right: -2,
+                        bottom: -2,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 4, vertical: 1),
+                          decoration: BoxDecoration(
+                            color: AppConstants.brandColor,
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: Colors.white, width: 1),
+                          ),
+                          child: const Text('我',
+                              style: TextStyle(
+                                  fontSize: 8,
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w800)),
+                        ),
+                      ),
+                  ],
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 4),
                 Text(
-                  u.nickname.isEmpty ? '用户${u.userId}' : u.nickname,
+                  avatarDisplayName(u.nickname, u.userId),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(

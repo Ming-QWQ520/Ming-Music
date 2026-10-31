@@ -19,6 +19,8 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/api/netease_models.dart' show Song;
 import '../../../core/widgets/cover_image.dart';
 import '../../../core/widgets/app_notify.dart';
+import '../../../core/widgets/user_avatar.dart'
+    show UserAvatar, avatarDisplayName;
 import '../../auth/presentation/login_sheet.dart' show showLoginSheet;
 import '../../discover/data/netease_providers.dart'
     show neteaseRepositoryProvider;
@@ -352,6 +354,7 @@ class _ListenTogetherPageState extends ConsumerState<ListenTogetherPage> {
               roomId: st.roomId,
               inviterId: st.inviterId,
               isCreator: st.phase == ListenRoomPhase.host,
+              myUserId: ref.read(listenServiceProvider).myUserId,
               users: st.users,
               onShare: () =>
                   ref.read(listenRoomProvider.notifier).shareInvite(),
@@ -706,6 +709,7 @@ class _RoomCard extends StatelessWidget {
     required this.roomId,
     required this.inviterId,
     required this.isCreator,
+    required this.myUserId,
     required this.users,
     required this.onShare,
     required this.onCopy,
@@ -717,6 +721,7 @@ class _RoomCard extends StatelessWidget {
   final String roomId;
   final int inviterId;
   final bool isCreator;
+  final int myUserId;
   final List<ListenRoomUser> users;
   final VoidCallback onShare;
   final VoidCallback onCopy;
@@ -765,25 +770,41 @@ class _RoomCard extends StatelessWidget {
                       width: 68,
                       child: Column(
                         children: <Widget>[
-                          CircleAvatar(
-                            radius: 18,
-                            backgroundColor: theme.colorScheme.primary
-                                .withValues(alpha: 0.14),
-                            backgroundImage: u.avatarUrl.isNotEmpty
-                                ? NetworkImage(u.avatarUrl)
-                                : null,
-                            onBackgroundImageError: u.avatarUrl.isEmpty
-                                ? null
-                                : (_, __) {},
-                            child: u.avatarUrl.isEmpty
-                                ? const Icon(Icons.person_rounded, size: 18)
-                                : null,
+                          // 需求（第二十六批）：双方头像 —— UserAvatar 统一兜底
+                          Stack(
+                            clipBehavior: Clip.none,
+                            children: <Widget>[
+                              UserAvatar(
+                                url: u.avatarUrl,
+                                nickname: u.nickname,
+                                userId: u.userId,
+                                radius: 18,
+                              ),
+                              if (u.userId == myUserId)
+                                Positioned(
+                                  right: -2,
+                                  bottom: -2,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 4, vertical: 1),
+                                    decoration: BoxDecoration(
+                                      color: AppConstants.brandColor,
+                                      borderRadius: BorderRadius.circular(6),
+                                      border: Border.all(
+                                          color: Colors.white, width: 1),
+                                    ),
+                                    child: const Text('我',
+                                        style: TextStyle(
+                                            fontSize: 8,
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.w800)),
+                                  ),
+                                ),
+                            ],
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            u.nickname.isEmpty
-                                ? '用户${u.userId}'
-                                : u.nickname,
+                            avatarDisplayName(u.nickname, u.userId),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(fontSize: 10.5),
