@@ -116,13 +116,18 @@ void main() {
         MusicFetchMode.onDemand,
       );
       expect(
-        MusicFetchModeX.fromName(MusicFetchMode.redirect.name),
-        MusicFetchMode.redirect,
+        MusicFetchModeX.fromName(MusicFetchMode.redirectOnly.name),
+        MusicFetchMode.redirectOnly,
       );
     });
 
+    test('fromName：旧档值名 redirect 兼容（第三十一批改名前存量）', () {
+      expect(MusicFetchModeX.fromName('redirect'),
+          MusicFetchMode.redirectOnly);
+    });
+
     test('label：重定向 / 按需', () {
-      expect(MusicFetchMode.redirect.label, '重定向');
+      expect(MusicFetchMode.redirectOnly.label, '重定向');
       expect(MusicFetchMode.onDemand.label, '按需');
     });
   });

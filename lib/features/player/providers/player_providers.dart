@@ -1076,7 +1076,7 @@ class PlayerNotifier extends Notifier<PlayerState> {
   ///    端点永不过期），磁盘缓存命中时依旧优先本地文件。
   Future<List<Track>> resolveTracks(List<Track> tracks) async {
     final String level = ref.read(audioQualityProvider).apiValue;
-    final bool redirect = _fetchMode == MusicFetchMode.redirect;
+    final bool redirect = _fetchMode == MusicFetchMode.redirectOnly;
 
     final Map<int, Track> resolvedById = <int, Track>{};
     final Map<int, Track> pending = <int, Track>{};
@@ -1232,7 +1232,7 @@ class PlayerNotifier extends Notifier<PlayerState> {
   ///    expi 有效期（含 60s 余量）→ true。
   bool _isUrlStale(Track? t) {
     if (t == null) return false;
-    if (_fetchMode == MusicFetchMode.redirect) return false;
+    if (_fetchMode == MusicFetchMode.redirectOnly) return false;
     final int? nid = t.neteaseId;
     if (nid == null || nid <= 0) return false;
     if (t.source.isEmpty || !t.source.startsWith('http')) return false;
@@ -1303,7 +1303,7 @@ class PlayerNotifier extends Notifier<PlayerState> {
   ///    切歌 403 暂停/手动暂停播放两次才恢复」。
   Future<void> _keepFresh() async {
     if (!state.hasQueue) return;
-    if (_fetchMode == MusicFetchMode.redirect) return;
+    if (_fetchMode == MusicFetchMode.redirectOnly) return;
     final int idx = state.index.clamp(0, state.queue.length - 1);
     final List<int> targets = <int>[
       idx,
@@ -1323,7 +1323,7 @@ class PlayerNotifier extends Notifier<PlayerState> {
   /// 切歌瞬间新鲜度校验（index 监听器调用）：临期/无记录即重取 +
   /// 保留进度热替换；30s 内同曲不重复（防重取失败时连环重载）。
   Future<void> _ensureCurrentFresh() async {
-    if (!_ready || _fetchMode == MusicFetchMode.redirect) return;
+    if (!_ready || _fetchMode == MusicFetchMode.redirectOnly) return;
     final Track? cur = state.currentTrack;
     if (cur == null || !_isUrlStale(cur)) return;
     final int? nid = cur.neteaseId;
@@ -1425,7 +1425,7 @@ class PlayerNotifier extends Notifier<PlayerState> {
       // 需求第二十九批：过期直链不预载（预载了也会 403），强制重取；
       // 重定向模式直接用 302 端点（永不过期，无需网络解析）
       if (info != null && info.isStaleNow()) info = null;
-      if (info == null && _fetchMode == MusicFetchMode.redirect) {
+      if (info == null && _fetchMode == MusicFetchMode.redirectOnly) {
         info = SongUrlInfo(
           id: id,
           url: ref

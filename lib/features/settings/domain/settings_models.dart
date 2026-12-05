@@ -100,22 +100,33 @@ const int kGlassAutoMinSdk = 27;
 ///  - [onDemand] 按需（**默认**）：播放时现取播放直链 —— /song/url/v1
 ///    返回 JSON（data[].url + expi 过期秒数，官方约 20 分钟）。客户端
 ///    记录每条直链的获取时间，临期自动重取并原位热替换，直链永远新鲜；
-///  - [redirect] 重定向：播放源直接指向 /song/url/v1/302 端点（单 id），
+///  - [redirectOnly] 重定向：播放源直接指向 /song/url/v1/302 端点（单 id），
 ///    由服务端 302 跳转到真实音频地址 —— 端点本身永不过期，本地不再
 ///    缓存直链、不预解析整队（VIP 试听行为交由服务端 302 决定）。
-enum MusicFetchMode { redirect, onDemand }
+///
+/// 需求第三十一批（逆向 MingMusic Release APK v0.1.0+2003 百分百还原）：
+/// 枚举值名以 Release 产物为准 `redirectOnly`（libapp.so 字符串取证
+/// `get:redirectOnly`）；[MusicFetchModeX.fromName] 兼容旧档 'redirect'
+/// （改名前持久化的存量设置仍可还原为重定向模式）。
+enum MusicFetchMode { redirectOnly, onDemand }
 
 extension MusicFetchModeX on MusicFetchMode {
   String get label => switch (this) {
-        MusicFetchMode.redirect => '重定向',
+        MusicFetchMode.redirectOnly => '重定向',
         MusicFetchMode.onDemand => '按需',
       };
 
-  static MusicFetchMode fromName(String? name) =>
-      MusicFetchMode.values.firstWhere(
-        (MusicFetchMode m) => m.name == name,
-        orElse: () => MusicFetchMode.onDemand, // 需求：默认按需
-      );
+  static MusicFetchMode fromName(String? name) {
+    switch (name) {
+      case 'redirect': // 旧档值名（redirectOnly 改名前）兼容
+      case 'redirectOnly':
+        return MusicFetchMode.redirectOnly;
+      case 'onDemand':
+        return MusicFetchMode.onDemand;
+      default:
+        return MusicFetchMode.onDemand; // 需求：默认按需
+    }
+  }
 }
 
 /// 网易云播放音质等级（对应 /song/url/v1 的 level 参数）。

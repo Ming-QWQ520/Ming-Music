@@ -141,7 +141,7 @@ class SettingsPage extends ConsumerWidget {
                 subtitle: '按需：播放时现取直链，临期自动刷新（默认）；'
                     '重定向：直达 302 端点，永不过期',
                 groups: const <(MusicFetchMode, String)>[
-                  (MusicFetchMode.redirect, '重定向'),
+                  (MusicFetchMode.redirectOnly, '重定向'),
                   (MusicFetchMode.onDemand, '按需'),
                 ],
                 value: fetchMode,

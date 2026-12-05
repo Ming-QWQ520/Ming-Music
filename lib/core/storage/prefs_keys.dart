@@ -5,7 +5,6 @@ class PrefsKeys {
   PrefsKeys._();
 
   static const String background = 'settings.background';
-  static const String layout = 'settings.layout';
   static const String glassPref = 'settings.glassPref';
   static const String themeMode = 'settings.themeMode';
   static const String favorites = 'library.favorites';
