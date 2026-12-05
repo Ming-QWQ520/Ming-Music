@@ -12,6 +12,7 @@
 ///   3. 向上层（Riverpod）暴露细粒度流：position/duration/playing/index…
 library;
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:audio_service/audio_service.dart';
@@ -59,6 +60,19 @@ class MingAudioHandler extends BaseAudioHandler with SeekHandler {
   Future<void> Function()? _onToggleLike;
   bool _liked = false;
 
+  /// 需求第三十批（逆向网易云官方 9.6.40 还原）：播放错误驱动的
+  /// 「refreshNewUrlAndRetry」恢复入口。官方内核 HttpBaseDataSource 在
+  /// 读流失败（直链 403 等）时不通知用户，而是立即重取同资源 URL
+  /// 校验后无缝替换继续播放；上层在此注入等价恢复逻辑，[position]
+  /// 为错误瞬间的播放进度（错误后内核可能已重置，必须此刻抓取）。
+  Future<void> Function(Object error, Duration position)? _onPlaybackError;
+
+  /// 播放错误恢复回调注入（上层 PlayerNotifier 调用）。
+  void setPlaybackErrorHandler(
+      Future<void> Function(Object error, Duration position)? handler) {
+    _onPlaybackError = handler;
+  }
+
   /// 播放内核暴露给 UI 层（进度条等需要 select 精细监听的场景）
   ja.AudioPlayer get player => _player;
 
@@ -87,8 +101,21 @@ class MingAudioHandler extends BaseAudioHandler with SeekHandler {
   void _bindEventStreams() {
     _player.playbackEventStream.listen(
       _broadcastState,
-      onError: (Object e, StackTrace st) =>
-          debugPrint('MingAudioHandler playbackEvent error: $e'),
+      onError: (Object e, StackTrace st) {
+        debugPrint('MingAudioHandler playbackEvent error: $e');
+        // 需求第三十批：错误不再被吞掉 —— 转发上层触发直链重取恢复
+        // （官方语义：读流失败 → refreshNewUrlAndRetry → 无缝续播）。
+        // 错误瞬间抓取进度：此刻内核尚未重置 position，恢复时直接
+        // 从原进度续播，用户几乎无感。
+        final Future<void> Function(Object, Duration)? h = _onPlaybackError;
+        if (h != null) {
+          final Duration pos = _player.position;
+          scheduleMicrotask(() {
+            if (!identical(_onPlaybackError, h)) return;
+            unawaited(h(e, pos));
+          });
+        }
+      },
     );
     // 装载完成后补执行挂起的 seek（需求修复：切歌瞬间拖动进度条丢失；
     // 15s TTL 防陈旧位置落到新曲目上）

@@ -297,6 +297,32 @@ class PlayerNotifier extends Notifier<PlayerState> {
   int? _freshCheckedTrackId;
   DateTime? _freshCheckedAt;
 
+  /// 需求第三十批（逆向官方 9.6.40 还原）：播放错误驱动恢复的
+  /// 重试限流（官方 HttpBaseDataSource.y() 「403 retry count exceed
+  /// limit」同款语义）：同一曲目 60s 窗口内最多恢复 2 次，超过后
+  /// 停止自动重试（用户手动重播即可），防止死循环连环重载。
+  static const int kMaxRecoveryAttemptsPerWindow = 2;
+  static const Duration kRecoveryWindow = Duration(seconds: 60);
+  int? _recoveryTrackId;
+  DateTime? _recoveryWindowStart;
+  int _recoveryAttempts = 0;
+
+  /// 错误恢复重试限流判定（纯函数便于单测）：[attempts] 为当前窗口内
+  /// 已尝试次数（换曲/窗口滑出后应为 0）；返回是否允许本次尝试。
+  @visibleForTesting
+  static bool recoveryAllowedByLimit({
+    required int? windowTrackId,
+    required DateTime? windowStart,
+    required int attempts,
+    required int trackId,
+    required DateTime now,
+  }) {
+    final bool freshWindow = windowTrackId != trackId ||
+        windowStart == null ||
+        now.difference(windowStart) > kRecoveryWindow;
+    return freshWindow || attempts < kMaxRecoveryAttemptsPerWindow;
+  }
+
   /// 预加载下一首的防抖定时器（快速切歌不重复预热）
   Timer? _preloadTimer;
 
@@ -386,8 +412,15 @@ class PlayerNotifier extends Notifier<PlayerState> {
       _freshnessTimer?.cancel();
     });
 
-    // 通知栏的上一首/下一首交给本 Notifier，保证洗牌/循环逻辑一致
+    // 需求：通知栏的上一首/下一首交给本 Notifier，保证洗牌/循环逻辑一致
     _handler.setSkipHandlers(onNext: next, onPrevious: previous);
+
+    // 需求第三十批：播放错误驱动恢复（官方 refreshNewUrlAndRetry 还原）——
+    // 内核读流失败（直链 403 等）时立即重取同资源直链保进度续播
+    _handler.setPlaybackErrorHandler((Object error, Duration position) async {
+      if (!_ready) return;
+      await _onPlaybackError(error, position);
+    });
 
     // 需求：通知栏红心 —— 注入 toggleLike 回调，喜欢状态变化时同步图标
     _handler.setLikeHandler(() async {
@@ -1211,6 +1244,58 @@ class PlayerNotifier extends Notifier<PlayerState> {
 
   // ------------------------------------------------------------ 保鲜循环（需求第二十九批）
 
+  // ------------------------------------------------------------ 播放错误驱动恢复（需求第三十批，逆向官方 9.6.40 还原）
+
+  /// 官方 HttpBaseDataSource.y() 100% 还原（读流失败 → 重取同资源 →
+  /// 校验 → 无缝续播）：
+  ///  1. 重试限流：同一曲目 60s 窗口内最多 [kMaxRecoveryAttemptsPerWindow]
+  ///     次，超过即停（官方「403 retry count exceed limit」同款）；
+  ///  2. force 重取：绕过内存直链缓存直连网络（官方 w.a() force=true
+  ///     「清两级缓存」同款，保证新直链不是刚失效的那条）；
+  ///  3. 保进度续播：从错误瞬间进度 [pos] 恢复，用户几乎无感；
+  ///  4. 失败静默：恢复失败不影响现状（下次错误/保鲜循环/切歌校验会再试），
+  ///     与官方 onSongUrlInfoError(80) 停机不同 —— 按需模式直链随时可重取，
+  ///     保留待下次机会比直接停机更贴合体验。
+  Future<void> _onPlaybackError(Object error, Duration pos) async {
+    if (!_ready) return;
+    final PlayerState s = state;
+    if (!s.hasQueue) return;
+    final Track cur = s.queue[s.index.clamp(0, s.queue.length - 1)];
+    final int? nid = cur.neteaseId;
+    // 本地曲目/无网易 id：错误多为文件读取问题，直链重取无意义
+    if (nid == null || nid <= 0) return;
+    // 重试限流（官方 retry count exceed limit 同款）：60s 窗口计数，
+    // 换曲重置；超过上限静默，等待用户手动重播或切歌自然恢复
+    final DateTime now = DateTime.now();
+    final bool freshWindow = _recoveryTrackId != nid ||
+        _recoveryWindowStart == null ||
+        now.difference(_recoveryWindowStart!) > kRecoveryWindow;
+    final int attempts = freshWindow ? 0 : _recoveryAttempts;
+    if (!recoveryAllowedByLimit(
+      windowTrackId: _recoveryTrackId,
+      windowStart: _recoveryWindowStart,
+      attempts: attempts,
+      trackId: nid,
+      now: now,
+    )) {
+      debugPrint('PlayerNotifier recovery over limit: song=$nid');
+      return;
+    }
+    _recoveryTrackId = nid;
+    _recoveryWindowStart = now;
+    _recoveryAttempts = attempts + 1;
+    try {
+      // force 重取：绕过 _urlCache（官方 force=true 清两级缓存）——
+      // 错误意味着内核正在用的直链已失效，缓存命中的还是它
+      final SongUrlInfo? info = await _resolveSingleUrl(nid, force: true);
+      if (info == null || !info.playable) return; // 离线等：交给网络恢复接续
+      final Track fresh = await _withCacheSource(cur, info);
+      await _applyFreshCurrent(fresh, resumePos: pos, forceResume: true);
+    } catch (_) {
+      // 恢复失败静默：下次错误/保鲜循环/切歌校验会重试
+    }
+  }
+
   /// 保鲜循环（每 5 分钟）：按需模式下检查当前曲与下一曲直链临期状态，
   ///  - 当前曲临期且正在播放：重取 + 保留进度热替换（用户无感）；
   ///  - 下一曲临期：重取 + 内核原位换源（replaceTrackAt，不打断播放）
@@ -1255,7 +1340,8 @@ class PlayerNotifier extends Notifier<PlayerState> {
 
   /// 重取当前曲直链并热替换（保留进度与播放状态）。
   /// 复用 changeQuality 的重装载模式（工程内验证过的安全路径）。
-  Future<void> _refreshCurrentSource({Duration? resumePos}) async {
+  /// [forceResume] 为 true 时错误后内核已停转仍强制续播（错误恢复专用）。
+  Future<void> _refreshCurrentSource({Duration? resumePos, bool forceResume = false}) async {
     final PlayerState s = state;
     if (!s.hasQueue) return;
     final int idx = s.index.clamp(0, s.queue.length - 1);
@@ -1266,18 +1352,28 @@ class PlayerNotifier extends Notifier<PlayerState> {
       final SongUrlInfo? info = await _resolveSingleUrl(nid);
       if (info == null || !info.playable) return; // 离线等场景：保持现状
       final Track fresh = await _withCacheSource(cur, info);
-      if (fresh.source == cur.source) return; // 直链未变（如缓存命中）
-      final List<Track> q = List<Track>.of(s.queue);
-      q[idx] = fresh;
-      state = state.copyWith(queue: q);
-      final bool wasPlaying = _handler.player.playing;
-      final Duration pos = resumePos ?? _handler.player.position;
-      await _handler.loadQueue(q, initialIndex: idx);
-      if (pos > Duration.zero) await _handler.seek(pos);
-      if (wasPlaying) await _handler.play();
+      await _applyFreshCurrent(fresh,
+          resumePos: resumePos, forceResume: forceResume);
     } catch (_) {
       // 热替换失败不影响播放（内核仍持有旧源，失败时由播放/重试路径兑底）
     }
+  }
+
+  /// 将热替换后的 [fresh] 轨道写回状态并重装载内核（保鲜/错误恢复共用）。
+  Future<void> _applyFreshCurrent(Track fresh,
+      {Duration? resumePos, bool forceResume = false}) async {
+    final PlayerState s = state;
+    if (!s.hasQueue) return;
+    final int idx = s.index.clamp(0, s.queue.length - 1);
+    if (fresh.source == s.queue[idx].source) return; // 直链未变（如缓存命中）
+    final List<Track> q = List<Track>.of(s.queue);
+    q[idx] = fresh;
+    state = state.copyWith(queue: q);
+    final bool wasPlaying = forceResume || _handler.player.playing;
+    final Duration pos = resumePos ?? _handler.player.position;
+    await _handler.loadQueue(q, initialIndex: idx);
+    if (pos > Duration.zero) await _handler.seek(pos);
+    if (wasPlaying) await _handler.play();
   }
 
   /// 重取队列指定下标曲目直链并**原位换源**（replaceTrackAt，
@@ -1357,9 +1453,12 @@ class PlayerNotifier extends Notifier<PlayerState> {
     }
   }
 
-  /// 单曲直链解析（预加载用；不写曲目，仅补充 _urlCache）
-  Future<SongUrlInfo?> _resolveSingleUrl(int id) async {
+  /// 单曲直链解析（预加载用；不写曲目，仅补充 _urlCache）。
+  /// [force] 为 true 时清除内存缓存直连网络（官方 w.a() force=true
+  /// 「清两级缓存强制重取」同款语义，播放错误恢复专用）。
+  Future<SongUrlInfo?> _resolveSingleUrl(int id, {bool force = false}) async {
     try {
+      if (force) _urlCache.remove(id);
       final NeteaseRepository repo = ref.read(neteaseRepositoryProvider);
       final String level = ref.read(audioQualityProvider).apiValue;
       final List<SongUrlInfo> urls =
