@@ -7,8 +7,8 @@
 ///    只显示歌曲封面，周围显示歌曲进度（圆环），点击主体进全屏；
 ///    第十四批需求：子页面全局弹出形态同步紧凑化 —— 渲染为玻璃圆球
 ///    （_FloatCompact），不再弹出经典长条；
-///  - 第十二批需求：底板**无色高透明玻璃**，颜色/透明度设置项已移除，
-///    与底部导航栏共用 LiquidGlassBarPanel 同一配方；
+///  - 第三十二批需求：底部导航改为 FlClash 悬浮坞（NavigationDock），
+///    内嵌形态（_NavCompact）随导航栏中央槽位一并移除；
 ///    出现时向上移动放大、消失时向下移动缩小（MiniBarSwitcher，700ms）；
 ///  - 进度：需求「无论任何样式都需显示进度」—— 经典条=播放键外圈圆环，
 ///    紧凑极简=封面周围圆环；
@@ -33,25 +33,17 @@ import '../../providers/player_providers.dart';
 import 'queue_sheet.dart';
 
 /// 主骨架用：当前样式是否嵌入底部导航栏（需求：仅紧凑极简嵌入）
-bool miniInNavBar(MiniPlayerStyle style) => style == MiniPlayerStyle.compact;
-
 class MiniPlayer extends ConsumerWidget {
-  const MiniPlayer({super.key, this.embedded = false});
-
-  /// true = 渲染为导航栏中央形态（紧凑布局）；false = 悬浮形态
-  final bool embedded;
+  const MiniPlayer({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final bool hasQueue = ref.watch(hasQueueProvider);
     if (!hasQueue) return const SizedBox.shrink();
 
-    if (embedded) {
-      // 导航栏中央槽位：紧凑极简布局（需求）
-      return const _NavCompact();
-    }
     // 悬浮形态随设置联动（第十四批需求：紧凑极简弹出时也是紧凑样式，
-    // 子页面全局宿主与平板栏共用本分支）
+    // 子页面全局宿主与平板栏共用本分支；需求第三十二批起无内嵌形态 ——
+    // 底部导航已改为 FlClash 悬浮坞，Mini 条一律悬浮于坞上方）
     final MiniPlayerStyle style = ref
         .watch(npSettingsProvider.select((NpPlayerSettings s) => s.miniStyle));
     return style == MiniPlayerStyle.compact
@@ -262,52 +254,11 @@ class _MiniQueueButton extends ConsumerWidget {
 
 // ------------------------------------------------------- 导航栏中央（紧凑极简）
 
-/// 紧凑极简嵌入导航栏（需求：像 kgka_Music_hl 那样只显示歌曲封面，
-/// 周围显示歌曲进度）—— 仅封面 + 圆环进度，无播放/列表键，
-/// 点击主体进全屏。
-///
-/// 需求：进度环离封面的距离增加 3px —— 外框 46→54（环内缘
-/// 20→23，封面 38 不变，间距 1px→4px），环也更饱满。
-class _NavCompact extends ConsumerWidget {
-  const _NavCompact();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final Track? track =
-        ref.watch(playerProvider.select((PlayerState s) => s.currentTrack));
-    final String? cover = track?.cover;
-
-    return GestureDetector(
-      // opaque：Hero flight 期间封面被 Overlay 取走仍可命中
-      behavior: HitTestBehavior.opaque,
-      onTap: () => openFullPlayer(context),
-      child: SizedBox(
-        width: 54,
-        height: 54,
-        child: Stack(
-          alignment: Alignment.center,
-          children: <Widget>[
-            const Positioned.fill(
-                child: Padding(
-              padding: EdgeInsets.all(2),
-              child: _MiniRingProgress(stroke: 2),
-            )),
-            Hero(
-              tag: heroTagOf(cover),
-              child: CoverImage(src: cover, size: 38, radius: 19),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 // ---------------------------------------------------------------- 悬浮：紧凑圆球
 
 /// 紧凑极简的悬浮形态（第十四批需求：Mini 条设置为紧凑极简时，子页面
 /// 弹出的样式也应是紧凑极简而非经典长条）—— 玻璃圆球：
-///  - 与导航栏内嵌 _NavCompact 同构：圆环进度 + 圆形封面，点击进全屏；
+///  - 圆环进度 + 圆形封面，点击进全屏；
 ///  - 底板 LiquidGlassBarPanel（borderRadius = 半径 → 正圆，同一配方）；
 ///  - 居中悬浮于子页面底部（全局宿主 Positioned left/right 12 内自居中）。
 class _FloatCompact extends ConsumerWidget {

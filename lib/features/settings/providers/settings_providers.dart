@@ -1,6 +1,6 @@
 /// 设置域状态管理：
 ///  - BackgroundProvider：背景系统（模糊封面 / 纯色渐变 / 本地图片）
-///  - GlassPref：液态玻璃偏好 + 低端机自动降级（避坑指南 2）
+///  - GlassMode：玻璃效果三档（关闭/标准/极致，与 FlClash 一致，需求第三十二批）
 ///  - ThemeMode：亮暗主题
 ///  - AudioQuality：网易云播放音质等级
 ///  - MusicFetchMode：音乐获取方式（重定向 / 按需，需求第二十九批）
@@ -102,31 +102,25 @@ class BackgroundNotifier extends Notifier<BackgroundConfig> {
   }
 }
 
-// ---------------------------------------------------------------- liquid glass
+// ---------------------------------------------------------------- glass mode
 
-/// 液态玻璃偏好
-final NotifierProvider<GlassPrefNotifier, GlassPref> glassPrefProvider =
-    NotifierProvider<GlassPrefNotifier, GlassPref>(GlassPrefNotifier.new);
+/// 玻璃效果三档（需求第三十二批：与 FlClash 一致 none/standard/ultra，
+/// 默认关闭；旧档 auto/on 迁移为标准、off 迁移为关闭）
+final NotifierProvider<GlassModeNotifier, GlassMode> glassModeProvider =
+    NotifierProvider<GlassModeNotifier, GlassMode>(GlassModeNotifier.new);
 
-class GlassPrefNotifier extends Notifier<GlassPref> {
+class GlassModeNotifier extends Notifier<GlassMode> {
   late SharedPreferences _prefs;
 
   @override
-  GlassPref build() {
+  GlassMode build() {
     _prefs = ref.watch(sharedPreferencesProvider);
-    final String? raw = _prefs.getString(PrefsKeys.glassPref);
-    if (raw != null) {
-      return GlassPref.values.firstWhere(
-        (GlassPref p) => p.name == raw,
-        orElse: () => GlassPref.auto,
-      );
-    }
-    return GlassPref.auto;
+    return GlassModeX.fromName(_prefs.getString(PrefsKeys.glassPref));
   }
 
-  void set(GlassPref pref) {
-    state = pref;
-    _prefs.setString(PrefsKeys.glassPref, pref.name);
+  void set(GlassMode mode) {
+    state = mode;
+    _prefs.setString(PrefsKeys.glassPref, mode.name);
   }
 }
 
@@ -166,7 +160,8 @@ class LibraryLayoutNotifier extends Notifier<LibraryPlaylistLayout> {
       );
 }
 
-/// 设备是否具备流畅运行液态玻璃的能力（异步探测，默认按支持处理）
+/// 设备是否具备流畅运行液态玻璃的能力（异步探测，默认按支持处理）。
+/// 仅作参考信息（设置页提示文案），不再自动降级 —— 三档由用户自选。
 final FutureProvider<bool> deviceGlassCapableProvider =
     FutureProvider<bool>((Ref ref) async {
   try {
@@ -178,17 +173,9 @@ final FutureProvider<bool> deviceGlassCapableProvider =
   }
 });
 
-/// 液态玻璃最终开关（UI 只读此值）
+/// 玻璃效果最终开关（UI 只读此值）：非关闭档即开启玻璃
 final Provider<bool> glassEnabledProvider = Provider<bool>((Ref ref) {
-  final GlassPref pref = ref.watch(glassPrefProvider);
-  switch (pref) {
-    case GlassPref.on:
-      return true;
-    case GlassPref.off:
-      return false;
-    case GlassPref.auto:
-      return ref.watch(deviceGlassCapableProvider).value ?? true;
-  }
+  return ref.watch(glassModeProvider) != GlassMode.none;
 });
 
 // ---------------------------------------------------------------- theme

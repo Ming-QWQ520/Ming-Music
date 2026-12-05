@@ -4,7 +4,7 @@ publish_to: "none"
 version: 0.1.0+3
 
 environment:
-  sdk: ^3.6.0
+  sdk: ^3.10.0
 
 dependencies:
   flutter:
@@ -46,16 +46,16 @@ dependencies:
 
   # --- 设备能力 ---
   image_picker: ^1.1.2       # 自定义背景选图
-  device_info_plus: ^11.3.0  # 低端机自动降级液态玻璃 (Android SDK 版本判定)
+  device_info_plus: ^11.3.0  # 玻璃效果能力探测 (Android SDK 版本判定)
   permission_handler: ^11.4.0 # Android 13+ 通知权限
+
+  # --- 液态玻璃 UI（需求第三十二批：FlClash 同款 iOS 风玻璃组件库） ---
+  prism_ui: 0.1.3
 
   # --- 应用内自动更新（第十七批需求） ---
   package_info_plus: ^8.3.0  # 读取当前版本号（与 Releases 最新版比对）
   flutter_markdown: ^0.7.7   # 更新弹窗 / 版本更新日志渲染 release body
   open_filex: ^4.7.0         # APK 下载完成后拉起系统安装器
-
-  # --- 一起听深链（第二十五批需求） ---
-  app_links: ^6.3.2          # mingmusic://listen/join 邀请链接冷/热启动接收
 
   cupertino_icons: ^1.0.8
 

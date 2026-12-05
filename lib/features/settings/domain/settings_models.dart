@@ -63,8 +63,41 @@ class BackgroundConfig {
   }
 }
 
-/// 液态玻璃偏好：auto 跟随设备能力（Android 12+ 启用）
-enum GlassPref { auto, on, off }
+/// 玻璃效果三档（需求第三十二批：与 FlClash 完全一致 ——
+/// `enum LiquidGlassMode { none, standard, ultra }`，默认关闭）：
+///
+///  - [none] 关闭：无任何玻璃效果，表面回退半透明实底（70%）；
+///  - [standard] 标准：prism_ui `LiquidGlassQuality.standard` ——
+///    玻璃面板走标准渲染路径；
+///  - [ultra] 极致：prism_ui `LiquidGlassQuality.ultra` ——
+///    完整折射/高光/边缘轮廓（GPU 成本更高，旗舰机推荐）。
+enum GlassMode { none, standard, ultra }
+
+extension GlassModeX on GlassMode {
+  String get label => switch (this) {
+        GlassMode.none => '关闭',
+        GlassMode.standard => '标准',
+        GlassMode.ultra => '极致',
+      };
+
+  /// 旧档迁移（第三十二批前为 auto/on/off）：
+  /// auto/on 原本开玻璃 → 迁移为标准档；off → 关闭。
+  static GlassMode fromName(String? name) {
+    switch (name) {
+      case 'auto': // 旧档（跟随设备能力，支持时即开启）兼容
+      case 'on': // 旧档（手动开启）兼容
+      case 'standard':
+        return GlassMode.standard;
+      case 'off': // 旧档（手动关闭）兼容
+      case 'none':
+        return GlassMode.none;
+      case 'ultra':
+        return GlassMode.ultra;
+      default:
+        return GlassMode.none; // FlClash 默认关闭
+    }
+  }
+}
 
 /// 我的页歌单排列方式（需求：宫格/列表可切换，默认宫格；
 /// 宫格下收藏的歌单不显示收起/弹出栏，直接续排在最后一个创建的歌单下方）
@@ -77,22 +110,14 @@ extension LibraryPlaylistLayoutX on LibraryPlaylistLayout {
       };
 }
 
-extension GlassPrefX on GlassPref {
-  String get label => switch (this) {
-        GlassPref.auto => '自动',
-        GlassPref.on => '开启',
-        GlassPref.off => '关闭',
-      };
-}
-
-/// 液态玻璃的自动降级判定阈值。
+/// 玻璃效果标准档的最低降级判定阈值（仅用于低端机能力探测）。
 ///
 /// 需求修复（荣耀 LRA-AL00 / Android 10 实测）：旧值 31 (Android 12) 使
 /// Android 10 设备全部降级为 0.88+ 高不透明实底 —— 底部导航栏与经典
 /// Mini 条"不透明、周围黑边"。本应用已强制 Skia+GLES 渲染路径，且
 /// BackdropFilter 仅用于导航栏/Mini 条/底部 Sheet（性能红线内），
 /// RenderEffect 缺失时 Skia 仍可软件路径执行（模糊半径 ≤ 22 无可感知
-/// 掉帧）。阈值下调到 27（Android 8.1），用户仍可在设置中手动关闭。
+/// 掉帧）。阈值下调到 27（Android 8.1）。
 const int kGlassAutoMinSdk = 27;
 
 /// 音乐获取方式（需求第二十九批：根治播放直链过期导致的暂停）：

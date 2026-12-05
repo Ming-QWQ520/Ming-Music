@@ -33,9 +33,6 @@ import '../../settings/providers/settings_providers.dart'
     show libraryPlaylistLayoutProvider, sharedPreferencesProvider;
 import '../../player/presentation/cache_songs_page.dart';
 import '../../player/providers/player_providers.dart';
-import '../../listen/providers/listen_room_provider.dart';
-import '../../social/providers/message_providers.dart'
-    show ConversationsState, conversationsProvider;
 import '../../../core/utils/platform_actions.dart';
 
 import '../../../core/widgets/app_notify.dart';
@@ -570,16 +567,11 @@ class _QuickGrid extends ConsumerWidget {
     <Color>[Color(0xFF70B9FE), Color(0xFF2C7BF6)], // 最近：蓝
     <Color>[Color(0xFF67E3C8), Color(0xFF00BFA5)], // 本地：青
     <Color>[Color(0xFF9BE7A4), Color(0xFF4ADE80)], // 云盘：绿
-    <Color>[Color(0xFFC3A5FF), Color(0xFF7C4DFF)], // 好友：紫
-    <Color>[Color(0xFFFFB56B), Color(0xFFFF7A3D)], // 一起听：橙
-    <Color>[Color(0xFF8FD6FF), Color(0xFF3AA0FF)], // 私信：天蓝
   ];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AuthState auth = ref.watch(authProvider);
-    // 需求（第二十五批）：一起听磁贴副标题随房间状态变化
-    final ListenRoomState listenRoom = ref.watch(listenRoomProvider);
     final String likeSub =
         auth.loggedIn ? '${auth.likedIds.length} 首' : '登录后可用';
     // 第十五批需求：本地音乐授权扫描后在我的页显示歌曲总数
@@ -649,43 +641,6 @@ class _QuickGrid extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          // 需求（第二十五批）：为支持一起听新增「好友」项，
-          // 与「一起听」磁贴同排
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: _QuickHubTile(
-                  icon: Icons.group_rounded,
-                  gradient: _gradients[4],
-                  title: '好友',
-                  subtitle: '邀请好友一起听',
-                  onTap: () => context.push('/friends'),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _QuickHubTile(
-                  icon: Icons.headset_mic_rounded,
-                  gradient: _gradients[5],
-                  title: '一起听',
-                  subtitle: listenRoom.inRoom
-                      ? '${listenRoom.users.length} 人房间进行中'
-                      : '开房同步听歌',
-                  onTap: () => context.push('/listen'),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          // 需求（第二十六批）：私信磁贴 —— 副标题展示未读总数
-          Row(
-            children: <Widget>[
-              const Expanded(child: _MessagesTile()),
-              const SizedBox(width: 10),
-              const Expanded(child: SizedBox.shrink()),
-            ],
-          ),
         ],
       ),
     )
@@ -725,32 +680,6 @@ class _CloudDriveTile extends ConsumerWidget {
   }
 }
 
-/// 私信宫格 tile（需求第二十六批）：天蓝渐变图标块 + 未读总数副标题，
-/// 未读数来自全局会话列表（conversationsProvider，启动即拉 + 私信页刷新）。
-/// 点击进私信会话列表。
-class _MessagesTile extends ConsumerWidget {
-  const _MessagesTile();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final AuthState auth = ref.watch(authProvider);
-    String subtitle = '登录后可用';
-    if (auth.loggedIn) {
-      final ConversationsState st = ref.watch(conversationsProvider);
-      final int unread = st.unreadTotal;
-      subtitle = unread > 0
-          ? '$unread 条未读消息'
-          : (st.items.isEmpty ? '与好友聊聊歌' : '暂无新消息');
-    }
-    return _QuickHubTile(
-      icon: Icons.chat_bubble_rounded,
-      gradient: const <Color>[Color(0xFF8FD6FF), Color(0xFF3AA0FF)],
-      title: '私信',
-      subtitle: subtitle,
-      onTap: () => context.push('/messages'),
-    );
-  }
-}
 
 class _QuickHubTile extends StatefulWidget {
   const _QuickHubTile({

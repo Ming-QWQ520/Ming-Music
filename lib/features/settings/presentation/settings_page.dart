@@ -42,8 +42,9 @@ class SettingsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData theme = Theme.of(context);
     final ThemeMode mode = ref.watch(themeModeProvider);
-    final GlassPref glass = ref.watch(glassPrefProvider);
-    final bool glassEnabled = ref.watch(glassEnabledProvider);
+    // 需求（第三十二批）：玻璃效果三档（与 FlClash 一致：关闭/标准/极致）
+    final GlassMode glass = ref.watch(glassModeProvider);
+    final bool glassEnabled = glass != GlassMode.none;
     final BackgroundConfig bg = ref.watch(backgroundProvider);
     final AudioQuality quality = ref.watch(audioQualityProvider);
     // 需求第二十九批：音乐获取方式（重定向/按需）
@@ -225,17 +226,24 @@ class SettingsPage extends ConsumerWidget {
                 onChanged: (ThemeMode v) =>
                     ref.read(themeModeProvider.notifier).set(v),
               ),
-              _RadioRow<GlassPref>(
-                label: '液态玻璃',
-                subtitle: glassEnabled ? '当前设备已启用' : '当前设备性能不足，已自动降级为纯半透明',
-                groups: const <(GlassPref, String)>[
-                  (GlassPref.auto, '自动'),
-                  (GlassPref.on, '开启'),
-                  (GlassPref.off, '关闭'),
+              // 需求（第三十二批）：玻璃效果设置 —— 与 FlClash 同款三档
+              //（关闭 / 标准 / 极致，标准=标准玻璃渲染路径，极致=完整折射）。
+              // 旧「自动降级」移除：设备能力探测保留作副标题提示，不再代选。
+              _RadioRow<GlassMode>(
+                label: '玻璃效果',
+                subtitle: glassEnabled
+                    ? (glass == GlassMode.ultra
+                        ? '极致 —— 完整折射与高光，旗舰机推荐'
+                        : '标准 —— 玻璃面板标准渲染路径')
+                    : '关闭 —— 表面为 70% 半透明实底',
+                groups: const <(GlassMode, String)>[
+                  (GlassMode.none, '关闭'),
+                  (GlassMode.standard, '标准'),
+                  (GlassMode.ultra, '极致'),
                 ],
                 value: glass,
-                onChanged: (GlassPref v) =>
-                    ref.read(glassPrefProvider.notifier).set(v),
+                onChanged: (GlassMode v) =>
+                    ref.read(glassModeProvider.notifier).set(v),
               ),
               // 需求：应用图片背景（除播放页外的全局背景）。
               // 修复「点击应用图片背景时无反应」：旧实现 value 依赖

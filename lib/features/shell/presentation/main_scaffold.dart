@@ -1,9 +1,10 @@
 /// 主页面架构：手机/平板双端自适应导航 + Mini 播放条。
 ///
-/// 布局规范（需求）：
-///  - Mini 样式 = compact（紧凑极简）：嵌入底部导航栏「发现 ⇄ 我的」中间；
-///  - 其余样式（classic/overlay/wide）：悬浮于导航栏上方（维持之前的设计），
-///    背景与边框全透明；
+/// 布局规范（需求第三十二批：照搬 FlClash 的底部导航栏）：
+///  - 手机底部导航 = prism_ui `NavigationDock`（FlClash 默认悬浮导航坞，
+///    iOS 27 风格玻璃胶囊 + 镜片选中态，玻璃三档由 LiquidGlassScope 驱动）；
+///  - Mini 播放条全部悬浮于导航坞上方（compact 圆球 / classic 长条），
+///    与 FlClash 的悬浮层级一致；
 ///  - 平板（宽度 >= 600dp）：左侧 NavigationRail，右侧内容区底部 MiniPlayer；
 ///  - IndexedStack 保持各 Tab 状态（列表滚动位置等）。
 ///
@@ -19,18 +20,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show SystemNavigator;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:prism_ui/prism_ui.dart'
+    hide Colors, Theme, ThemeData, ThemeMode;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/router.dart' show openFullPlayer;
 import '../../../core/storage/prefs_keys.dart';
-import '../../../core/widgets/liquid_glass_container.dart'
-    show LiquidGlassBarPanel;
+import '../../../core/widgets/app_glyphs.dart';
 import '../../discover/presentation/discover_page.dart';
 import '../../library/presentation/my_music_page.dart';
-import '../../player/domain/np_settings.dart';
 import '../../player/presentation/widgets/mini_player.dart';
-import '../../player/providers/np_settings_providers.dart';
 import '../../player/providers/player_providers.dart';
 import '../../settings/presentation/widgets/update_dialog.dart';
 import '../../settings/services/app_update_service.dart';
@@ -133,8 +133,6 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
   @override
   Widget build(BuildContext context) {
     final int tab = ref.watch(selectedTabProvider);
-    final MiniPlayerStyle miniStyle = ref
-        .watch(npSettingsProvider.select((NpPlayerSettings s) => s.miniStyle));
 
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
@@ -143,7 +141,7 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
         if (isWide) {
           return _tabletScaffold(context, ref, tab);
         }
-        return _phoneScaffold(context, ref, tab, miniStyle);
+        return _phoneScaffold(context, ref, tab);
       },
     );
   }
@@ -195,16 +193,8 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
     BuildContext context,
     WidgetRef ref,
     int tab,
-    MiniPlayerStyle miniStyle,
   ) {
-    final bool navEmbedded = miniInNavBar(miniStyle);
     final bool hasQueue = ref.watch(hasQueueProvider);
-
-    final Widget navBar = _CenterNavBar(
-      selectedIndex: tab,
-      onSelect: (int i) => ref.read(selectedTabProvider.notifier).select(i),
-      center: navEmbedded && hasQueue ? const MiniPlayer(embedded: true) : null,
-    );
 
     return PopScope<bool>(
       canPop: false,
@@ -213,135 +203,48 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
         _handleExitIntent();
       },
       child: Scaffold(
-        // 需求：底部导航栏真透明液态玻璃 —— extendBody 让页面内容延伸到
-        // 导航栏/悬浮 Mini 条背后，BackdropFilter 才有真实内容可采样模糊，
+        // 需求：玻璃导航坞真透明 —— extendBody 让页面内容延伸到
+        // 导航坞/悬浮 Mini 条背后，玻璃采样才有真实内容可折射，
         // 否则玻璃底色只剩 Scaffold 背景色（看起来就是一块不透明黑板）。
         extendBody: true,
         body: IndexedStack(index: tab, children: MainScaffold._pages),
         bottomNavigationBar: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            // 需求：悬浮 Mini 条（经典条）出现/消失带 上滑放大/下滑缩小 动画，
+            // 需求：悬浮 Mini 条出现/消失带 上滑放大/下滑缩小 动画，
             // 与全局宿主（子页面）共用 MiniBarSwitcher，显隐规则一致
             MiniBarSwitcher(
-              visible: !navEmbedded && hasQueue,
-              child: const MiniPlayer(embedded: false),
+              visible: hasQueue,
+              child: const MiniPlayer(),
             ),
-            navBar,
+            // 需求（第三十二批）：照搬 FlClash 的底部导航栏 ——
+            // prism_ui NavigationDock（悬浮玻璃坞 + 镜片选中态）。
+            // 坞内自管安全区（_bottomMarginOf 取 edgeMargin/safearea 最大值），
+            // 在 bottomNavigationBar 槽位须剥掉系统底部 padding 防双倍留白；
+            // 槽位整体已被 Scaffold 抬到系统导航条之上。
+            MediaQuery.removePadding(
+              context: context,
+              removeBottom: true,
+              child: NavigationDock(
+                destinations: const <NavigationDockDestination>[
+                  NavigationDockDestination(
+                    glyph: MingGlyphs.discover,
+                    label: '发现',
+                  ),
+                  NavigationDockDestination(
+                    glyph: MingGlyphs.profile,
+                    label: '我的',
+                  ),
+                ],
+                selectedIndex: tab,
+                onSelected: (int i) =>
+                    ref.read(selectedTabProvider.notifier).select(i),
+              ),
+            ),
           ],
         ),
       ),
     );
-  }
-}
-
-// ------------------------------------------------------------- 中央导航栏
-
-/// 底部导航：发现 | 中央 Mini 播放条（可选） | 我的。
-/// 全透明无 elevation；中央槽位由 Mini 播放条填充（无边框透明）。
-class _CenterNavBar extends StatelessWidget {
-  const _CenterNavBar({
-    required this.selectedIndex,
-    required this.onSelect,
-    required this.center,
-  });
-
-  final int selectedIndex;
-  final ValueChanged<int> onSelect;
-  final Widget? center;
-
-  static const double _height = 64;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final Color active = theme.colorScheme.onSurface;
-    final Color inactive =
-        theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.75);
-
-    Widget item(int index, IconData outline, IconData filled, String label) {
-      final bool selected = selectedIndex == index;
-      return Expanded(
-        child: InkWell(
-          onTap: () => onSelect(index),
-          // 第十五批需求：圆角容器内的涟漪须带圆角（导航栏为圆角胶囊
-          // 玻璃面板，InkWell 涟漪默认矩形会溢出面板圆角）
-          borderRadius: BorderRadius.circular(16),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              AnimatedSwitcher(
-                duration: const Duration(milliseconds: 180),
-                transitionBuilder: (Widget child, Animation<double> anim) =>
-                    ScaleTransition(
-                  scale: anim,
-                  child: child,
-                ),
-                child: Icon(
-                  selected ? filled : outline,
-                  key: ValueKey<bool>(selected),
-                  size: 24,
-                  color: selected ? active : inactive,
-                ),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
-                  color: selected ? active : inactive,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return Container(
-      // 第十二批需求：液态玻璃导航栏 = Mini 条同款 —— 悬浮胶囊造型，
-      // 左右留 14、底部留 安全区+8，内容从胶囊四周及背后穿过
-      //（Scaffold extendBody:true 已开，BackdropFilter 采样真实内容）
-      color: Colors.transparent,
-      padding: EdgeInsets.fromLTRB(
-          14, 0, 14, MediaQuery.paddingOf(context).bottom + 8),
-      child: _GlassNavBarSurface(
-        child: SizedBox(
-          height: _height,
-          child: Row(
-            children: <Widget>[
-              item(0, Icons.explore_outlined, Icons.explore_rounded, '发现'),
-              // 中央槽位：Mini 播放条（无边框透明，点击进播放页）
-              SizedBox(
-                width: 150,
-                height: _height,
-                child: Center(
-                  child: center ?? const SizedBox.shrink(),
-                ),
-              ),
-              item(1, Icons.person_outline_rounded, Icons.person_rounded, '我的'),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// 导航栏玻璃底板：第十二批需求 —— 与 Mini 条**同一配方**
-/// （LiquidGlassBarPanel：同模糊/同圆角/同描边/同投影/同无色中性填充），
-/// 降级策略一致；玻璃关闭时为半透明深色胶囊。
-class _GlassNavBarSurface extends StatelessWidget {
-  const _GlassNavBarSurface({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    // 需求：增加圆角曲率使左右边为半圆 —— 面板高 64，圆角 = 高/2 = 32
-    // 时两端呈完整半圆（stadium 造型；clamp 后超宽自动收敛为胶囊）
-    return LiquidGlassBarPanel(borderRadius: 32, child: child);
   }
 }
 

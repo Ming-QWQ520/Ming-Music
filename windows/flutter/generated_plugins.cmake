@@ -3,7 +3,6 @@
 #
 
 list(APPEND FLUTTER_PLUGIN_LIST
-  app_links
   file_selector_windows
   media_kit_libs_windows_audio
   permission_handler_windows

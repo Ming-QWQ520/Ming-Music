@@ -1,8 +1,8 @@
 /// 播放页自定义底部弹出菜单（对齐网易云「播放页自定义」与 描述文件）：
 ///
 ///  1. 顶部信息区：拖拽条 + 方形专辑封面 + 歌名(VIP)/歌手 + 喜欢/取消喜欢胶囊；
-///  2. 横向快捷操作（需求第二十九批改为 4 图标）：收藏 / 下载 / 分享 / 一起听
-///     （横屏入口随需求移除，分享改弹「分享给好友」面板）；
+///  2. 横向快捷操作（需求第三十二批改为 3 图标）：收藏 / 下载 / 分享
+///     （一起听随功能移除，分享直达系统分享）；
 ///  3. 纵向功能列表：
 ///     · 信息：专辑 / 歌手(+关注) / 查看歌曲百科；
 ///     · 推荐：开始相似歌曲漫游 / 插播相似歌曲；
@@ -36,7 +36,6 @@ import '../domain/np_settings.dart';
 import '../providers/np_settings_providers.dart';
 import '../providers/player_providers.dart';
 import 'np_settings_sheet.dart';
-import 'share_to_friend_sheet.dart';
 import 'widgets/quality_sheet.dart';
 import '../../../core/widgets/sheet_host.dart' show GlassSheet, showMingSheet;
 
@@ -281,9 +280,8 @@ class _PlayerMoreSheetState extends ConsumerState<_PlayerMoreSheet> {
                   ],
                 ),
               ),
-            // ---------- 横向快捷操作（需求第二十九批：仅 4 图标） ----------
-            // 收藏 / 下载 / 分享 / 一起听（从左到右；横屏入口移除，
-            // 分享改弹「分享给好友」面板 —— 最顶部为好友）
+            // ---------- 横向快捷操作（需求第三十二批：仅 3 图标） ----------
+            // 收藏 / 下载 / 分享（从左到右；一起听随功能移除，分享直达系统分享）
             if (track != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 2),
@@ -305,14 +303,11 @@ class _PlayerMoreSheetState extends ConsumerState<_PlayerMoreSheet> {
                     _QuickIcon(
                       icon: Icons.share_rounded,
                       label: '分享',
-                      onTap: () => showShareToFriendSheet(context, track),
-                    ),
-                    _QuickIcon(
-                      icon: Icons.groups_rounded,
-                      label: '一起听',
                       onTap: () {
                         Navigator.of(context).pop();
-                        _router?.push('/listen');
+                        unawaited(PlatformActions.shareText(
+                            '${track.title} - ${track.artist}'
+                            '${(track.neteaseId ?? 0) > 0 ? ' https://music.163.com/#/song?id=${track.neteaseId}' : ''}'));
                       },
                     ),
                   ],

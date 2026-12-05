@@ -17,8 +17,6 @@
 ///  - `/recent-songs`        最近播放；
 ///  - `/listen-rank`         听歌排行榜；
 ///  - `/profile`             个人主页（Zephyr 对齐）；
-///  - `/listen?roomId=&inviterId=` 一起听（深链自动加入房间）；
-///  - `/friends`            好友页（关注/粉丝 + 一起听邀请）；
 ///
 /// 通知栏点击 / Mini 播放条统一经 `openFullPlayer` 跳 `/player`，
 /// 全屏播放页使用 CustomTransitionPage（上滑进入 + 淡入），
@@ -45,10 +43,6 @@ import '../features/library/presentation/local_music_page.dart';
 import '../features/library/presentation/recent_songs_page.dart';
 import '../features/library/presentation/listen_rank_page.dart';
 import '../features/library/presentation/profile_page.dart';
-import '../features/listen/presentation/listen_together_page.dart';
-import '../features/listen/presentation/friends_page.dart';
-import '../features/social/presentation/messages_page.dart';
-import '../features/social/presentation/chat_page.dart';
 import '../features/player/presentation/full_player_page.dart';
 import '../features/settings/presentation/settings_page.dart';
 import '../features/shell/presentation/main_scaffold.dart';
@@ -215,41 +209,6 @@ final GoRouter appRouter = GoRouter(
           name: 'profile',
           builder: (BuildContext context, GoRouterState state) =>
               const ProfilePage(),
-        ),
-        GoRoute(
-          path: 'listen',
-          name: 'listen-together',
-          // 需求（第二十五批）：深链 mingmusic://listen/join?roomId=X&inviterId=Y
-          // 好友点击邀请链接拉起 App 自动加入
-          builder: (BuildContext context, GoRouterState state) =>
-              ListenTogetherPage(
-            initialRoomId: state.uri.queryParameters['roomId'],
-            initialInviterId:
-                int.tryParse(state.uri.queryParameters['inviterId'] ?? ''),
-          ),
-        ),
-        GoRoute(
-          path: 'friends',
-          name: 'friends',
-          builder: (BuildContext context, GoRouterState state) =>
-              const FriendsPage(),
-        ),
-        GoRoute(
-          path: 'messages',
-          name: 'messages',
-          // 需求（第二十六批）：私信 —— 会话列表
-          builder: (BuildContext context, GoRouterState state) =>
-              const MessagesPage(),
-        ),
-        GoRoute(
-          path: 'messages/:uid',
-          name: 'chat',
-          // 私信聊天页：与指定用户对话，邀请消息渲染成点击即加入的卡片
-          builder: (BuildContext context, GoRouterState state) => ChatPage(
-            uid: int.tryParse(state.pathParameters['uid'] ?? '') ?? 0,
-            nickname: state.uri.queryParameters['name'] ?? '',
-            avatarUrl: state.uri.queryParameters['avatar'] ?? '',
-          ),
         ),
       ],
     ),
