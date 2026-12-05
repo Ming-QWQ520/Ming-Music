@@ -1,7 +1,8 @@
 /// 播放页自定义底部弹出菜单（对齐网易云「播放页自定义」与 描述文件）：
 ///
 ///  1. 顶部信息区：拖拽条 + 方形专辑封面 + 歌名(VIP)/歌手 + 喜欢/取消喜欢胶囊；
-///  2. 横向快捷操作（5 图标）：收藏 / 下载 / 分享 / 横屏 / 一起听；
+///  2. 横向快捷操作（需求第二十九批改为 4 图标）：收藏 / 下载 / 分享 / 一起听
+///     （横屏入口随需求移除，分享改弹「分享给好友」面板）；
 ///  3. 纵向功能列表：
 ///     · 信息：专辑 / 歌手(+关注) / 查看歌曲百科；
 ///     · 推荐：开始相似歌曲漫游 / 插播相似歌曲；
@@ -14,7 +15,6 @@ library;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -36,6 +36,7 @@ import '../domain/np_settings.dart';
 import '../providers/np_settings_providers.dart';
 import '../providers/player_providers.dart';
 import 'np_settings_sheet.dart';
+import 'share_to_friend_sheet.dart';
 import 'widgets/quality_sheet.dart';
 import '../../../core/widgets/sheet_host.dart' show GlassSheet, showMingSheet;
 
@@ -122,22 +123,6 @@ class _PlayerMoreSheetState extends ConsumerState<_PlayerMoreSheet> {
       });
     } catch (_) {
       if (mounted) setState(() => _artistLoading = false);
-    }
-  }
-
-  Future<void> _toggleLandscape() async {
-    final bool landscape =
-        MediaQuery.orientationOf(context) == Orientation.landscape;
-    try {
-      await SystemChrome.setPreferredOrientations(landscape
-          ? <DeviceOrientation>[DeviceOrientation.portraitUp]
-          : <DeviceOrientation>[
-              DeviceOrientation.landscapeLeft,
-              DeviceOrientation.landscapeRight,
-            ]);
-      _toast(landscape ? '已切换竖屏' : '已切换横屏');
-    } catch (_) {
-      _toast('切换失败');
     }
   }
 
@@ -296,7 +281,9 @@ class _PlayerMoreSheetState extends ConsumerState<_PlayerMoreSheet> {
                   ],
                 ),
               ),
-            // ---------- 横向快捷操作（5 图标） ----------
+            // ---------- 横向快捷操作（需求第二十九批：仅 4 图标） ----------
+            // 收藏 / 下载 / 分享 / 一起听（从左到右；横屏入口移除，
+            // 分享改弹「分享给好友」面板 —— 最顶部为好友）
             if (track != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 2),
@@ -318,18 +305,7 @@ class _PlayerMoreSheetState extends ConsumerState<_PlayerMoreSheet> {
                     _QuickIcon(
                       icon: Icons.share_rounded,
                       label: '分享',
-                      onTap: () async {
-                        final int? id = track.neteaseId;
-                        await PlatformActions.shareText(
-                          '${track.title} - ${track.artist}'
-                          '${id != null && id > 0 ? ' https://music.163.com/#/song?id=$id' : ''}',
-                        );
-                      },
-                    ),
-                    _QuickIcon(
-                      icon: Icons.screen_rotation_rounded,
-                      label: '横屏',
-                      onTap: _toggleLandscape,
+                      onTap: () => showShareToFriendSheet(context, track),
                     ),
                     _QuickIcon(
                       icon: Icons.groups_rounded,

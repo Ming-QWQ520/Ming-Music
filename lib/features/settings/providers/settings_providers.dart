@@ -3,6 +3,7 @@
 ///  - GlassPref：液态玻璃偏好 + 低端机自动降级（避坑指南 2）
 ///  - ThemeMode：亮暗主题
 ///  - AudioQuality：网易云播放音质等级
+///  - MusicFetchMode：音乐获取方式（重定向 / 按需，需求第二十九批）
 library;
 
 import 'dart:convert';
@@ -208,13 +209,41 @@ class ThemeModeNotifier extends Notifier<ThemeMode> {
       case 'dark':
         return ThemeMode.dark;
       default:
-        return ThemeMode.dark; // 沉浸式默认深色
+        // 需求第二十九批：默认跟随系统（旧默认深色，已选过的用户不受影响）
+        return ThemeMode.system;
     }
   }
 
   void set(ThemeMode mode) {
     state = mode;
     _prefs.setString(PrefsKeys.themeMode, mode.name);
+  }
+}
+
+// ---------------------------------------------------------------- 音乐获取
+
+/// 音乐获取方式（需求第二十九批，默认**按需**）：
+///  - 按需 onDemand：播放时现取直链（/song/url/v1 JSON + expi≈20min），
+///    临期自动重取热替换 —— 根治「播放一段时间后 URL 过期暂停」；
+///  - 重定向 redirect：播放源直接指向 /song/url/v1/302 端点，
+///    服务端 302 跳转真实音频，本地永不缓存直链。
+final NotifierProvider<MusicFetchModeNotifier, MusicFetchMode>
+    musicFetchModeProvider =
+    NotifierProvider<MusicFetchModeNotifier, MusicFetchMode>(
+        MusicFetchModeNotifier.new);
+
+class MusicFetchModeNotifier extends Notifier<MusicFetchMode> {
+  late SharedPreferences _prefs;
+
+  @override
+  MusicFetchMode build() {
+    _prefs = ref.watch(sharedPreferencesProvider);
+    return MusicFetchModeX.fromName(_prefs.getString(PrefsKeys.musicFetchMode));
+  }
+
+  void set(MusicFetchMode mode) {
+    state = mode;
+    _prefs.setString(PrefsKeys.musicFetchMode, mode.name);
   }
 }
 

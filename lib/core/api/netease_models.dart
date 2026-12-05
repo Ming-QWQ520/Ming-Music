@@ -305,7 +305,13 @@ class SongUrlInfo {
     this.isTrial = false,
     this.level,
     this.sr,
+    this.expi = kDefaultUrlExpiSeconds,
+    this.fetchedAt,
   });
+
+  /// 官方直链有效期秒数（文档示例 expi:1200 = 20 分钟）。
+  /// 需求第二十九批：按需模式以该值判断临期重取。
+  static const int kDefaultUrlExpiSeconds = 1200;
 
   final int id;
   final String url;
@@ -322,7 +328,26 @@ class SongUrlInfo {
   /// 实际采样率（sr 字段，Hz，如 44100/48000/96000）—— 展示「真实频率」
   final int? sr;
 
+  /// 直链有效期（秒，/song/url/v1 响应 expi 字段；默认 20 分钟）
+  final int expi;
+
+  /// 直链获取时间（fromJson 时写入当前时间，用于临期判断）。
+  /// null = 无获取记录（手动构造/历史条目）→ isStaleNow 恒真。
+  final DateTime? fetchedAt;
+
   bool get playable => url.isNotEmpty;
+
+  /// 直链是否已过期/临期（需求第二十九批）：过期时刻 = fetchedAt + expi，
+  /// 提前 60s 安全余量视为已过期，确保内核切歌缓冲时拿到的一定是
+  /// 新鲜直链；无获取时间记录（恢复队列/历史缓存条目）同样视为已过期。
+  bool isStaleNow({DateTime? now}) {
+    final DateTime? at = fetchedAt;
+    if (at == null) return true; // 无获取记录 → 视为已过期
+    final DateTime ref = now ?? DateTime.now();
+    final int effective = expi > 0 ? expi : kDefaultUrlExpiSeconds;
+    return ref.difference(at) >=
+        Duration(seconds: effective) - const Duration(seconds: 60);
+  }
 
   static SongUrlInfo fromJson(Map<String, Object?> j) => SongUrlInfo(
         id: (j['id'] as num?)?.toInt() ?? 0,
@@ -333,6 +358,8 @@ class SongUrlInfo {
         isTrial: j['freeTrialInfo'] != null,
         level: j['level'] as String?,
         sr: (j['sr'] as num?)?.toInt(),
+        expi: (j['expi'] as num?)?.toInt() ?? kDefaultUrlExpiSeconds,
+        fetchedAt: DateTime.now(),
       );
 }
 
@@ -364,7 +391,8 @@ class LyricData {
 
 /// 热搜词（/search/hot/detail）
 class HotWord {
-  const HotWord({required this.word, this.iconUrl, this.score = 0, this.iconType = 0});
+  const HotWord(
+      {required this.word, this.iconUrl, this.score = 0, this.iconType = 0});
 
   final String word;
   final String? iconUrl;
@@ -1030,7 +1058,8 @@ class KeywordSuggest {
     Song? hitSong;
     SearchArtist? hitArtist;
     final List<SuggestWord> rows = <SuggestWord>[];
-    final List<Object?> order = (r['order'] as List<Object?>?) ?? const <Object?>[];
+    final List<Object?> order =
+        (r['order'] as List<Object?>?) ?? const <Object?>[];
     for (final Object? g in order) {
       if (g is! String) continue;
       final List<Object?>? items = r[g] as List<Object?>?;
@@ -1065,7 +1094,9 @@ class KeywordSuggest {
     }
     return KeywordSuggest(
       songs: hitSong == null ? const <Song>[] : <Song>[hitSong],
-      artists: hitArtist == null ? const <SearchArtist>[] : <SearchArtist>[hitArtist],
+      artists: hitArtist == null
+          ? const <SearchArtist>[]
+          : <SearchArtist>[hitArtist],
       words: rows,
       recTitle: '相关搜索',
       recs: const <String>[],

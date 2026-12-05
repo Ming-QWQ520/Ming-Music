@@ -34,6 +34,7 @@ import '../../../core/widgets/sheet_host.dart';
 import 'project_detail_page.dart';
 
 import '../../../core/widgets/app_notify.dart';
+
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
 
@@ -45,6 +46,8 @@ class SettingsPage extends ConsumerWidget {
     final bool glassEnabled = ref.watch(glassEnabledProvider);
     final BackgroundConfig bg = ref.watch(backgroundProvider);
     final AudioQuality quality = ref.watch(audioQualityProvider);
+    // 需求第二十九批：音乐获取方式（重定向/按需）
+    final MusicFetchMode fetchMode = ref.watch(musicFetchModeProvider);
     final AuthState auth = ref.watch(authProvider);
     final NpPlayerSettings np = ref.watch(npSettingsProvider);
     // 需求：应用图片背景（除播放页外）
@@ -131,6 +134,19 @@ class SettingsPage extends ConsumerWidget {
                 value: quality,
                 onChanged: (AudioQuality v) =>
                     ref.read(audioQualityProvider.notifier).set(v),
+              ),
+              // 需求第二十九批：音乐获取方式（默认按需，根治直链过期）
+              _RadioRow<MusicFetchMode>(
+                label: '音乐获取',
+                subtitle: '按需：播放时现取直链，临期自动刷新（默认）；'
+                    '重定向：直达 302 端点，永不过期',
+                groups: const <(MusicFetchMode, String)>[
+                  (MusicFetchMode.redirect, '重定向'),
+                  (MusicFetchMode.onDemand, '按需'),
+                ],
+                value: fetchMode,
+                onChanged: (MusicFetchMode v) =>
+                    ref.read(musicFetchModeProvider.notifier).set(v),
               ),
               ListTile(
                 contentPadding:
@@ -721,9 +737,8 @@ class _RadioRow<T extends Object> extends StatelessWidget {
                           color: g.$1 == value
                               ? AppConstants.brandColor
                               : Colors.white.withValues(alpha: 0.88),
-                          fontWeight: g.$1 == value
-                              ? FontWeight.w700
-                              : FontWeight.w400,
+                          fontWeight:
+                              g.$1 == value ? FontWeight.w700 : FontWeight.w400,
                           fontSize: 14.5,
                         ),
                       ),

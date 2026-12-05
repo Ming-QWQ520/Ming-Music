@@ -184,6 +184,22 @@ class MingAudioHandler extends BaseAudioHandler with SeekHandler {
     return true;
   }
 
+  /// 原位替换非当前曲目的音源（需求第二十九批「按需保鲜」：临期直链
+  /// 后台重取后原位换新，不打断当前播放）。
+  /// 实现：先在 index+1 插入新音源，再移除旧 index —— 当前音轨完全不
+  /// 重载，播放无感；audio_service 队列同步替换（通知栏/队列面板一致）。
+  /// 当前播放曲目不可替换（返回 false 交由上层热替换流程处理）。
+  Future<bool> replaceTrackAt(int index, Track t) async {
+    if (index < 0 || index >= _player.audioSources.length) return false;
+    if (index == _player.currentIndex) return false;
+    await _player.insertAudioSource(index + 1, _sourceOf(t));
+    await _player.removeAudioSourceAt(index);
+    final List<MediaItem> q = List<MediaItem>.of(queue.value);
+    if (index < q.length) q[index] = _mediaItemOf(t);
+    queue.add(q);
+    return true;
+  }
+
   /// 队尾批量追加曲目（需求：私人漫游自动补歌，对齐 Zephyr-Music）——
   /// just_audio addAudioSources 仅在尾部追加音源，当前音轨不重载，
   /// 播放完全无感；audio_service 队列同步追加（通知栏/队列面板一致）。
@@ -316,8 +332,7 @@ class MingAudioHandler extends BaseAudioHandler with SeekHandler {
   Future<void> seek(Duration position) async {
     final ja.ProcessingState st = _player.processingState;
     // 装载期 seek 会被内核丢弃 → 挂起，ready 后补执行（15s TTL）
-    if (st == ja.ProcessingState.loading ||
-        st == ja.ProcessingState.idle) {
+    if (st == ja.ProcessingState.loading || st == ja.ProcessingState.idle) {
       final bool stale = _pendingSeekAt == null ||
           DateTime.now().difference(_pendingSeekAt!) >
               const Duration(seconds: 15);

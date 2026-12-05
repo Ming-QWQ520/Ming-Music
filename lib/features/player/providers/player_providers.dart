@@ -27,12 +27,13 @@ import '../../discover/data/netease_repository.dart';
 import '../../library/domain/track.dart';
 import '../../../core/api/netease_models.dart' show Song, SongUrlInfo;
 import '../../settings/domain/settings_models.dart'
-    show AudioQuality, AudioQualityX;
+    show AudioQuality, AudioQualityX, MusicFetchMode;
 import '../../settings/providers/settings_providers.dart'
     show
         audioQualityProvider,
         cacheLimitProvider,
         listenCacheProvider,
+        musicFetchModeProvider,
         preloadNextProvider,
         sharedPreferencesProvider;
 import '../domain/player_state.dart';
@@ -282,8 +283,19 @@ class PlayerNotifier extends Notifier<PlayerState> {
   /// 最近一次已生效的状态：依赖变化导致重建时恢复现场，避免 UI 跳变
   PlayerState? _lastState;
 
-  /// 播放直链内存缓存（neteaseId → url），队列重播免二次请求
+  /// 播放直链内存缓存（neteaseId → url），队列重播免二次请求。
+  /// 需求第二十九批：条目自带 fetchedAt/expi，过期条目由解析层视为
+  /// 未命中自动重取，不再无限复用旧直链（过期 403 暂停的根因）。
   final Map<int, SongUrlInfo> _urlCache = <int, SongUrlInfo>{};
+
+  /// 按需模式保鲜循环定时器（需求第二十九批）：周期检查当前/下一曲
+  /// 直链临期状态，后台重取热替换，根治「播放一段时间后过期暂停」
+  Timer? _freshnessTimer;
+
+  /// 切歌瞬间新鲜度校验的防抖记录（同一曲目 30s 内不重复热替换，
+  /// 防重取仍失败时连环重载）
+  int? _freshCheckedTrackId;
+  DateTime? _freshCheckedAt;
 
   /// 预加载下一首的防抖定时器（快速切歌不重复预热）
   Timer? _preloadTimer;
@@ -328,6 +340,10 @@ class PlayerNotifier extends Notifier<PlayerState> {
       state = state.copyWith(index: i);
       // 切歌后同步通知栏红心状态（需求：通知栏增加红心）
       _syncNotificationLike();
+      // 需求第二十九批：按需模式下切歌瞬间校验新曲目直链新鲜度 ——
+      // 临期/无记录即后台重取并保留进度热替换，杜绝内核拿到过期
+      // 直链 403 导致的暂停（重定向模式端点永不过期，直接跳过）
+      unawaited(_ensureCurrentFresh());
       // 需求「只需播放一首缓存一首」：仅在实际开播的曲目上后台落盘
       unawaited(_cacheCurrentTrack());
       // 需求（第二十四批）「歌词出现延迟」根治：曲目切换瞬间即预取
@@ -351,6 +367,13 @@ class PlayerNotifier extends Notifier<PlayerState> {
       unawaited(_onNetworkRestored());
     });
 
+    // 需求第二十九批：按需模式保鲜循环（5 分钟周期）——根治播放
+    // URL 过期；重定向模式直链即 302 端点永不过期，无需保鲜
+    _freshnessTimer = Timer.periodic(const Duration(minutes: 5), (_) {
+      if (!_ready) return;
+      unawaited(_keepFresh());
+    });
+
     ref.onDispose(() {
       _ready = false; // 销毁后到达的微任务/回调一律静默
       _playingSub?.cancel();
@@ -360,6 +383,7 @@ class PlayerNotifier extends Notifier<PlayerState> {
       _persistDebounce?.cancel();
       _playTickTimer?.cancel();
       _preloadTimer?.cancel();
+      _freshnessTimer?.cancel();
     });
 
     // 通知栏的上一首/下一首交给本 Notifier，保证洗牌/循环逻辑一致
@@ -1009,8 +1033,17 @@ class PlayerNotifier extends Notifier<PlayerState> {
   /// 需求「只缓存播放的歌」：解析不再触发预下载（开播时才落盘）。
   /// 直链批量请求失败（断网/接口异常）不再整体抛出：返回已命中的部分，
   /// 播放队列/离线场景保留可用曲目。
+  ///
+  /// 需求第二十九批（根治播放 URL 过期）：
+  ///  - 内存缓存条目**过期即视为未命中**（expi≈20min，提前 60s 余量），
+  ///    自动重取新直链 —— 旧实现无限复用旧直链是「播放一段时间后 403
+  ///    暂停」的根因；
+  ///  - 新增「重定向」获取方式（设置 - 音乐获取）：直链不走批量解析，
+  ///    播放源直接指向 /song/url/v1/302 端点（服务端 302 跳转真实音频，
+  ///    端点永不过期），磁盘缓存命中时依旧优先本地文件。
   Future<List<Track>> resolveTracks(List<Track> tracks) async {
     final String level = ref.read(audioQualityProvider).apiValue;
+    final bool redirect = _fetchMode == MusicFetchMode.redirect;
 
     final Map<int, Track> resolvedById = <int, Track>{};
     final Map<int, Track> pending = <int, Track>{};
@@ -1030,8 +1063,9 @@ class PlayerNotifier extends Notifier<PlayerState> {
         resolvedById[nid] = t;
         continue;
       }
+      // 内存缓存命中（过期条目不命中，走下方重取 —— 需求第二十九批）
       final SongUrlInfo? cached = _urlCache[nid];
-      if (cached != null) {
+      if (cached != null && !cached.isStaleNow()) {
         if (cached.playable) {
           resolvedById[nid] = await _withCacheSource(t, cached);
           continue;
@@ -1058,28 +1092,40 @@ class PlayerNotifier extends Notifier<PlayerState> {
     }
 
     if (pending.isNotEmpty) {
-      try {
-        final NeteaseRepository repo = ref.read(neteaseRepositoryProvider);
-        final List<SongUrlInfo> urls =
-            await repo.songUrls(pending.keys.toList(), level: level);
-        // 同步真实音质元数据（需求：音质项展示真实频率/真实品质）
-        ref.read(songMetaProvider.notifier).upsertAll(<int, SongUrlInfo>{
-          for (final SongUrlInfo u in urls) u.id: u,
-        });
-        for (final SongUrlInfo u in urls) {
-          final Track? t = pending[u.id];
-          if (t == null) continue;
-          _urlCache[u.id] = u;
-          if (u.playable) {
-            resolvedById[u.id] = await _withCacheSource(t, u);
-          }
+      if (redirect) {
+        // 重定向模式：不批量解析（该模式下也不做 VIP 剔除，试听行为
+        // 由 302 端点服务端决定），播放源直接指向 302 端点 —— 永不过期
+        for (final MapEntry<int, Track> e in pending.entries) {
+          resolvedById[e.key] = e.value.copyWith(
+              source: ref
+                  .read(neteaseRepositoryProvider)
+                  .songUrlRedirectEndpoint(e.key, level: level));
         }
-      } catch (e) {
-        debugPrint('resolveTracks: 直链批量解析失败（离线？）：$e');
+      } else {
+        try {
+          final NeteaseRepository repo = ref.read(neteaseRepositoryProvider);
+          final List<SongUrlInfo> urls =
+              await repo.songUrls(pending.keys.toList(), level: level);
+          // 同步真实音质元数据（需求：音质项展示真实频率/真实品质）
+          ref.read(songMetaProvider.notifier).upsertAll(<int, SongUrlInfo>{
+            for (final SongUrlInfo u in urls) u.id: u,
+          });
+          for (final SongUrlInfo u in urls) {
+            final Track? t = pending[u.id];
+            if (t == null) continue;
+            _urlCache[u.id] = u;
+            if (u.playable) {
+              resolvedById[u.id] = await _withCacheSource(t, u);
+            }
+          }
+        } catch (e) {
+          debugPrint('resolveTracks: 直链批量解析失败（离线？）：$e');
+        }
       }
     }
 
     // 按入参顺序组装（保持队列顺序稳定），解析失败的曲目剔除
+    //（重定向模式端点恒可用，不会被剔除）
     final List<Track> out = <Track>[];
     for (final Track t in tracks) {
       final int? nid = t.neteaseId;
@@ -1143,6 +1189,119 @@ class PlayerNotifier extends Notifier<PlayerState> {
 
   // ------------------------------------------------------------ 预加载
 
+  /// 当前「音乐获取」方式（需求第二十九批：设置 - 音乐获取）
+  MusicFetchMode get _fetchMode => ref.read(musicFetchModeProvider);
+
+  /// 曲目直链是否已过期/临期（按需模式专用判断）：
+  ///  - 重定向模式：播放源是 302 端点永不过期，恒 false；
+  ///  - 本地文件/未解析（needsUrlResolve 语义）/非网易云曲目：不适用，恒 false；
+  ///  - 网络直链：无 _urlCache 获取记录（恢复队列/会话重建）或记录已过
+  ///    expi 有效期（含 60s 余量）→ true。
+  bool _isUrlStale(Track? t) {
+    if (t == null) return false;
+    if (_fetchMode == MusicFetchMode.redirect) return false;
+    final int? nid = t.neteaseId;
+    if (nid == null || nid <= 0) return false;
+    if (t.source.isEmpty || !t.source.startsWith('http')) return false;
+    // 302 端点直链（重定向模式写入的历史队列）永不过期
+    if (t.source.contains('/song/url/v1/302')) return false;
+    final SongUrlInfo? info = _urlCache[nid];
+    return info == null || info.isStaleNow();
+  }
+
+  // ------------------------------------------------------------ 保鲜循环（需求第二十九批）
+
+  /// 保鲜循环（每 5 分钟）：按需模式下检查当前曲与下一曲直链临期状态，
+  ///  - 当前曲临期且正在播放：重取 + 保留进度热替换（用户无感）；
+  ///  - 下一曲临期：重取 + 内核原位换源（replaceTrackAt，不打断播放）
+  ///    —— 内核自然切歌时拿到的一定是新鲜直链，杜绝「听一段时间后
+  ///    切歌 403 暂停/手动暂停播放两次才恢复」。
+  Future<void> _keepFresh() async {
+    if (!state.hasQueue) return;
+    if (_fetchMode == MusicFetchMode.redirect) return;
+    final int idx = state.index.clamp(0, state.queue.length - 1);
+    final List<int> targets = <int>[
+      idx,
+      if (state.queue.length > 1) (idx + 1) % state.queue.length
+    ];
+    for (final int i in targets) {
+      final Track t = state.queue[i];
+      if (!_isUrlStale(t)) continue;
+      if (i == idx && _handler.player.playing) {
+        await _refreshCurrentSource(resumePos: _handler.player.position);
+      } else {
+        await _refreshQueueEntrySource(i);
+      }
+    }
+  }
+
+  /// 切歌瞬间新鲜度校验（index 监听器调用）：临期/无记录即重取 +
+  /// 保留进度热替换；30s 内同曲不重复（防重取失败时连环重载）。
+  Future<void> _ensureCurrentFresh() async {
+    if (!_ready || _fetchMode == MusicFetchMode.redirect) return;
+    final Track? cur = state.currentTrack;
+    if (cur == null || !_isUrlStale(cur)) return;
+    final int? nid = cur.neteaseId;
+    final DateTime now = DateTime.now();
+    if (_freshCheckedTrackId == nid &&
+        _freshCheckedAt != null &&
+        now.difference(_freshCheckedAt!) < const Duration(seconds: 30)) {
+      return;
+    }
+    _freshCheckedTrackId = nid;
+    _freshCheckedAt = now;
+    await _refreshCurrentSource(resumePos: _handler.player.position);
+  }
+
+  /// 重取当前曲直链并热替换（保留进度与播放状态）。
+  /// 复用 changeQuality 的重装载模式（工程内验证过的安全路径）。
+  Future<void> _refreshCurrentSource({Duration? resumePos}) async {
+    final PlayerState s = state;
+    if (!s.hasQueue) return;
+    final int idx = s.index.clamp(0, s.queue.length - 1);
+    final Track cur = s.queue[idx];
+    final int? nid = cur.neteaseId;
+    if (nid == null || nid <= 0) return;
+    try {
+      final SongUrlInfo? info = await _resolveSingleUrl(nid);
+      if (info == null || !info.playable) return; // 离线等场景：保持现状
+      final Track fresh = await _withCacheSource(cur, info);
+      if (fresh.source == cur.source) return; // 直链未变（如缓存命中）
+      final List<Track> q = List<Track>.of(s.queue);
+      q[idx] = fresh;
+      state = state.copyWith(queue: q);
+      final bool wasPlaying = _handler.player.playing;
+      final Duration pos = resumePos ?? _handler.player.position;
+      await _handler.loadQueue(q, initialIndex: idx);
+      if (pos > Duration.zero) await _handler.seek(pos);
+      if (wasPlaying) await _handler.play();
+    } catch (_) {
+      // 热替换失败不影响播放（内核仍持有旧源，失败时由播放/重试路径兑底）
+    }
+  }
+
+  /// 重取队列指定下标曲目直链并**原位换源**（replaceTrackAt，
+  /// 当前播放曲目不受影响，播放完全无感）。
+  Future<void> _refreshQueueEntrySource(int idx) async {
+    final PlayerState s = state;
+    if (!s.hasQueue || idx < 0 || idx >= s.queue.length) return;
+    final Track t = s.queue[idx];
+    final int? nid = t.neteaseId;
+    if (nid == null || nid <= 0) return;
+    try {
+      final SongUrlInfo? info = await _resolveSingleUrl(nid);
+      if (info == null || !info.playable) return;
+      final Track fresh = await _withCacheSource(t, info);
+      if (fresh.source == t.source) return;
+      final List<Track> q = List<Track>.of(s.queue);
+      q[idx] = fresh;
+      state = state.copyWith(queue: q);
+      await _handler.replaceTrackAt(idx, fresh);
+    } catch (_) {
+      // 静默：下次保鲜循环/切歌校验会重试
+    }
+  }
+
   /// 预加载下一首（需求：默认开启）：切歌后延迟 2.5s 触发，快速连切不重复预热
   void _schedulePreload() {
     _preloadTimer?.cancel();
@@ -1167,6 +1326,17 @@ class PlayerNotifier extends Notifier<PlayerState> {
     cache.markPreloaded(key);
     try {
       SongUrlInfo? info = _urlCache[id];
+      // 需求第二十九批：过期直链不预载（预载了也会 403），强制重取；
+      // 重定向模式直接用 302 端点（永不过期，无需网络解析）
+      if (info != null && info.isStaleNow()) info = null;
+      if (info == null && _fetchMode == MusicFetchMode.redirect) {
+        info = SongUrlInfo(
+          id: id,
+          url: ref
+              .read(neteaseRepositoryProvider)
+              .songUrlRedirectEndpoint(id, level: level),
+        );
+      }
       info ??= await _resolveSingleUrl(id);
       if (info == null || !info.playable) return;
       if (ref.read(listenCacheProvider)) {
@@ -1214,7 +1384,11 @@ class PlayerNotifier extends Notifier<PlayerState> {
   ///    装载，空源会被内核当 asset 报错；部分就绪场景由
   ///    [_degradeToPlayableSubset] 降级装载可播子集）。
   Future<void> requeueIfNeeded() async {
-    final bool needsResolve = state.queue.any((Track t) => t.needsUrlResolve);
+    // 需求第二十九批：当前曲直链临期/无获取记录同样触发整体重解析 ——
+    // 旧版只在存在未解析曲目时重建，跨次启动/长时间挂起后队列直链全部
+    // 过期也判为「就绪」，恢复播放必命中过期直链
+    final bool needsResolve = state.queue.any((Track t) => t.needsUrlResolve) ||
+        _isUrlStale(state.currentTrack);
     if (!needsResolve) return;
     final List<Track> resolved = await resolveTracks(state.queue);
     if (resolved.isEmpty) {
@@ -1283,7 +1457,9 @@ class PlayerNotifier extends Notifier<PlayerState> {
     if (!state.hasQueue) return;
     final int safe = index.clamp(0, state.queue.length - 1);
     final Track target = state.queue[safe];
-    if (target.needsUrlResolve) {
+    // 需求第二十九批：直链临期同样触发重解析（旧版只看 needsUrlResolve，
+    // 队列长期挂起后点击播放命中过期直链必 403）
+    if (target.needsUrlResolve || _isUrlStale(target)) {
       await requeueIfNeeded();
       final int idx2 = state.queue.indexWhere((Track t) => t.id == target.id);
       await _jumpTo(idx2 < 0 ? safe : idx2);
@@ -1493,8 +1669,14 @@ class PlayerNotifier extends Notifier<PlayerState> {
     if (s.playing) {
       await _handler.pause();
     } else {
-      // 队列直链可能已过期（跨次启动/长时间挂起）：先尝试恢复
-      if (s.processing == AppProcessingState.idle) {
+      // 需求第二十九批：当前曲直链临期（长时间暂停后恢复/跨次启动）
+      // 先重取并**保留进度**热替换再播放 —— 旧版只在 idle 态走
+      // requeueIfNeeded（重装载丢进度），暂停 20 分钟后恢复必 403
+      if (_isUrlStale(s.currentTrack) &&
+          _handler.player.audioSources.isNotEmpty) {
+        await _refreshCurrentSource(resumePos: _handler.player.position);
+      } else if (s.processing == AppProcessingState.idle) {
+        // 队列直链可能已过期（跨次启动/长时间挂起）：先尝试恢复
         await requeueIfNeeded();
       }
       // 第十七批兜底：内核仍为空（恢复流程未装载/装载被跳过）时
@@ -1562,7 +1744,8 @@ class PlayerNotifier extends Notifier<PlayerState> {
     final int safe = index.clamp(0, state.queue.length - 1);
     // 目标曲目直链缺失（恢复队列/离线降级场景）：单曲按需解析 ——
     // 缓存命中（离线）得本地路径可播；彻底失败则提示，不再让内核空源报错
-    if (state.queue[safe].needsUrlResolve) {
+    // 需求第二十九批：直链临期同样按需重取（切歌命中过期直链 403 根因）
+    if (state.queue[safe].needsUrlResolve || _isUrlStale(state.queue[safe])) {
       final List<Track> one = await resolveTracks(<Track>[state.queue[safe]]);
       if (one.isNotEmpty) {
         final List<Track> q = List<Track>.of(state.queue);

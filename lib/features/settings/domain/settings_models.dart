@@ -95,6 +95,29 @@ extension GlassPrefX on GlassPref {
 /// 掉帧）。阈值下调到 27（Android 8.1），用户仍可在设置中手动关闭。
 const int kGlassAutoMinSdk = 27;
 
+/// 音乐获取方式（需求第二十九批：根治播放直链过期导致的暂停）：
+///
+///  - [onDemand] 按需（**默认**）：播放时现取播放直链 —— /song/url/v1
+///    返回 JSON（data[].url + expi 过期秒数，官方约 20 分钟）。客户端
+///    记录每条直链的获取时间，临期自动重取并原位热替换，直链永远新鲜；
+///  - [redirect] 重定向：播放源直接指向 /song/url/v1/302 端点（单 id），
+///    由服务端 302 跳转到真实音频地址 —— 端点本身永不过期，本地不再
+///    缓存直链、不预解析整队（VIP 试听行为交由服务端 302 决定）。
+enum MusicFetchMode { redirect, onDemand }
+
+extension MusicFetchModeX on MusicFetchMode {
+  String get label => switch (this) {
+        MusicFetchMode.redirect => '重定向',
+        MusicFetchMode.onDemand => '按需',
+      };
+
+  static MusicFetchMode fromName(String? name) =>
+      MusicFetchMode.values.firstWhere(
+        (MusicFetchMode m) => m.name == name,
+        orElse: () => MusicFetchMode.onDemand, // 需求：默认按需
+      );
+}
+
 /// 网易云播放音质等级（对应 /song/url/v1 的 level 参数）。
 ///
 /// 需求（songurl.txt）：新增高清臻音 / 杜比全景声 / 臻音全景声 /

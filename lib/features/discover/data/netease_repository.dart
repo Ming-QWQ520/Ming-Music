@@ -264,9 +264,7 @@ class NeteaseRepository {
     List<SuggestWord> words = mobile.words;
     // 词行首条与直 hit 歌曲同名 → 并入顶部卡片（官方 App 观感：
     // 「如果呢」成为卡片，词列表从「如果呢❤️/如果呢伴奏」等开始）
-    if (hit != null &&
-        words.isNotEmpty &&
-        words.first.keyword == hit.keyword) {
+    if (hit != null && words.isNotEmpty && words.first.keyword == hit.keyword) {
       words = words.sublist(1);
     }
     // mobile 也失败 → 退回 web 分组徽标词行（老观感），联想永远有内容
@@ -648,6 +646,26 @@ class NeteaseRepository {
           .toList(growable: false));
     }
     return out;
+  }
+
+  /// 302 重定向播放端点（需求第二十九批「重定向」获取方式）：
+  /// 播放源直接指向 /song/url/v1/302（单 id），内核请求时由服务端
+  /// 302 跳转到真实音频地址 —— 端点本身永不过期，本地不再缓存直链。
+  /// 只允许单个 id（文档约定）；杜比档位补 cookie=os=pc（与批量解析
+  /// 同约定，端点直拼查询串，cookie 值需 URL 编码）。
+  String songUrlRedirectEndpoint(int id, {String level = 'standard'}) {
+    final Map<String, String> q = <String, String>{
+      'id': '$id',
+      'level': level,
+    };
+    if (level == 'dolby') q['cookie'] = 'os=pc';
+    final StringBuffer sb =
+        StringBuffer('${NeteaseApi.baseUrl}/song/url/v1/302?');
+    q.forEach((String k, String v) {
+      sb.write('${Uri.encodeQueryComponent(k)}='
+          '${Uri.encodeQueryComponent(v)}&');
+    });
+    return sb.toString().substring(0, sb.length - 1);
   }
 
   /// 歌词：一次请求拿 yrc（逐字）+ lrc + 翻译 + 音译

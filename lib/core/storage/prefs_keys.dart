@@ -25,6 +25,10 @@ class PrefsKeys {
   /// 歌曲本机播放次数统计（json：neteaseId → count）
   static const String playStats = 'player.playStats';
 
+  /// 音乐获取方式（redirect=302重定向 / onDemand=按需，默认按需；
+  /// 需求第二十九批：根治播放直链过期导致的播放暂停）
+  static const String musicFetchMode = 'player.musicFetchMode';
+
   /// 边听边缓存（默认开启；缓存文件仅在设置中清理）
   static const String listenCache = 'player.listenCache';
 
