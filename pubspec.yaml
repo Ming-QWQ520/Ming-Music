@@ -29,6 +29,9 @@ dependencies:
 
   # --- 音频引擎 ---
   just_audio: ^0.10.3        # 播放内核
+  just_audio_media_kit: ^2.1.0 # Windows/Linux 播放后端（media_kit，第二十八批）
+  media_kit_libs_windows_audio: ^1.0.9 # Windows libmpv 原生库（播放内核依赖）
+  media_kit_libs_linux: ^1.1.3           # Linux libmpv 原生库（同上）
   audio_service: ^0.18.18    # 后台播放 / 通知栏 / 锁屏控制
   video_player: ^2.9.2       # MV 播放页（/mv/url 直链视频）
 

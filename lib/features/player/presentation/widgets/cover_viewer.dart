@@ -97,6 +97,18 @@ class _CoverViewerPageState extends State<CoverViewerPage> {
       };
       final String name =
           'MingMusic_${DateTime.now().millisecondsSinceEpoch}.$ext';
+      // 桌面端（Windows/Linux/macOS）：无相册通道，Dart IO 直写
+      // ~/Pictures/MingMusic/
+      if (!Platform.isAndroid && !Platform.isIOS) {
+        final String home = Platform.environment['USERPROFILE'] ??
+            Platform.environment['HOME'] ?? '';
+        if (home.isEmpty) throw Exception('无法定位用户主目录');
+        final Directory dir = Directory('$home/Pictures/MingMusic');
+        if (!dir.existsSync()) dir.createSync(recursive: true);
+        await File('${dir.path}/$name').writeAsBytes(_bytes!, flush: true);
+        if (mounted) AppNotify.show('已保存到 Pictures/MingMusic');
+        return;
+      }
       final bool? ok = await _mediaChannel.invokeMethod<bool>(
         'saveImage',
         <String, Object>{'bytes': _bytes!, 'name': name, 'mime': mime},

@@ -7,6 +7,8 @@
 ///    跳过（仅关闭，下次启动仍提示）/ 跳过此版本（不再提示当前远端 tag）。
 library;
 
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -47,6 +49,27 @@ class _UpdateDialogState extends State<_UpdateDialog> {
 
   Future<void> _startUpdate() async {
     setState(() => _error = null);
+    // Windows/Linux 桌面端：发布附件为 APK，应用内下载安装不适用 ——
+    // 改为直接打开 GitHub Releases 页面，由用户手动下载对应平台安装包。
+    if (Platform.isWindows || Platform.isLinux) {
+      try {
+        final Uri url = Uri.parse(
+            'https://github.com/${AppConstants.repoUrl
+                .replaceAll(RegExp(r'https?://github.com/'), '')}/releases/latest');
+        if (Platform.isWindows) {
+          await Process.run('cmd', <String>['/c', 'start', '', url.toString()]);
+        } else {
+          await Process.run('xdg-open', <String>[url.toString()]);
+        }
+        if (mounted) Navigator.of(context).pop();
+      } catch (e) {
+        if (mounted) {
+          setState(() => _error =
+              '请到 GitHub Releases 页面手动下载: $e');
+        }
+      }
+      return;
+    }
     try {
       final AppReleaseAsset? asset = await AppUpdateService.pickAssetForDevice(
           widget.release.assets);

@@ -4,6 +4,9 @@
 ///（localMusicCountProvider），我的页「本地音乐」tile 副标题同步显示。
 library;
 
+import 'dart:io';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -33,17 +36,22 @@ class _LocalMusicPageState extends ConsumerState<LocalMusicPage> {
   }
 
   Future<void> _load() async {
-    // Android 13+ 读音频 = READ_MEDIA_AUDIO；12- = READ_EXTERNAL_STORAGE
+    // Android 13+ 读音频 = READ_MEDIA_AUDIO；12- = READ_EXTERNAL_STORAGE；
+    // Windows/Linux/macOS 桌面端无需运行时权限，直接扫描。
     bool granted = false;
-    try {
-      final PermissionStatus s = await Permission.audio.request();
-      granted = s.isGranted;
-      if (!granted) {
-        final PermissionStatus s2 = await Permission.storage.request();
-        granted = s2.isGranted;
+    if (!kIsWeb && Platform.isAndroid) {
+      try {
+        final PermissionStatus s = await Permission.audio.request();
+        granted = s.isGranted;
+        if (!granted) {
+          final PermissionStatus s2 = await Permission.storage.request();
+          granted = s2.isGranted;
+        }
+      } catch (_) {
+        granted = false;
       }
-    } catch (_) {
-      granted = false;
+    } else {
+      granted = true;
     }
     if (!granted) {
       if (mounted) setState(() => _denied = true);

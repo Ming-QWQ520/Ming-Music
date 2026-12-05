@@ -20,6 +20,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/storage/prefs_keys.dart';
 export '../../../core/storage/prefs_keys.dart';
 
+import '../../../core/widgets/app_notify.dart';
 import '../domain/settings_models.dart';
 
 /// 由 main.dart override 注入
@@ -63,8 +64,15 @@ class BackgroundNotifier extends Notifier<BackgroundConfig> {
 
   /// 从相册选择本地图片并持久化（temp 文件会被系统回收，必须拷贝）
   Future<void> pickImage() async {
-    final XFile? picked = await ImagePicker()
-        .pickImage(source: ImageSource.gallery, imageQuality: 88);
+    final XFile? picked;
+    try {
+      picked = await ImagePicker()
+          .pickImage(source: ImageSource.gallery, imageQuality: 88);
+    } catch (_) {
+      // Windows/Linux 桌面端 image_picker 无平台实现：明确告知而非静默失败
+      AppNotify.show('当前平台暂不支持相册选图');
+      return;
+    }
     if (picked == null) return;
     final Directory docs = await getApplicationDocumentsDirectory();
     final Directory bgDir = Directory('${docs.path}/backgrounds');
@@ -365,8 +373,15 @@ class AppBackgroundNotifier extends Notifier<AppBackgroundConfig> {
 
   /// 从相册选择图片并持久化（temp 文件会被系统回收，必须拷贝）
   Future<void> pickImage() async {
-    final XFile? picked = await ImagePicker()
-        .pickImage(source: ImageSource.gallery, imageQuality: 85);
+    final XFile? picked;
+    try {
+      picked = await ImagePicker()
+          .pickImage(source: ImageSource.gallery, imageQuality: 85);
+    } catch (_) {
+      // Windows/Linux 桌面端 image_picker 无平台实现：明确告知而非静默失败
+      AppNotify.show('当前平台暂不支持相册选图');
+      return;
+    }
     if (picked == null) return;
     final Directory docs = await getApplicationDocumentsDirectory();
     final Directory bgDir = Directory('${docs.path}/app_backgrounds');

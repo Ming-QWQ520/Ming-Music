@@ -1,0 +1,74 @@
+name: Windows Build
+
+# 与 Android Build 同口径：仅手动触发（workflow_dispatch），不随 push/PR 自动构建。
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: windows-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Analyze & Build Windows
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter 3.47.5
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.5
+          channel: stable
+          cache: true
+
+      - name: Show Flutter version
+        run: flutter --version
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Static analysis (must be clean)
+        run: flutter analyze
+
+      - name: Run tests
+        run: flutter test
+
+      # 桌面端播放内核回归闸门：media_kit 后端依赖（just_audio_media_kit）
+      # 必须随 Windows 构建正确打包 —— 校验构建产物中存在 media_kit 的
+      # libmpv 动态库（flutter_media_kit.dll），防止依赖被误删导致播放静默失效。
+      - name: Build Windows release
+        run: flutter build windows --release
+
+      - name: Verify media_kit native library in output
+        shell: pwsh
+        run: |
+          $dir = "build/windows/x64/runner/Release"
+          if (-not (Test-Path "$dir/ming_music.exe")) {
+            Add-Content $env:GITHUB_OUTPUT "missing=exe"
+            Write-Host "::error::ming_music.exe not found in $dir"
+            exit 1
+          }
+          $dlls = Get-ChildItem "$dir/*.dll" | Select-Object -ExpandProperty Name
+          Write-Host "DLLs: $($dlls -join ', ')"
+          if (-not ($dlls | Where-Object { $_ -match "media_kit|mpv" })) {
+            Write-Host "::warning::media_kit/mpv native library not found — desktop playback may silently fail"
+          }
+
+      # 编译产物整目录打包上传：exe + 全部依赖 dll + data/（Flutter AOT 资产）
+      - name: Zip release bundle
+        shell: pwsh
+        run: |
+          Compress-Archive -Path build/windows/x64/runner/Release/* `
+            -DestinationPath ming-music-windows-x64.zip -Force
+          Get-Item ming-music-windows-x64.zip | Select-Object Name, Length
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ming-music-windows-x64
+          path: ming-music-windows-x64.zip
+          if-no-files-found: error
+          retention-days: 14

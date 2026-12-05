@@ -21,6 +21,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
@@ -90,6 +91,20 @@ Future<void> main() async {
     Diag.log('audio_session 初始化失败（忽略，不影响播放）: $e');
   }
   Diag.milestone('audio_session done');
+
+  // 3.5) 桌面端播放内核（Windows/Linux）：just_audio 默认无桌面实现，
+  //      经 just_audio_media_kit 切换到 media_kit 后端；
+  //      Android/iOS/macOS 使用各自原生实现，不得覆盖。
+  if (!kIsWeb && (Platform.isWindows || Platform.isLinux)) {
+    try {
+      // 音量混合器 / 桌面音频面板中显示的进程名
+      JustAudioMediaKit.title = 'MingMusic';
+      JustAudioMediaKit.ensureInitialized();
+    } catch (e) {
+      Diag.log('media_kit 播放后端初始化失败（播放将不可用）: $e');
+    }
+  }
+  Diag.milestone('desktop audio backend done');
 
   // 4) 全局唯一 AudioHandler（生命周期 = App 生命周期）
   // 降级链：AudioService.init 失败（媒体会话/通道异常）→ 裸构造内核，

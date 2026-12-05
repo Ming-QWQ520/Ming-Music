@@ -5,6 +5,9 @@
 /// 上传/删除后 invalidate 触发重新同步。
 library;
 
+import 'dart:io';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -284,17 +287,22 @@ class _CloudDrivePageState extends ConsumerState<CloudDrivePage> {
 
   /// 需求：上传本地音乐 —— 拉起本地音频选择列表，选中后直接上传至云盘。
   Future<void> _showLocalAudioPicker() async {
-    // Android 13+ 读音频 = READ_MEDIA_AUDIO；12- = READ_EXTERNAL_STORAGE
+    // Android 13+ 读音频 = READ_MEDIA_AUDIO；12- = READ_EXTERNAL_STORAGE；
+    // Windows/Linux/macOS 桌面端无需运行时权限，直接扫描。
     bool granted = false;
-    try {
-      final PermissionStatus s = await Permission.audio.request();
-      granted = s.isGranted;
-      if (!granted) {
-        final PermissionStatus s2 = await Permission.storage.request();
-        granted = s2.isGranted;
+    if (!kIsWeb && Platform.isAndroid) {
+      try {
+        final PermissionStatus s = await Permission.audio.request();
+        granted = s.isGranted;
+        if (!granted) {
+          final PermissionStatus s2 = await Permission.storage.request();
+          granted = s2.isGranted;
+        }
+      } catch (_) {
+        granted = false;
       }
-    } catch (_) {
-      granted = false;
+    } else {
+      granted = true;
     }
     if (!granted) {
       if (!mounted) return;
@@ -322,7 +330,7 @@ class _CloudDrivePageState extends ConsumerState<CloudDrivePage> {
   Future<void> _uploadFile(Map<String, Object?> file) async {
     final String path = '${file['path'] ?? ''}';
     final String name =
-        path.isEmpty ? '${file['title'] ?? '未命名'}.mp3' : path.split('/').last;
+        path.isEmpty ? '${file['title'] ?? '未命名'}.mp3' : path.split(RegExp(r'[/\\]')).last;
     if (path.isEmpty || !name.contains('.')) {
       if (!mounted) return;
       AppNotify.show('文件不可用，已跳过');
