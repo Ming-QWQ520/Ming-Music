@@ -64,6 +64,19 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^5.0.0
 
+# --- prism_ui 0.1.3 在 Flutter stable 3.47.5 上 AOT 编译失败 ---
+# 上游 prism_list.dart / route_motion_hold.dart 引用 ScrollCacheExtent
+# （rendering/viewport.dart），但只 import 了未导出该类型的 widgets.dart，
+# CI kernel 编译报 "Type 'ScrollCacheExtent' not found"。
+# fork 补丁（7e87e61）为两文件补上 rendering.dart 公开导入，零 API 变更；
+# 上游发版修复后可直接移除本 override。
+dependency_overrides:
+  prism_ui:
+    git:
+      url: https://github.com/Ming-QWQ520/prism_ui.git
+      ref: main
+      path: .
+
 flutter:
   uses-material-design: true
 

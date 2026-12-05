@@ -768,10 +768,11 @@ packages:
   prism_ui:
     dependency: "direct main"
     description:
-      name: prism_ui
-      sha256: "160540501b25d6c1d8e06d8f0e67d964f649fa5ee09ca55f31b6a988ee9a0b69"
-      url: "https://pub.dev"
-    source: hosted
+      path: "."
+      ref: main
+      resolved-ref: "7e87e61eee3262f930e4ed64eec756cc95f1df67"
+      url: "https://github.com/Ming-QWQ520/prism_ui.git"
+    source: git
     version: "0.1.3"
   pub_semver:
     dependency: transitive
