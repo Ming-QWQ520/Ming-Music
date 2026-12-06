@@ -10,10 +10,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart' show RouteMatchBase;
 import 'package:prism_ui/prism_ui.dart'
     hide Colors, Theme, ThemeData, ThemeMode;
+// prism 的 Theme/ThemeData 与 Material 同名，主入口 hide 后裸名归
+// Material；dock 等 prism 组件的取色继承链需要 prism 版本，用专用
+// 前缀单独引 theme_data.dart（依赖第三十三批双主题桥，见 builder 注释）。
+import 'package:prism_ui/theme_data.dart' as pri_theme;
 
 import 'core/router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widgets/app_notify.dart';
+import 'core/widgets/liquid_glass_container.dart' show asPriScheme;
 import 'features/auth/providers/auth_providers.dart';
 import 'features/discover/data/netease_providers.dart' show cloudDriveProvider;
 import 'features/player/presentation/widgets/mini_player.dart';
@@ -74,16 +79,45 @@ class MingMusicApp extends ConsumerWidget {
       // 需求（第三十二批）：玻璃作用域包裹 Navigator —— prism_ui 玻璃
       // 组件（导航 Dock / Mini 条 / 设置面板）在其下自动渲染玻璃态；
       // AppNotifyHost 仍保持最顶层（通知覆盖全部弹层）。
-      builder: (BuildContext context, Widget? child) => LiquidGlassScope(
-        enabled: glassOn,
-        quality: glassMode == GlassMode.ultra
-            ? LiquidGlassQuality.ultra
-            : LiquidGlassQuality.standard,
-        child: LiquidGlassHost(
-          enabled: glassOn,
-          child: AppNotifyHost(child: _GlobalMiniBarHost(child: child)),
-        ),
-      ),
+      // 需求（第三十三批）：builder 层双主题桥 —— 实证（batch33 测试）：
+      // ① MaterialApp.router 的 builder 层位于其 Material Theme 插入点
+      //    之上，`Theme.of(builder)` 恒为默认浅色 —— 住在此层的全局 Mini
+      //    条（LiquidGlassBarPanel）深色模式下拿浅色玻璃配方（tint 0.93
+      //    白）；② prism 组件（导航坞等）取色走 prism 自己的 Theme 继承
+      //    链（theme_data.dart Theme.of → _InheritedTheme，找不到回退
+      //    默认浅色）—— FlClash 用 PrismApp 内部插 prism Theme，我们用
+      //    MaterialApp 必须手动插：按同一 themeMode + 平台亮度，用
+      //    asPriScheme 把 Material scheme 桥接为 prism ThemeData，两个
+      //    继承链同时建立，dock 深浅玻璃配方与 FlClash 同源语义完全一致。
+      builder: (BuildContext context, Widget? child) {
+        final Brightness platform = MediaQuery.platformBrightnessOf(context);
+        final bool dark = switch (mode) {
+          ThemeMode.dark => true,
+          ThemeMode.light => false,
+          ThemeMode.system => platform == Brightness.dark,
+        };
+        final ThemeData materialTheme = dark
+            ? AppTheme.dark(transparentScaffold: bgEnabled)
+            : AppTheme.light(transparentScaffold: bgEnabled);
+        return pri_theme.Theme(
+          data: pri_theme.ThemeData(
+            colorScheme: asPriScheme(materialTheme.colorScheme),
+          ),
+          child: Theme(
+            data: materialTheme,
+            child: LiquidGlassScope(
+              enabled: glassOn,
+              quality: glassMode == GlassMode.ultra
+                  ? LiquidGlassQuality.ultra
+                  : LiquidGlassQuality.standard,
+              child: LiquidGlassHost(
+                enabled: glassOn,
+                child: AppNotifyHost(child: _GlobalMiniBarHost(child: child)),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

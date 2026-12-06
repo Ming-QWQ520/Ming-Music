@@ -133,9 +133,11 @@ class _FlatCover extends StatelessWidget {
 
     if (!shrinkOnPause) return content;
     // 需求：暂停时明显缩小（播放 scale 1.0 ↔ 暂停 scale 0.90）
+    // 需求（本批）：缩放过渡减慢 —— 旧 300ms 太快显得突兀，改为 1s
+    // 从容过渡（easeOutCubic 起步快收尾缓，观感自然）。
     return AnimatedScale(
       scale: playing ? 1.0 : 0.90,
-      duration: const Duration(milliseconds: 300),
+      duration: const Duration(milliseconds: 1000),
       curve: Curves.easeOutCubic,
       child: content,
     );

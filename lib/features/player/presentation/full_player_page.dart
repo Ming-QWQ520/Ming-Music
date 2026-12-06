@@ -546,6 +546,12 @@ class _CoverSwipeAreaState extends ConsumerState<_CoverSwipeArea>
                     final double outEnd = isSwitch ? _dir * side : 0.0;
                     final double outX = ui.lerpDouble(
                         _releaseDx, outEnd, Curves.easeOutCubic.transform(t))!;
+                    // 需求修复（暂停滑动封面短暂变大再变小）：过渡态冻结封面
+                    // 必须与常态 CoverArtView 同尺寸 —— 常态 = size*coverScale*0.92
+                    // 再乘暂停缩小 0.90，旧实现冻结封面恒全尺寸 1:1，暂停时
+                    // 松手回弹瞬间封面突然变大、回弹结束又缩回 0.90。
+                    final double frozenFactor =
+                        widget.cfg.coverScale * (ps.playing ? 1.0 : 0.90) * 0.92;
 
                     return Stack(
                       alignment: Alignment.center,
@@ -554,7 +560,7 @@ class _CoverSwipeAreaState extends ConsumerState<_CoverSwipeArea>
                           offset: Offset(outX, 0),
                           child: _FrozenCover(
                             cover: _outgoingCover,
-                            size: widget.size,
+                            size: widget.size * frozenFactor,
                             style: widget.cfg.coverStyle,
                           ),
                         ),
@@ -566,7 +572,7 @@ class _CoverSwipeAreaState extends ConsumerState<_CoverSwipeArea>
                                 0),
                             child: _FrozenCover(
                               cover: _incomingCover,
-                              size: widget.size,
+                              size: widget.size * frozenFactor,
                               style: widget.cfg.coverStyle,
                             ),
                           ),
@@ -1563,6 +1569,24 @@ class _KaraokeTextState extends ConsumerState<_KaraokeText>
       scrollX = (overflow + _kLyricsTailRevealPad) * frac;
     }
 
+    // 需求修复（逐字歌词过长时擦除动画不播到最后一个字的末尾）：
+    // 已唱宽度同样需要「音频末尾兜底」—— 末词时间戳常超出实际音频，
+    // 真实播放位置永远到不了 w.end，最后一字永远差一截擦不满；
+    // 第十五批只修了滚动 scrollX 的兜底，已唱层本身漏了同样的处理。
+    final int? durMs = ref.watch(durationProvider).value?.inMilliseconds;
+    double sungWidth = _sungWidth(pos);
+    if (durMs != null && durMs > 0 && pos.inMilliseconds >= durMs - 60) {
+      double singable = 0;
+      final List<Rect>? boxes = _boxes;
+      if (boxes != null) {
+        for (final Rect b in boxes) {
+          if (b.right > singable) singable = b.right;
+        }
+      }
+      if (singable <= 0) singable = _painter?.width ?? 0;
+      sungWidth = singable;
+    }
+
     return ClipRect(
       // OverflowBox 在外层解除宽度约束：双层文本按整行固有宽度排版，
       // Transform 左移露出超宽部分，最外层 ClipRect 裁剪到可视宽度
@@ -1586,7 +1610,7 @@ class _KaraokeTextState extends ConsumerState<_KaraokeText>
               ),
               // 已唱层：白色，按已唱像素宽度揭示
               ClipRect(
-                clipper: _WidthClipper(width: _sungWidth(pos)),
+                clipper: _WidthClipper(width: sungWidth),
                 child: Text(
                   widget.line.text,
                   maxLines: 1,
@@ -1833,7 +1857,7 @@ class _ControlBar extends ConsumerWidget {
             size: 36,
             onTap: () => ref.read(playerProvider.notifier).previous(),
           ),
-          // 需求：去除播放/暂停白色背景 —— 双环描边 + 实心图形（网易云样式）
+          // 需求：去除播放/暂停双环 —— 只保留中心按键图形，整体放大（66→74）
           _RingPlayButton(
             playing: playing,
             busy: busy,
@@ -1855,7 +1879,9 @@ class _ControlBar extends ConsumerWidget {
   }
 }
 
-/// 双环描边播放键：外环 2px + 内环 1px（半透明），中心三角/双竖条
+/// 播放/暂停中心键（需求：去除外围圆环，只保留中心按键并放大）：
+/// 旧实现为 66px 容器内双环描边（外环 2px + 内环半透明 1px）+ 中心图形；
+/// 现改为纯图形键 74px，三角/双竖条占容器比例加大，无任何描边圆环。
 class _RingPlayButton extends StatelessWidget {
   const _RingPlayButton({
     required this.playing,
@@ -1867,7 +1893,7 @@ class _RingPlayButton extends StatelessWidget {
   final bool busy;
   final VoidCallback onTap;
 
-  static const double _size = 66;
+  static const double _size = 74;
 
   @override
   Widget build(BuildContext context) {
@@ -1879,7 +1905,7 @@ class _RingPlayButton extends StatelessWidget {
         height: _size,
         child: busy
             ? const Padding(
-                padding: EdgeInsets.all(18),
+                padding: EdgeInsets.all(24),
                 child: CircularProgressIndicator(
                   strokeWidth: 2.4,
                   color: Colors.white,
@@ -1911,28 +1937,13 @@ class _RingPlayPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final Offset c = Offset(size.width / 2, size.height / 2);
-    final double r = size.shortestSide / 2 - 1;
 
-    // 外环
-    final Paint outer = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
-      ..color = Colors.white;
-    canvas.drawCircle(c, r, outer);
-
-    // 内环（半透明）
-    final Paint inner = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1
-      ..color = Colors.white.withValues(alpha: 0.45);
-    canvas.drawCircle(c, r - 4.5, inner);
-
-    // 中心图形：三角 / 双竖条
+    // 中心图形（无圆环）：三角 / 双竖条，占容器比例放大
     final Paint fg = Paint()..color = Colors.white;
     if (playing) {
-      final double barW = size.width * 0.052;
-      final double barH = size.height * 0.30;
-      final double gap = size.width * 0.030;
+      final double barW = size.width * 0.10;
+      final double barH = size.height * 0.46;
+      final double gap = size.width * 0.072;
       final RRect left = RRect.fromRectAndRadius(
         Rect.fromLTWH(c.dx - gap / 2 - barW, c.dy - barH / 2, barW, barH),
         Radius.circular(barW / 2),
@@ -1944,15 +1955,13 @@ class _RingPlayPainter extends CustomPainter {
       canvas.drawRRect(left, fg);
       canvas.drawRRect(right, fg);
     } else {
-      final double w = size.width * 0.24;
+      final double w = size.width * 0.34;
       final Path tri = Path()
-        ..moveTo(c.dx - w / 2 + 1.5, c.dy - w * 0.62)
-        ..lineTo(c.dx + w / 2 + 1.5, c.dy)
-        ..lineTo(c.dx - w / 2 + 1.5, c.dy + w * 0.62)
+        ..moveTo(c.dx - w / 2 + 2.2, c.dy - w * 0.62)
+        ..lineTo(c.dx + w / 2 + 2.2, c.dy)
+        ..lineTo(c.dx - w / 2 + 2.2, c.dy + w * 0.62)
         ..close();
-      // 圆角三角
-      final Paint triPaint = Paint()..color = Colors.white;
-      canvas.drawPath(tri, triPaint);
+      canvas.drawPath(tri, fg);
     }
   }
 

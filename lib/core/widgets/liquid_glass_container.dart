@@ -19,12 +19,12 @@ import 'package:prism_ui/prism_ui.dart' as pri;
 
 import '../../features/settings/providers/settings_providers.dart';
 
-/// Material `ColorScheme` → prism_ui `ColorScheme` 最小适配。
+/// Material `ColorScheme` → prism_ui `ColorScheme` 最小适配（公开单源）。
 ///
-/// prism_ui 的玻璃样式（LiquidGlassStyle.pill）只消费 `brightness` 与
-/// `surfaceContainer` 两个角色；其余角色直传 Material 同名角色，
-/// 保证未来 prism 组件加深接入时角色语义一致。
-pri.ColorScheme _asPriScheme(ColorScheme m) => pri.ColorScheme(
+/// prism_ui 的玻璃样式（LiquidGlassStyle.pill）与 fallback Surface 的
+/// colorOf 消费 brightness + surface 体系角色；其余角色直传 Material
+/// 同名角色，保证未来 prism 组件加深接入时角色语义一致。
+pri.ColorScheme asPriScheme(ColorScheme m) => pri.ColorScheme(
       brightness: m.brightness,
       primary: m.primary,
       onPrimary: m.onPrimary,
@@ -77,7 +77,7 @@ class LiquidGlassBarPanel extends ConsumerWidget {
     if (glass) {
       return pri.LiquidGlass(
         style: pri.LiquidGlassStyle.pill(
-          _asPriScheme(Theme.of(context).colorScheme),
+          asPriScheme(Theme.of(context).colorScheme),
         ),
         borderRadius: BorderRadius.circular(borderRadius),
         child: child,
