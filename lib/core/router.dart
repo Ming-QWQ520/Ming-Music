@@ -17,6 +17,8 @@
 ///  - `/recent-songs`        最近播放；
 ///  - `/listen-rank`         听歌排行榜；
 ///  - `/profile`             个人主页（Zephyr 对齐）；
+///  - `/messages`            私信会话列表（第三十四批恢复）；
+///  - `/messages/:uid?name=&avatar=` 聊天页（query 传昵称/头像加速首帧）；
 ///
 /// 通知栏点击 / Mini 播放条统一经 `openFullPlayer` 跳 `/player`，
 /// 全屏播放页使用 CustomTransitionPage（上滑进入 + 淡入），
@@ -46,10 +48,13 @@ import '../features/library/presentation/profile_page.dart';
 import '../features/player/presentation/full_player_page.dart';
 import '../features/settings/presentation/settings_page.dart';
 import '../features/shell/presentation/main_scaffold.dart';
+import '../features/social/presentation/chat_page.dart';
+import '../features/social/presentation/messages_page.dart';
 
 /// 全局导航钥匙（通知栏点击等无 context 场景使用）
-final GlobalKey<NavigatorState> rootNavigatorKey =
-    GlobalKey<NavigatorState>(debugLabel: 'root');
+final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>(
+  debugLabel: 'root',
+);
 
 final GoRouter appRouter = GoRouter(
   navigatorKey: rootNavigatorKey,
@@ -64,9 +69,8 @@ final GoRouter appRouter = GoRouter(
         GoRoute(
           path: 'search',
           name: 'search',
-          builder: (BuildContext context, GoRouterState state) => SearchPage(
-            initialKeyword: state.uri.queryParameters['kw'],
-          ),
+          builder: (BuildContext context, GoRouterState state) =>
+              SearchPage(initialKeyword: state.uri.queryParameters['kw']),
         ),
         GoRoute(
           path: 'daily',
@@ -137,8 +141,9 @@ final GoRouter appRouter = GoRouter(
           builder: (BuildContext context, GoRouterState state) {
             final int songId =
                 int.tryParse(state.pathParameters['songId'] ?? '') ?? 0;
-            final int? mvId =
-                int.tryParse(state.uri.queryParameters['mv'] ?? '');
+            final int? mvId = int.tryParse(
+              state.uri.queryParameters['mv'] ?? '',
+            );
             return SongWikiPage(
               songId: songId,
               title: state.uri.queryParameters['title'] ?? '歌曲百科',
@@ -210,6 +215,28 @@ final GoRouter appRouter = GoRouter(
           builder: (BuildContext context, GoRouterState state) =>
               const ProfilePage(),
         ),
+        // 第三十四批恢复：私信（会话列表 + 聊天页，Zephyr MessageView 同源）
+        GoRoute(
+          path: 'messages',
+          name: 'messages',
+          builder: (BuildContext context, GoRouterState state) =>
+              const MessagesPage(),
+          routes: <RouteBase>[
+            GoRoute(
+              path: ':uid',
+              name: 'chat',
+              builder: (BuildContext context, GoRouterState state) {
+                final int uid =
+                    int.tryParse(state.pathParameters['uid'] ?? '') ?? 0;
+                return ChatPage(
+                  uid: uid,
+                  nickname: state.uri.queryParameters['name'] ?? '',
+                  avatarUrl: state.uri.queryParameters['avatar'] ?? '',
+                );
+              },
+            ),
+          ],
+        ),
       ],
     ),
     // 全屏播放页：上滑转场 + Hero 封面联动（opaque=false 时封面从
@@ -219,28 +246,38 @@ final GoRouter appRouter = GoRouter(
       name: 'player',
       pageBuilder: (BuildContext context, GoRouterState state) =>
           CustomTransitionPage<void>(
-        key: state.pageKey,
-        transitionDuration: const Duration(milliseconds: 380),
-        reverseTransitionDuration: const Duration(milliseconds: 320),
-        opaque: false,
-        barrierColor: Colors.black54,
-        transitionsBuilder: (BuildContext context, Animation<double> animation,
-            Animation<double> secondaryAnimation, Widget child) {
-          final Animation<double> curved =
-              CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
-          return SlideTransition(
-            position: Tween<Offset>(
-              begin: const Offset(0, 1),
-              end: Offset.zero,
-            ).animate(curved),
-            child: FadeTransition(
-              opacity: Tween<double>(begin: 0.4, end: 1).animate(curved),
-              child: child,
-            ),
-          );
-        },
-        child: const FullPlayerPage(),
-      ),
+            key: state.pageKey,
+            transitionDuration: const Duration(milliseconds: 380),
+            reverseTransitionDuration: const Duration(milliseconds: 320),
+            opaque: false,
+            barrierColor: Colors.black54,
+            transitionsBuilder:
+                (
+                  BuildContext context,
+                  Animation<double> animation,
+                  Animation<double> secondaryAnimation,
+                  Widget child,
+                ) {
+                  final Animation<double> curved = CurvedAnimation(
+                    parent: animation,
+                    curve: Curves.easeOutCubic,
+                  );
+                  return SlideTransition(
+                    position: Tween<Offset>(
+                      begin: const Offset(0, 1),
+                      end: Offset.zero,
+                    ).animate(curved),
+                    child: FadeTransition(
+                      opacity: Tween<double>(
+                        begin: 0.4,
+                        end: 1,
+                      ).animate(curved),
+                      child: child,
+                    ),
+                  );
+                },
+            child: const FullPlayerPage(),
+          ),
     ),
   ],
 );

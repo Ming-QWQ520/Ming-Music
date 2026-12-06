@@ -70,8 +70,10 @@ class SettingsPage extends ConsumerWidget {
             title: '账号',
             children: <Widget>[
               ListTile(
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 2,
+                ),
                 leading: const Icon(Icons.person_rounded, size: 22),
                 title: Text(
                   auth.loggedIn ? (auth.profile?.nickname ?? '网易云用户') : '未登录',
@@ -82,28 +84,42 @@ class SettingsPage extends ConsumerWidget {
                       ? '查看个人主页（VIP / 等级 / 听歌数据 / 签到）'
                       : '登录后可使用喜欢、歌单、云盘',
                   style: TextStyle(
-                      fontSize: 12, color: theme.colorScheme.onSurfaceVariant),
+                    fontSize: 12,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
-                trailing: Icon(Icons.chevron_right_rounded,
-                    size: 20, color: theme.colorScheme.onSurfaceVariant),
+                trailing: Icon(
+                  Icons.chevron_right_rounded,
+                  size: 20,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
                 onTap: () => context.push('/profile'),
               ),
               if (auth.loggedIn)
                 ListTile(
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-                  leading: Icon(Icons.logout_rounded,
-                      size: 21,
-                      color: AppConstants.brandColor.withValues(alpha: 0.9)),
-                  title: Text('退出登录',
-                      style: TextStyle(
-                          fontSize: 15,
-                          color:
-                              AppConstants.brandColor.withValues(alpha: 0.95))),
-                  subtitle: Text('退出当前网易云音乐账号',
-                      style: TextStyle(
-                          fontSize: 12,
-                          color: theme.colorScheme.onSurfaceVariant)),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 2,
+                  ),
+                  leading: Icon(
+                    Icons.logout_rounded,
+                    size: 21,
+                    color: AppConstants.brandColor.withValues(alpha: 0.9),
+                  ),
+                  title: Text(
+                    '退出登录',
+                    style: TextStyle(
+                      fontSize: 15,
+                      color: AppConstants.brandColor.withValues(alpha: 0.95),
+                    ),
+                  ),
+                  subtitle: Text(
+                    '退出当前网易云音乐账号',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
                   onTap: () => _confirmLogout(context, ref),
                 ),
             ],
@@ -118,7 +134,8 @@ class SettingsPage extends ConsumerWidget {
               _RadioRow<AudioQuality>(
                 label: '播放音质',
                 // 需求（songurl.txt）：档位扩到官方全量 10 档
-                subtitle: 'Hi-Res/臻音/杜比等高档位需要对应权益或设备支持，'
+                subtitle:
+                    'Hi-Res/臻音/杜比等高档位需要对应权益或设备支持，'
                     '无权限时服务端自动回落',
                 groups: const <(AudioQuality, String)>[
                   (AudioQuality.standard, '标准'),
@@ -139,7 +156,8 @@ class SettingsPage extends ConsumerWidget {
               // 需求第二十九批：音乐获取方式（默认按需，根治直链过期）
               _RadioRow<MusicFetchMode>(
                 label: '音乐获取',
-                subtitle: '按需：播放时现取直链，临期自动刷新（默认）；'
+                subtitle:
+                    '按需：播放时现取直链，临期自动刷新（默认）；'
                     '重定向：直达 302 端点，永不过期',
                 groups: const <(MusicFetchMode, String)>[
                   (MusicFetchMode.redirectOnly, '重定向'),
@@ -150,16 +168,24 @@ class SettingsPage extends ConsumerWidget {
                     ref.read(musicFetchModeProvider.notifier).set(v),
               ),
               ListTile(
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 2,
+                ),
                 leading: const Icon(Icons.tune_rounded, size: 22),
                 title: const Text('播放页自定义', style: TextStyle(fontSize: 15)),
-                subtitle: Text('显示模式 / 封面 / 背景 / 歌词',
-                    style: TextStyle(
-                        fontSize: 12,
-                        color: theme.colorScheme.onSurfaceVariant)),
-                trailing: Icon(Icons.chevron_right_rounded,
-                    size: 20, color: theme.colorScheme.onSurfaceVariant),
+                subtitle: Text(
+                  '显示模式 / 封面 / 背景 / 歌词',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                trailing: Icon(
+                  Icons.chevron_right_rounded,
+                  size: 20,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
                 onTap: () => showNpSettingsSheet(context),
               ),
               // 第十二批需求：Mini 样式并入播放组（kgka 式分组 —— 播放行为
@@ -176,30 +202,39 @@ class SettingsPage extends ConsumerWidget {
                     ref.read(npSettingsProvider.notifier).setMiniStyle(v),
               ),
               SwitchListTile(
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 2,
+                ),
                 secondary: const Icon(Icons.movie_outlined, size: 22),
                 title: const Text('MV 标识', style: TextStyle(fontSize: 15)),
-                subtitle: Text('歌曲名旁显示 MV 入口（默认开启）',
-                    style: TextStyle(
-                        fontSize: 12,
-                        color: theme.colorScheme.onSurfaceVariant)),
+                subtitle: Text(
+                  '歌曲名旁显示 MV 入口（默认开启）',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
                 value: np.showMvBadge,
                 activeThumbColor: AppConstants.brandColor,
                 onChanged: (bool v) =>
                     ref.read(npSettingsProvider.notifier).setShowMvBadge(v),
               ),
               SwitchListTile(
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 2,
+                ),
                 secondary: const Icon(Icons.brightness_high_rounded, size: 22),
                 title: const Text('播放页始终亮屏', style: TextStyle(fontSize: 15)),
                 subtitle: Text(
-                    '打开全屏播放页时保持屏幕常亮，离开播放页自动恢复'
-                    '系统熄屏（默认关闭）',
-                    style: TextStyle(
-                        fontSize: 12,
-                        color: theme.colorScheme.onSurfaceVariant)),
+                  '打开全屏播放页时保持屏幕常亮，离开播放页自动恢复'
+                  '系统熄屏（默认关闭）',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
                 value: np.playerKeepScreenOn,
                 activeThumbColor: AppConstants.brandColor,
                 onChanged: (bool v) => ref
@@ -229,12 +264,15 @@ class SettingsPage extends ConsumerWidget {
               // 需求（第三十二批）：玻璃效果设置 —— 与 FlClash 同款三档
               //（关闭 / 标准 / 极致，标准=标准玻璃渲染路径，极致=完整折射）。
               // 旧「自动降级」移除：设备能力探测保留作副标题提示，不再代选。
+              // 需求（第三十四批）：首页底部栏（导航坞 + Mini 条）固定按
+              // FlClash 完整折射色散渲染（PriUltraGlassScope 局部 ultra 档），
+              // 不随本设置降档 —— 三档控制其余玻璃表面。
               _RadioRow<GlassMode>(
                 label: '玻璃效果',
                 subtitle: glassEnabled
                     ? (glass == GlassMode.ultra
-                        ? '极致 —— 完整折射与高光，旗舰机推荐'
-                        : '标准 —— 玻璃面板标准渲染路径')
+                          ? '极致 —— 完整折射与高光（底部栏恒为完整玻璃）'
+                          : '标准 —— 玻璃面板标准渲染路径（底部栏仍为完整玻璃）')
                     : '关闭 —— 表面为 70% 半透明实底',
                 groups: const <(GlassMode, String)>[
                   (GlassMode.none, '关闭'),
@@ -251,24 +289,29 @@ class SettingsPage extends ConsumerWidget {
               // 现在开启且无图时自动拉起选图器（取消则保持关闭），
               // 开关状态只由 enabled 驱动。
               SwitchListTile(
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 2,
+                ),
                 secondary: const Icon(Icons.wallpaper_rounded, size: 22),
                 title: const Text('应用图片背景', style: TextStyle(fontSize: 15)),
                 subtitle: Text(
-                    appBg.enabled
-                        ? (appBg.imagePath != null
+                  appBg.enabled
+                      ? (appBg.imagePath != null
                             ? '已启用：除播放页外的所有页面显示自定义背景'
                             : '已开启，请选择背景图')
-                        : '关闭时使用主题纯色底',
-                    style: TextStyle(
-                        fontSize: 12,
-                        color: theme.colorScheme.onSurfaceVariant)),
+                      : '关闭时使用主题纯色底',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
                 value: appBg.enabled,
                 activeThumbColor: AppConstants.brandColor,
                 onChanged: (bool v) async {
-                  final AppBackgroundConfig cfg =
-                      ref.read(appBackgroundProvider);
+                  final AppBackgroundConfig cfg = ref.read(
+                    appBackgroundProvider,
+                  );
                   if (!v) {
                     ref.read(appBackgroundProvider.notifier).setEnabled(false);
                     return;
@@ -312,8 +355,9 @@ class SettingsPage extends ConsumerWidget {
                               .read(appBackgroundProvider.notifier)
                               .pickImage(),
                           icon: const Icon(Icons.image_rounded, size: 18),
-                          label:
-                              Text(appBg.imagePath == null ? '选择背景图' : '更换背景图'),
+                          label: Text(
+                            appBg.imagePath == null ? '选择背景图' : '更换背景图',
+                          ),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -376,8 +420,10 @@ class SettingsPage extends ConsumerWidget {
             title: '数据源',
             children: <Widget>[
               ListTile(
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 2,
+                ),
                 title: const Text('网易云音乐 API'),
                 subtitle: const Text(AppConstants.apiBaseUrl),
                 trailing: Icon(
@@ -404,21 +450,26 @@ class SettingsPage extends ConsumerWidget {
             title: '关于',
             children: <Widget>[
               ListTile(
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 2,
+                ),
                 title: const Text(AppConstants.appName),
                 subtitle: const Text('版本 ${AppConstants.appVersion}'),
               ),
               ListTile(
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 2,
+                ),
                 title: const Text('项目仓库'),
                 subtitle: const Text(AppConstants.repoUrl),
                 trailing: const Icon(Icons.open_in_new_rounded, size: 18),
                 // 需求：补全无实际作用功能 —— 仓库入口真实打开浏览器
                 onTap: () async {
-                  final bool ok =
-                      await PlatformActions.openUrl(AppConstants.repoUrl);
+                  final bool ok = await PlatformActions.openUrl(
+                    AppConstants.repoUrl,
+                  );
                   if (!context.mounted) return;
                   if (!ok) {
                     AppNotify.show('无法打开浏览器');
@@ -428,14 +479,19 @@ class SettingsPage extends ConsumerWidget {
               // 第十五批需求：项目详情页 —— 实时请求 GitHub 数据
               //（仓库信息/Star/Fork/Issue/最新发布/贡献者），非硬编码
               ListTile(
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 2,
+                ),
                 title: const Text('项目详情'),
                 subtitle: const Text('仓库数据 · 版本发布 · 贡献者'),
                 trailing: const Icon(Icons.chevron_right_rounded, size: 20),
-                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                  builder: (BuildContext context) => const GithubProjectPage(),
-                )),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (BuildContext context) =>
+                        const GithubProjectPage(),
+                  ),
+                ),
               ),
             ],
           ),
@@ -511,8 +567,10 @@ class _CacheGroupState extends ConsumerState<_CacheGroup> {
       context: context,
       builder: (BuildContext ctx) => AlertDialog(
         title: const Text('清理歌曲缓存'),
-        content: Text('将删除已缓存的歌曲音频（当前占用 $_songSizeText）。'
-            '清理后再次播放需重新联网加载，确定继续吗？'),
+        content: Text(
+          '将删除已缓存的歌曲音频（当前占用 $_songSizeText）。'
+          '清理后再次播放需重新联网加载，确定继续吗？',
+        ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -540,29 +598,38 @@ class _CacheGroupState extends ConsumerState<_CacheGroup> {
       title: '缓存',
       children: <Widget>[
         ListTile(
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 2,
+          ),
           leading: const Icon(Icons.library_music_rounded, size: 22),
           title: const Text('歌曲缓存', style: TextStyle(fontSize: 15)),
-          subtitle: Text('边听边缓存占用：$_songSizeText（仅可在此清理，系统「清除缓存」不影响；封面不再缓存）',
-              style: TextStyle(
-                  fontSize: 12,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant)),
+          subtitle: Text(
+            '边听边缓存占用：$_songSizeText（仅可在此清理，系统「清除缓存」不影响；封面不再缓存）',
+            style: TextStyle(
+              fontSize: 12,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
           trailing: const Icon(Icons.delete_outline_rounded, size: 20),
           onTap: _clearSongCache,
         ),
         // 需求：UI 排列优化 —— 缓存相关开关聚拢到缓存组
         SwitchListTile(
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 2,
+          ),
           secondary: const Icon(Icons.save_alt_rounded, size: 22),
           title: const Text('边听边缓存', style: TextStyle(fontSize: 15)),
           subtitle: Text(
-              '播放到哪首缓存哪首（只缓存实际播放的歌曲），再次播放'
-              '秒开且不耗流量（默认开启）',
-              style: TextStyle(
-                  fontSize: 12,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant)),
+            '播放到哪首缓存哪首（只缓存实际播放的歌曲），再次播放'
+            '秒开且不耗流量（默认开启）',
+            style: TextStyle(
+              fontSize: 12,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
           value: listenCache,
           activeThumbColor: AppConstants.brandColor,
           // 需求：关闭时弹确认弹窗（颜文字文案），防止误关
@@ -583,7 +650,8 @@ class _CacheGroupState extends ConsumerState<_CacheGroup> {
                   ),
                   FilledButton(
                     style: FilledButton.styleFrom(
-                        backgroundColor: AppConstants.brandColor),
+                      backgroundColor: AppConstants.brandColor,
+                    ),
                     onPressed: () => Navigator.of(ctx).pop(true),
                     child: const Text('关闭╥_╥'),
                   ),
@@ -596,14 +664,19 @@ class _CacheGroupState extends ConsumerState<_CacheGroup> {
           },
         ),
         SwitchListTile(
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 2,
+          ),
           secondary: const Icon(Icons.skip_next_rounded, size: 22),
           title: const Text('预加载下一首', style: TextStyle(fontSize: 15)),
-          subtitle: Text('提前加载队列下一首，切歌零等待（默认开启）',
-              style: TextStyle(
-                  fontSize: 12,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant)),
+          subtitle: Text(
+            '提前加载队列下一首，切歌零等待（默认开启）',
+            style: TextStyle(
+              fontSize: 12,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
           value: preloadNext,
           activeThumbColor: AppConstants.brandColor,
           onChanged: (bool v) => ref.read(preloadNextProvider.notifier).set(v),
@@ -696,10 +769,15 @@ class _RadioRow<T extends Object> extends StatelessWidget {
           Text(
             _currentText,
             style: TextStyle(
-                fontSize: 13, color: theme.colorScheme.onSurfaceVariant),
+              fontSize: 13,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
-          Icon(Icons.chevron_right_rounded,
-              size: 20, color: theme.colorScheme.onSurfaceVariant),
+          Icon(
+            Icons.chevron_right_rounded,
+            size: 20,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
         ],
       ),
       onTap: () => _pick(context),
@@ -723,9 +801,10 @@ class _RadioRow<T extends Object> extends StatelessWidget {
                 child: Text(
                   '选择$label',
                   style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700),
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ),
@@ -738,21 +817,26 @@ class _RadioRow<T extends Object> extends StatelessWidget {
                     ListTile(
                       dense: true,
                       shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12)),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                       title: Text(
                         g.$2,
                         style: TextStyle(
                           color: g.$1 == value
                               ? AppConstants.brandColor
                               : Colors.white.withValues(alpha: 0.88),
-                          fontWeight:
-                              g.$1 == value ? FontWeight.w700 : FontWeight.w400,
+                          fontWeight: g.$1 == value
+                              ? FontWeight.w700
+                              : FontWeight.w400,
                           fontSize: 14.5,
                         ),
                       ),
                       trailing: g.$1 == value
-                          ? const Icon(Icons.check_rounded,
-                              color: AppConstants.brandColor, size: 20)
+                          ? const Icon(
+                              Icons.check_rounded,
+                              color: AppConstants.brandColor,
+                              size: 20,
+                            )
                           : null,
                       onTap: () {
                         onChanged(g.$1);

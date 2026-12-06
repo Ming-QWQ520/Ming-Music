@@ -18,7 +18,8 @@ import 'package:prism_ui/theme_data.dart' as pri_theme;
 import 'core/router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widgets/app_notify.dart';
-import 'core/widgets/liquid_glass_container.dart' show asPriScheme;
+import 'core/widgets/liquid_glass_container.dart'
+    show PriUltraGlassScope, asPriScheme;
 import 'features/auth/providers/auth_providers.dart';
 import 'features/discover/data/netease_providers.dart' show cloudDriveProvider;
 import 'features/player/presentation/widgets/mini_player.dart';
@@ -38,9 +39,11 @@ class MingMusicApp extends ConsumerWidget {
     ref.listen<AuthState>(authProvider, (AuthState? prev, AuthState next) {
       if (next.loggedIn && (prev?.loggedIn != true)) {
         // 静默预热：失败不阻断 UI，进云盘页/下拉可重试
-        unawaited(ref
-            .read(cloudDriveProvider.future)
-            .then<void>((_) {}, onError: (Object _) {}));
+        unawaited(
+          ref
+              .read(cloudDriveProvider.future)
+              .then<void>((_) {}, onError: (Object _) {}),
+        );
       }
     });
     // 需求：LRU 缓存上限/开关 → SongCacheService 同步（应用级常驻）
@@ -65,10 +68,7 @@ class MingMusicApp extends ConsumerWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      supportedLocales: const <Locale>[
-        Locale('zh'),
-        Locale('en'),
-      ],
+      supportedLocales: const <Locale>[Locale('zh'), Locale('en')],
       locale: const Locale('zh'),
       routerConfig: appRouter,
       // 需求「Mini 播放条始终在各个界面显示」：全局宿主包裹 Navigator，
@@ -156,10 +156,12 @@ class _GlobalMiniBarHostState extends ConsumerState<_GlobalMiniBarHost> {
     final List<RouteMatchBase> matches =
         appRouter.routerDelegate.currentConfiguration.matches;
     final int depth = matches.length;
-    final bool playerOpen =
-        matches.any((RouteMatchBase m) => m.matchedLocation == '/player');
-    final bool settingsOpen =
-        matches.any((RouteMatchBase m) => m.matchedLocation == '/settings');
+    final bool playerOpen = matches.any(
+      (RouteMatchBase m) => m.matchedLocation == '/player',
+    );
+    final bool settingsOpen = matches.any(
+      (RouteMatchBase m) => m.matchedLocation == '/settings',
+    );
     if (depth == _stackDepth &&
         playerOpen == _playerOpen &&
         settingsOpen == _settingsOpen) {
@@ -179,10 +181,12 @@ class _GlobalMiniBarHostState extends ConsumerState<_GlobalMiniBarHost> {
     final List<RouteMatchBase> initial =
         appRouter.routerDelegate.currentConfiguration.matches;
     _stackDepth = initial.length;
-    _playerOpen =
-        initial.any((RouteMatchBase m) => m.matchedLocation == '/player');
-    _settingsOpen =
-        initial.any((RouteMatchBase m) => m.matchedLocation == '/settings');
+    _playerOpen = initial.any(
+      (RouteMatchBase m) => m.matchedLocation == '/player',
+    );
+    _settingsOpen = initial.any(
+      (RouteMatchBase m) => m.matchedLocation == '/settings',
+    );
   }
 
   @override
@@ -227,15 +231,19 @@ class _GlobalMiniBarHostState extends ConsumerState<_GlobalMiniBarHost> {
         // 全局悬浮 Mini 条（子页面专属；主骨架与播放页由各自层级负责）。
         // 需求：显隐一致性 —— 只要队列存在且不在播放页就显示，出现/消失
         // 统一走 MiniBarSwitcher（上滑放大进场 / 下滑缩小退场）。
+        // 需求（第三十四批）：Mini 条玻璃与首页底部栏同待遇 —— 固定按
+        // FlClash 完整折射色散渲染（局部 ultra 档），子页面/主骨架观感一致。
         Positioned(
           left: 12,
           right: 12,
           bottom: MediaQuery.paddingOf(context).bottom + 6,
           child: Material(
             color: Colors.transparent,
-            child: MiniBarSwitcher(
-              visible: _showFloat && hasQueue,
-              child: const MiniPlayer(),
+            child: PriUltraGlassScope(
+              child: MiniBarSwitcher(
+                visible: _showFloat && hasQueue,
+                child: const MiniPlayer(),
+              ),
             ),
           ),
         ),

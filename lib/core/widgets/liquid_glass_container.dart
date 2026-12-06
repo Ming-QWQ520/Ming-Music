@@ -25,27 +25,27 @@ import '../../features/settings/providers/settings_providers.dart';
 /// colorOf 消费 brightness + surface 体系角色；其余角色直传 Material
 /// 同名角色，保证未来 prism 组件加深接入时角色语义一致。
 pri.ColorScheme asPriScheme(ColorScheme m) => pri.ColorScheme(
-      brightness: m.brightness,
-      primary: m.primary,
-      onPrimary: m.onPrimary,
-      secondary: m.secondary,
-      onSecondary: m.onSecondary,
-      tertiary: m.tertiary,
-      onTertiary: m.onTertiary,
-      error: m.error,
-      onError: m.onError,
-      surface: m.surface,
-      onSurface: m.onSurface,
-      onSurfaceVariant: m.onSurfaceVariant,
-      outline: m.outline,
-      surfaceDim: m.surfaceDim,
-      surfaceBright: m.surfaceBright,
-      surfaceContainerLowest: m.surfaceContainerLowest,
-      surfaceContainerLow: m.surfaceContainerLow,
-      surfaceContainer: m.surfaceContainer,
-      surfaceContainerHigh: m.surfaceContainerHigh,
-      surfaceContainerHighest: m.surfaceContainerHighest,
-    );
+  brightness: m.brightness,
+  primary: m.primary,
+  onPrimary: m.onPrimary,
+  secondary: m.secondary,
+  onSecondary: m.onSecondary,
+  tertiary: m.tertiary,
+  onTertiary: m.onTertiary,
+  error: m.error,
+  onError: m.onError,
+  surface: m.surface,
+  onSurface: m.onSurface,
+  onSurfaceVariant: m.onSurfaceVariant,
+  outline: m.outline,
+  surfaceDim: m.surfaceDim,
+  surfaceBright: m.surfaceBright,
+  surfaceContainerLowest: m.surfaceContainerLowest,
+  surfaceContainerLow: m.surfaceContainerLow,
+  surfaceContainer: m.surfaceContainer,
+  surfaceContainerHigh: m.surfaceContainerHigh,
+  surfaceContainerHighest: m.surfaceContainerHighest,
+);
 
 class LiquidGlassBarPanel extends ConsumerWidget {
   const LiquidGlassBarPanel({
@@ -103,9 +103,102 @@ class LiquidGlassBarPanel extends ConsumerWidget {
             color: Colors.black.withValues(alpha: _kShadowAlpha),
             blurRadius: 12,
             offset: const Offset(0, 3),
-          )
+          ),
         ],
       ),
+      child: child,
+    );
+  }
+}
+
+/// 圆形液态玻璃按键（第三十四批需求：播放页顶栏「收起 / 分享」改为
+/// FlClash 同款液态玻璃按键）：
+///  - 玻璃开启且处于 LiquidGlassScope 作用域内 → prism_ui [pri.LiquidGlass]
+///    `LiquidGlassStyle.regular` 配方（FlClash 页内玻璃键同源），圆形裁剪；
+///  - 玻璃关闭 / 未接线 → 白 10% 半透明圆底（观感对齐播放页 hover 反馈），
+///    不创建任何玻璃层。
+class GlassIconButton extends ConsumerWidget {
+  const GlassIconButton({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+    this.size = 40,
+    this.iconSize = 21,
+    this.iconColor,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onTap;
+
+  /// 按键直径（含玻璃边缘）
+  final double size;
+
+  final double iconSize;
+
+  /// 图标颜色（默认白，播放页深色模糊背景上可读）
+  final Color? iconColor;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bool scoped = pri.LiquidGlassScope.of(context);
+    final bool glass = ref.watch(glassEnabledProvider) && scoped;
+    final Color fg = iconColor ?? Colors.white;
+
+    final Widget button = SizedBox(
+      width: size,
+      height: size,
+      child: IconButton(
+        tooltip: tooltip,
+        padding: EdgeInsets.zero,
+        onPressed: onTap,
+        icon: Icon(icon, size: iconSize, color: fg),
+      ),
+    );
+
+    if (glass) {
+      return pri.LiquidGlass(
+        style: pri.LiquidGlassStyle.regular(
+          asPriScheme(Theme.of(context).colorScheme),
+        ),
+        borderRadius: BorderRadius.circular(size / 2),
+        child: button,
+      );
+    }
+
+    // 降级：白 10% 半透明圆底（无玻璃层，零 GPU 开销）
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Colors.white.withValues(alpha: 0.10),
+      ),
+      child: button,
+    );
+  }
+}
+
+/// 底部栏玻璃 ultra 档局部作用域（第三十四批需求：FlClash 折射色散还原）。
+///
+/// prism_ui 在 `LiquidGlassQuality.standard` 档的 shader 前处理中丢弃
+/// `dispersion`（`LiquidGlassStyle._standard` 分支），选中镜片的折射色散
+/// 只在 ultra 档渲染。FlClash 的观感即 ultra —— 首页底部栏（导航坞 +
+/// Mini 条）在此局部作用域内固定按 ultra 渲染，不再随「玻璃效果」
+/// 三档设置降档；玻璃关闭时透传（内层不建 scope，防覆盖外层语义）。
+class PriUltraGlassScope extends ConsumerWidget {
+  const PriUltraGlassScope({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bool on = ref.watch(glassEnabledProvider);
+    if (!on) return child;
+    return pri.LiquidGlassScope(
+      enabled: true,
+      quality: pri.LiquidGlassQuality.ultra,
       child: child,
     );
   }

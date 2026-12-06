@@ -28,6 +28,8 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/router.dart' show openFullPlayer;
 import '../../../core/storage/prefs_keys.dart';
 import '../../../core/widgets/app_glyphs.dart';
+import '../../../core/widgets/liquid_glass_container.dart'
+    show PriUltraGlassScope;
 import '../../discover/presentation/discover_page.dart';
 import '../../library/presentation/my_music_page.dart';
 import '../../player/domain/np_settings.dart';
@@ -38,6 +40,7 @@ import '../../settings/presentation/widgets/update_dialog.dart';
 import '../../settings/services/app_update_service.dart';
 
 import '../../../core/widgets/app_notify.dart';
+
 /// 当前 Tab
 final NotifierProvider<TabNotifier, int> selectedTabProvider =
     NotifierProvider<TabNotifier, int>(TabNotifier.new);
@@ -52,10 +55,7 @@ class TabNotifier extends Notifier<int> {
 class MainScaffold extends ConsumerStatefulWidget {
   const MainScaffold({super.key});
 
-  static const List<Widget> _pages = <Widget>[
-    DiscoverPage(),
-    MyMusicPage(),
-  ];
+  static const List<Widget> _pages = <Widget>[DiscoverPage(), MyMusicPage()];
 
   @override
   ConsumerState<MainScaffold> createState() => _MainScaffoldState();
@@ -172,12 +172,17 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
                   children: <Widget>[
                     Expanded(
                       child: IndexedStack(
-                          index: tab, children: MainScaffold._pages),
+                        index: tab,
+                        children: MainScaffold._pages,
+                      ),
                     ),
-                    // 需求：平板 Mini 条同样带 上滑放大/下滑缩小 出入动画
-                    MiniBarSwitcher(
-                      visible: ref.watch(hasQueueProvider),
-                      child: const MiniPlayer(),
+                    // 需求：平板 Mini 条同样带 上滑放大/下滑缩小 出入动画；
+                    // 第三十四批：与手机端同待遇 —— 固定完整玻璃（ultra 局部档）
+                    PriUltraGlassScope(
+                      child: MiniBarSwitcher(
+                        visible: ref.watch(hasQueueProvider),
+                        child: const MiniPlayer(),
+                      ),
                     ),
                   ],
                 ),
@@ -191,16 +196,13 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
 
   // ---------------------------------------------------------------- 手机
 
-  Widget _phoneScaffold(
-    BuildContext context,
-    WidgetRef ref,
-    int tab,
-  ) {
+  Widget _phoneScaffold(BuildContext context, WidgetRef ref, int tab) {
     final bool hasQueue = ref.watch(hasQueueProvider);
     // 需求：紧凑极简 Mini 条显示在导航坞中央 —— 两个 Tab 图标之间；
     // 经典条保持悬浮坞上方（MiniBarSwitcher）。
-    final MiniPlayerStyle miniStyle = ref
-        .watch(npSettingsProvider.select((NpPlayerSettings s) => s.miniStyle));
+    final MiniPlayerStyle miniStyle = ref.watch(
+      npSettingsProvider.select((NpPlayerSettings s) => s.miniStyle),
+    );
     final bool compact = miniInNavBar(miniStyle);
 
     return PopScope<bool>(
@@ -215,71 +217,63 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
         // 否则玻璃底色只剩 Scaffold 背景色（看起来就是一块不透明黑板）。
         extendBody: true,
         body: IndexedStack(index: tab, children: MainScaffold._pages),
-        bottomNavigationBar: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            // 需求：悬浮 Mini 条出现/消失带 上滑放大/下滑缩小 动画，
-            // 与全局宿主（子页面）共用 MiniBarSwitcher，显隐规则一致。
-            // 紧凑极简时不渲染悬浮条（圆球已在导航坞中央）。
-            if (!compact)
-              MiniBarSwitcher(
-                visible: hasQueue,
-                child: const MiniPlayer(),
-              ),
-            // 需求（第三十二批）：照搬 FlClash 的底部导航栏 ——
-            // prism_ui NavigationDock（悬浮玻璃坞 + 镜片选中态）。
-            // 坞内自管安全区（_bottomMarginOf 取 edgeMargin/safearea 最大值），
-            // 在 bottomNavigationBar 槽位须剥掉系统底部 padding 防双倍留白；
-            // 槽位整体已被 Scaffold 抬到系统导航条之上。
-            MediaQuery.removePadding(
-              context: context,
-              removeBottom: true,
-              child: compact
-                  // 需求（本批）：紧凑极简 → 圆球嵌在导航坞中央。
-                  // Stack 中央对齐 + 上移修正：dock 总高 = 阴影顶隷8 +
-                  // bar 62 + 底边隷21 = 91，bar 中心在 y=39，几何中心
-                  // 在 y=45.5，圆球需上移 6.5px（Alignment.y = (39*2-91)/91
-                  // ≈ -0.14）才能与坞内两个 Tab 图标的镜片轴心同线。
-                  ? Stack(
-                      alignment: const Alignment(0, -0.14),
-                      children: <Widget>[
-                        NavigationDock(
-                          destinations: const <NavigationDockDestination>[
-                            NavigationDockDestination(
-                              glyph: MingGlyphs.discover,
-                              label: '发现',
-                            ),
-                            NavigationDockDestination(
-                              glyph: MingGlyphs.profile,
-                              label: '我的',
-                            ),
+        // 需求（第三十四批）：①首页底部栏玻璃强制 ultra 档 —— prism_ui 的
+        // standard 档在 shader 前丢弃 dispersion（liquid_glass.dart
+        // `_standard` 分支），镜片折射色散只在 ultra 渲染；FlClash 观感
+        // 即 ultra，底部栏（Mini 条 + 导航坞）不再随三档设置降档；
+        // ②导航坞再偏下移动 8px（坞内自身底边距 21px，下移后余 13px
+        // 仍不贴屏；Stack 整体平移保持圆球与坞轴心对齐不变）。
+        bottomNavigationBar: PriUltraGlassScope(
+          child: Transform.translate(
+            offset: const Offset(0, 8),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                // 需求：悬浮 Mini 条出现/消失带 上滑放大/下滑缩小 动画，
+                // 与全局宿主（子页面）共用 MiniBarSwitcher，显隐规则一致。
+                // 紧凑极简时不渲染悬浮条（圆球已在导航坞中央）。
+                if (!compact)
+                  MiniBarSwitcher(visible: hasQueue, child: const MiniPlayer()),
+                // 需求（第三十二批）：照搬 FlClash 的底部导航栏 ——
+                // prism_ui NavigationDock（悬浮玻璃坞 + 镜片选中态）。
+                // 坞内自管安全区（_bottomMarginOf 取 edgeMargin/safearea 最大值），
+                // 在 bottomNavigationBar 槽位须剥掉系统底部 padding 防双倍留白；
+                // 槽位整体已被 Scaffold 抬到系统导航条之上。
+                MediaQuery.removePadding(
+                  context: context,
+                  removeBottom: true,
+                  child: compact
+                      // 需求（本批）：紧凑极简 → 圆球嵌在导航坞中央。
+                      // Stack 中央对齐 + 上移修正：dock 总高 = 阴影顶隙8 +
+                      // bar 62 + 底边隙21 = 91，bar 中心在 y=39，几何中心
+                      // 在 y=45.5，圆球需上移 6.5px（Alignment.y = (39*2-91)/91
+                      // ≈ -0.14）才能与坞内两个 Tab 图标的镜片轴心同线。
+                      ? Stack(
+                          alignment: const Alignment(0, -0.14),
+                          children: <Widget>[
+                            _dock(context, ref, tab),
+                            if (hasQueue) const MiniNavCompact(),
                           ],
-                          selectedIndex: tab,
-                          onSelected: (int i) =>
-                              ref.read(selectedTabProvider.notifier).select(i),
-                        ),
-                        if (hasQueue) const MiniNavCompact(),
-                      ],
-                    )
-                  : NavigationDock(
-                      destinations: const <NavigationDockDestination>[
-                        NavigationDockDestination(
-                          glyph: MingGlyphs.discover,
-                          label: '发现',
-                        ),
-                        NavigationDockDestination(
-                          glyph: MingGlyphs.profile,
-                          label: '我的',
-                        ),
-                      ],
-                      selectedIndex: tab,
-                      onSelected: (int i) =>
-                          ref.read(selectedTabProvider.notifier).select(i),
-                    ),
+                        )
+                      : _dock(context, ref, tab),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
+    );
+  }
+
+  /// 导航坞（两处复用：紧凑 Stack / 经典悬浮）
+  Widget _dock(BuildContext context, WidgetRef ref, int tab) {
+    return NavigationDock(
+      destinations: const <NavigationDockDestination>[
+        NavigationDockDestination(glyph: MingGlyphs.discover, label: '发现'),
+        NavigationDockDestination(glyph: MingGlyphs.profile, label: '我的'),
+      ],
+      selectedIndex: tab,
+      onSelected: (int i) => ref.read(selectedTabProvider.notifier).select(i),
     );
   }
 }
@@ -332,14 +326,14 @@ class _BrandBadge extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: <Color>[
-            AppConstants.brandColor,
-            const Color(0xFFB31F1F),
-          ],
+          colors: <Color>[AppConstants.brandColor, const Color(0xFFB31F1F)],
         ),
       ),
-      child:
-          const Icon(Icons.music_note_rounded, color: Colors.white, size: 22),
+      child: const Icon(
+        Icons.music_note_rounded,
+        color: Colors.white,
+        size: 22,
+      ),
     );
   }
 }

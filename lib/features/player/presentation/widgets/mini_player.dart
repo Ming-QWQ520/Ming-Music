@@ -1,31 +1,35 @@
-/// Mini 播放条（本批重构：交互全面对齐「符合人类操作」）：
+/// Mini 播放条（第三十四批重构：左右滑切歌 = 切换歌曲封面 + 紧凑球融入导航坞）：
 ///
 ///  - classic 经典条：无色液态玻璃圆角长条 —— 左圆形封面 + 单行
 ///    「歌名 - 歌手」+ 中心图形播放键 + 播放列表键；
-///  - compact 紧凑极简：**主骨架时渲染为导航坞中央玻璃球**（需求：圆球
-///    显示在导航栏中央，「发现 ⇄ 我的」之间），子页面全局弹出时为悬浮
-///    玻璃圆球；
-///  - 手势系统（_MiniGestures 统一驱动，符合直觉操作）：
-///     · 点击 → 打开全屏播放页；
-///     · 上滑 → 打开全屏播放页（与点击等价，快速可达）；
-///     · 经典条左右滑 → 上一首 / 下一首（跟手位移 + 松手回弹）；
-///     · 所有可点区域按压缩放反馈（0.97，120ms）；
-///     · 触控目标 ≥ 44dp（播放键/队列键热区加大）。
+///  - compact 紧凑极简：**主骨架时渲染为导航坞中央玻璃球**（与导航坞
+///    同配方玻璃/同底色，不再是突兀的独立浮层），子页面全局弹出时为
+///    悬浮玻璃圆球；
+///  - 左右滑切歌（需求本批重定义）：滑动的是**歌曲封面** —— 封面在圆形
+///    裁剪内 1:1 跟手滑出，下一首/上一首的封面从滑动方向的反方向跟手
+///    出现（PageView 观感）；松手过阈值切歌并完成滑入动画，未过阈值
+///    弹回（经典条与紧凑球一致）；
+///  - 其余手势：点击/上滑 → 打开全屏播放页；可点区域按压缩放反馈
+///    （0.97，120ms）；触控目标 ≥ 44dp；
 ///  - 底板统一 LiquidGlassBarPanel（与底部导航坞同一玻璃配方）；
 ///  - 进度：经典条=播放键外圈圆环，紧凑极简=封面周围圆环；
 ///  - 封面 Hero：与全屏播放页同 tag，路由转场无缝放大。
 library;
 
 import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:prism_ui/prism_ui.dart' as pri;
 
 import '../../../../core/router.dart' show openFullPlayer;
 import '../../../../core/widgets/cover_image.dart';
 import '../../../../core/widgets/liquid_glass_container.dart'
-    show LiquidGlassBarPanel;
+    show LiquidGlassBarPanel, asPriScheme;
+import '../../../settings/providers/settings_providers.dart'
+    show glassEnabledProvider;
 import '../../../library/domain/track.dart';
 import '../../domain/np_settings.dart';
 import '../../providers/np_settings_providers.dart';
@@ -45,8 +49,9 @@ class MiniPlayer extends ConsumerWidget {
 
     // 悬浮形态随设置联动（紧凑极简弹出时也是紧凑样式，子页面全局宿主
     // 与平板栏共用本分支；主骨架的导航坞中央球由 MiniNavCompact 负责）
-    final MiniPlayerStyle style = ref
-        .watch(npSettingsProvider.select((NpPlayerSettings s) => s.miniStyle));
+    final MiniPlayerStyle style = ref.watch(
+      npSettingsProvider.select((NpPlayerSettings s) => s.miniStyle),
+    );
     return style == MiniPlayerStyle.compact
         ? const _FloatCompact()
         : const _FloatClassic();
@@ -55,18 +60,64 @@ class MiniPlayer extends ConsumerWidget {
 
 /// 主骨架专用：导航坞中央玻璃球（需求：紧凑极简时圆球显示在导航栏中央）。
 ///
-/// 主骨架在 NavigationDock 外层套 Stack，把本组件居中叠加 ——
-/// 两个 destination 图标位于两侧，中央区域由圆球占据（dock 胶囊
-/// 最宽 188，图标 glyph 与中央球不重叠）；玻璃关闭时圆球为 70%
-/// 半透明实底，玻璃开启时与导航坞同配方玻璃。
+/// 第三十四批需求「收起后显示在导航栏上不与导航栏兼容，很突兀」根治：
+///  - 玻璃开启：圆球与导航坞**同配方玻璃**（LiquidGlassStyle.pill，
+///    prism LiquidGlass 真玻璃），观感即坞上的一枚玻璃凸镜；
+///  - 玻璃关闭：圆球取 prism Surface floatingOf 底色（与坞降级底完全
+///    同色），不再是悬空的白圈浮层；
+///  - 两个 destination 图标位于两侧，中央区域由圆球占据（dock 胶囊
+///    最宽 188，图标 glyph 与中央球不重叠）。
 class MiniNavCompact extends ConsumerWidget {
   const MiniNavCompact({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return const _MiniGestures(
-      horizontalSeek: false,
-      child: _NavCompactBody(),
+    // 主骨架已把底部栏包进 PriUltraGlassScope（玻璃开启时），此处直接
+    // 读作用域即可：开=prism 真玻璃，关=floatingOf 实底（与坞同底色）。
+    final bool glass =
+        ref.watch(glassEnabledProvider) && pri.LiquidGlassScope.of(context);
+    final pri.ColorScheme scheme = asPriScheme(Theme.of(context).colorScheme);
+
+    final Widget body = SizedBox(
+      width: 54,
+      height: 54,
+      child: Stack(
+        alignment: Alignment.center,
+        children: <Widget>[
+          const Positioned.fill(
+            child: Padding(
+              padding: EdgeInsets.all(2),
+              child: _MiniRingProgress(stroke: 2),
+            ),
+          ),
+          Hero(
+            tag: heroTagOf(
+              ref.watch(
+                playerProvider.select((PlayerState s) => s.currentTrack?.cover),
+              ),
+            ),
+            child: const _SwipeSeekCover(size: 38, radius: 19),
+          ),
+        ],
+      ),
+    );
+
+    if (glass) {
+      return pri.LiquidGlass(
+        style: pri.LiquidGlassStyle.pill(scheme),
+        borderRadius: BorderRadius.circular(27),
+        child: body,
+      );
+    }
+    // 玻璃关闭：与导航坞降级底同色（prism floating 表面色），零玻璃层
+    return Container(
+      width: 54,
+      height: 54,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: pri.SurfaceLevel.floatingOf(scheme).colorOf(scheme),
+      ),
+      child: body,
     );
   }
 }
@@ -76,25 +127,18 @@ String heroTagOf(String? cover) => cover ?? 'cover-placeholder';
 
 // ---------------------------------------------------------------- 手势系统
 
-/// Mini 条统一手势包装（需求重构：符合人类操作）：
+/// Mini 条统一手势包装：
 ///  - 点击 → 打开全屏播放页（全部形态一致）；
-///  - 垂直上滑（位移 ≥ 40px）→ 打开全屏播放页；
-///  - 水平左右滑（经典条启用，位移 ≥ 56px）→ 上一首 / 下一首，
-///    拖动期间整个条跟手平移、松手弹回；
+///  - 垂直上滑（位移 ≥ 40px / 快速上甩）→ 打开全屏播放页；
 ///  - 按压反馈：按下 0.97 缩放（120ms easeOut），抬起恢复；
-///  - child 需要被 InkWell 外的 GestureDetector 包裹时仍保持
-///    HitTestBehavior.opaque（Hero flight 期间封面被 Overlay 取走
+///  - 左右滑切歌已移交封面本体（[_SwipeSeekCover]：滑动即切换歌曲封面，
+///    第三十四批需求）—— 条体不再整体平移，避免与封面切换观感打架；
+///  - HitTestBehavior.opaque（Hero flight 期间封面被 Overlay 取走
 ///    依旧可命中，第十三批结论沿用）。
 class _MiniGestures extends ConsumerStatefulWidget {
-  const _MiniGestures({
-    required this.child,
-    this.horizontalSeek = true,
-  });
+  const _MiniGestures({required this.child});
 
   final Widget child;
-
-  /// true = 启用左右滑切歌（经典条）；false = 只有点击/上滑（紧凑球）
-  final bool horizontalSeek;
 
   @override
   ConsumerState<_MiniGestures> createState() => _MiniGesturesState();
@@ -104,12 +148,7 @@ class _MiniGesturesState extends ConsumerState<_MiniGestures> {
   /// 上滑打开全屏的最小垂直速度（px/s）
   static const double _kUpSwipeVelocity = -400;
 
-  /// 左右滑切歌的最小水平位移（px）与速度（px/s）
-  static const double _kSeekSwipe = 56;
-  static const double _kSeekVelocity = 800;
-
   bool _pressed = false;
-  double _dragDx = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -126,42 +165,218 @@ class _MiniGesturesState extends ConsumerState<_MiniGestures> {
           openFullPlayer(context);
         }
       },
-      onHorizontalDragUpdate: widget.horizontalSeek ? _onSeekUpdate : null,
-      onHorizontalDragEnd: widget.horizontalSeek ? _onSeekEnd : null,
       child: AnimatedScale(
         scale: _pressed ? 0.97 : 1.0,
         duration: const Duration(milliseconds: 120),
         curve: Curves.easeOut,
-        child: Transform.translate(
-          offset: Offset(_dragDx, 0),
-          child: widget.child,
-        ),
+        child: widget.child,
       ),
     );
   }
+}
 
-  void _onSeekUpdate(DragUpdateDetails d) {
-    setState(() => _dragDx += d.delta.dx);
+// ---------------------------------------------------- 封面滑动切歌（圆形裁剪）
+
+/// 封面滑动切歌本体（第三十四批需求：左右滑动切歌 = 切换歌曲封面）：
+///
+///  - 拖动：当前封面在圆形裁剪内 1:1 跟手滑出，邻曲封面（右滑=上一首/
+///    左滑=下一首）从滑动方向**反方向**跟手出现（PageView 观感）；
+///  - 松手过阈值（位移 ≥56px 或速度 ≥800px/s）：立即切歌，收尾动画
+///    旧封面沿拖动方向滑出裁剪、新封面从松手位置滑入归位（期间冻结
+///    新旧封面画面，provider 已切歌也不跳变）；
+///  - 未过阈值：整体弹回（新封面退回裁剪外，无瞬跳）；
+///  - 无队列/单曲队列：仅跟手 + 弹回，不切歌。
+class _SwipeSeekCover extends ConsumerStatefulWidget {
+  const _SwipeSeekCover({required this.size, required this.radius});
+
+  /// 封面直径与圆角（radius = size/2 即正圆）
+  final double size;
+  final double radius;
+
+  @override
+  ConsumerState<_SwipeSeekCover> createState() => _SwipeSeekCoverState();
+}
+
+class _SwipeSeekCoverState extends ConsumerState<_SwipeSeekCover>
+    with SingleTickerProviderStateMixin {
+  /// 触发切歌的最小水平位移（px）与速度（px/s）
+  static const double _kCommitDistance = 56;
+  static const double _kCommitVelocity = 800;
+
+  double _dx = 0;
+  bool _animating = false;
+
+  /// 收尾模式：true = 切歌（新封面归位），false = 回弹（全部退回）
+  bool _switching = false;
+  int _dir = 1;
+
+  /// 收尾期间冻结的画面（provider 已切歌也不跳变）
+  String? _oldCover;
+  String? _inCover;
+  double _releaseDx = 0;
+
+  late final AnimationController _anim =
+      AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 320),
+        value: 1,
+      )..addStatusListener((AnimationStatus st) {
+        if (st == AnimationStatus.completed && mounted) {
+          setState(() {
+            _animating = false;
+            _dx = 0;
+            _oldCover = null;
+            _inCover = null;
+            _releaseDx = 0;
+          });
+        }
+      });
+
+  /// 拖动方向的邻曲封面；无队列/单曲返回 null
+  String? _neighborCover(double dx) {
+    final PlayerState ps = ref.read(playerProvider);
+    if (!ps.hasQueue || ps.queue.length <= 1) return null;
+    final int len = ps.queue.length;
+    final bool backward = dx > 0;
+    final int neighborIndex = backward
+        ? (ps.index - 1 + len) % len
+        : (ps.index + 1) % len;
+    return ps.queue[neighborIndex].cover;
   }
 
-  void _onSeekEnd(DragEndDetails d) {
-    final double dx = _dragDx;
+  void _onDragUpdate(DragUpdateDetails d) {
+    if (_animating) return;
+    setState(() => _dx += d.delta.dx);
+  }
+
+  void _onDragEnd(DragEndDetails d) {
+    if (_animating) return;
+    final double dx = _dx;
     final double v = d.velocity.pixelsPerSecond.dx;
-    if (dx == 0 && v.abs() < _kSeekVelocity) return;
-    final bool backward = dx > _kSeekSwipe || v > _kSeekVelocity;
-    final bool forward = dx < -_kSeekSwipe || v < -_kSeekVelocity;
-    if (!backward && !forward) {
-      // 未达阈值：弹回原位
-      setState(() => _dragDx = 0);
-      return;
+    final bool commit =
+        dx.abs() >= _kCommitDistance || v.abs() >= _kCommitVelocity;
+    final bool backward = dx > 0 || (dx == 0 && v > 0);
+    final String? neighbor = _neighborCover(dx);
+    setState(() {
+      _animating = true;
+      _switching = commit && neighbor != null;
+      _dir = backward ? 1 : -1;
+      _oldCover = ref.read(playerProvider).currentTrack?.cover;
+      _inCover = neighbor;
+      _releaseDx = dx;
+      _dx = 0;
+    });
+    if (_switching) {
+      // 左右滑切歌：右滑上一首，左滑下一首（与网易云官方一致）
+      final PlayerNotifier notifier = ref.read(playerProvider.notifier);
+      if (backward) {
+        notifier.previous();
+      } else {
+        notifier.next();
+      }
     }
-    setState(() => _dragDx = 0);
-    // 左右滑切歌：右滑上一首，左滑下一首（与网易云官方一致）
-    if (backward) {
-      ref.read(playerProvider.notifier).previous();
-    } else {
-      ref.read(playerProvider.notifier).next();
-    }
+    _anim.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _anim.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Track? track = ref.watch(
+      playerProvider.select((PlayerState s) => s.currentTrack),
+    );
+    final double side = widget.size + 14; // 完全滑出圆形裁剪所需距离
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onHorizontalDragUpdate: _onDragUpdate,
+      onHorizontalDragEnd: _onDragEnd,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(widget.radius),
+        child: SizedBox(
+          width: widget.size,
+          height: widget.size,
+          child: AnimatedBuilder(
+            animation: _anim,
+            builder: (BuildContext ctx, Widget? _) {
+              final double ease = Curves.easeOutCubic.transform(
+                _anim.value.clamp(0.0, 1.0),
+              );
+
+              // ---- 收尾态：切歌（新归位）/ 回弹（退回裁剪外）
+              if (_animating) {
+                final double outEnd = _switching ? _dir * side : 0.0;
+                final double outX = lerpDouble(_releaseDx, outEnd, ease)!;
+                final double inRest = -_dir * side;
+                final double inStart = _releaseDx - _dir * side;
+                final double inEnd = _switching ? 0.0 : inRest;
+                return Stack(
+                  children: <Widget>[
+                    Positioned.fill(
+                      child: Transform.translate(
+                        offset: Offset(outX, 0),
+                        child: CoverImage(
+                          src: _oldCover,
+                          size: widget.size,
+                          radius: 0,
+                          keepOldWhileLoading: true,
+                        ),
+                      ),
+                    ),
+                    if (_inCover != null)
+                      Positioned.fill(
+                        child: Transform.translate(
+                          offset: Offset(lerpDouble(inStart, inEnd, ease)!, 0),
+                          child: CoverImage(
+                            src: _inCover,
+                            size: widget.size,
+                            radius: 0,
+                            keepOldWhileLoading: true,
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              }
+
+              // ---- 跟手态：当前封面跟手滑出 + 邻曲封面反方向跟手出现
+              final String? neighbor = _dx == 0 ? null : _neighborCover(_dx);
+              return Stack(
+                children: <Widget>[
+                  Positioned.fill(
+                    child: Transform.translate(
+                      offset: Offset(_dx, 0),
+                      child: CoverImage(
+                        src: track?.cover,
+                        size: widget.size,
+                        radius: 0,
+                        keepOldWhileLoading: true,
+                      ),
+                    ),
+                  ),
+                  if (neighbor != null && _dx.abs() > 2)
+                    Positioned.fill(
+                      child: Transform.translate(
+                        offset: Offset(_dx - (_dx > 0 ? 1 : -1) * side, 0),
+                        child: CoverImage(
+                          src: neighbor,
+                          size: widget.size,
+                          radius: 0,
+                          keepOldWhileLoading: true,
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -180,8 +395,9 @@ class _MiniRingProgress extends ConsumerWidget {
         ref.watch(positionProvider).value?.inMilliseconds.toDouble() ?? 0;
     final double duration =
         ref.watch(durationProvider).value?.inMilliseconds.toDouble() ?? 1;
-    final double progress =
-        duration > 0 ? (position / duration).clamp(0.0, 1.0) : 0.0;
+    final double progress = duration > 0
+        ? (position / duration).clamp(0.0, 1.0)
+        : 0.0;
     return RepaintBoundary(
       child: CustomPaint(
         painter: _RingPainter(progress, stroke: stroke),
@@ -216,7 +432,7 @@ class _RingPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = stroke
       ..strokeCap = StrokeCap.round
-      ..color = Colors.white.withValues(alpha: 0.92);
+      ..color = Colors.white.withValues(alpha: 0.85);
     canvas.drawArc(rect, -math.pi / 2, math.pi * 2 * progress, false, fg);
   }
 
@@ -291,11 +507,16 @@ class _MiniPlayButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final bool playing =
-        ref.watch(playerProvider.select((PlayerState s) => s.playing));
-    final bool busy = ref.watch(playerProvider.select((PlayerState s) =>
-        s.processing == AppProcessingState.loading ||
-        s.processing == AppProcessingState.buffering));
+    final bool playing = ref.watch(
+      playerProvider.select((PlayerState s) => s.playing),
+    );
+    final bool busy = ref.watch(
+      playerProvider.select(
+        (PlayerState s) =>
+            s.processing == AppProcessingState.loading ||
+            s.processing == AppProcessingState.buffering,
+      ),
+    );
 
     final Widget button = SizedBox(
       width: size,
@@ -355,75 +576,40 @@ class _MiniQueueButton extends ConsumerWidget {
       child: IconButton(
         padding: EdgeInsets.zero,
         onPressed: () => showQueueSheet(context),
-        icon: Icon(Icons.queue_music_rounded,
-            size: iconSize, color: Colors.white),
+        icon: Icon(
+          Icons.queue_music_rounded,
+          size: iconSize,
+          color: Colors.white,
+        ),
       ),
     );
   }
 }
 
 // ------------------------------------------------------- 导航坞中央（紧凑极简）
-
-/// 紧凑极简主体（需求：像 kgka_Music_hl 那样只显示歌曲封面，
-/// 周围显示歌曲进度）—— 仅封面 + 圆环进度，无播放/列表键。
-///
-/// 需求：进度环离封面的距离增加 3px —— 外框 46→54（环内缘
-/// 20→23，封面 38 不变，间距 1px→4px），环也更饱满。
-///
-/// 使用位置：
-///  - 主骨架 NavigationDock 中央（MiniNavCompact → 本体）；
-///  - 悬浮形态（_FloatCompact）同构复用。
-class _NavCompactBody extends ConsumerWidget {
-  const _NavCompactBody();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final Track? track =
-        ref.watch(playerProvider.select((PlayerState s) => s.currentTrack));
-    final String? cover = track?.cover;
-    return SizedBox(
-      width: 54,
-      height: 54,
-      child: Stack(
-        alignment: Alignment.center,
-        children: <Widget>[
-          const Positioned.fill(
-              child: Padding(
-            padding: EdgeInsets.all(2),
-            child: _MiniRingProgress(stroke: 2),
-          )),
-          Hero(
-            tag: heroTagOf(cover),
-            child: CoverImage(src: cover, size: 38, radius: 19),
-          ),
-        ],
-      ),
-    );
-  }
-}
+// （MiniNavCompact 见文件顶部；此处为悬浮紧凑球与经典条）
 
 // ---------------------------------------------------------------- 悬浮：紧凑圆球
 
 /// 紧凑极简的悬浮形态（第十四批需求：Mini 条设置为紧凑极简时，子页面
 /// 弹出的样式也应是紧凑极简而非经典长条）—— 玻璃圆球：
-///  - 与导航坞中央球同构：圆环进度 + 圆形封面；
+///  - 与导航坞中央球同构：圆环进度 + 封面（滑动切歌同 [_SwipeSeekCover]）；
 ///  - 底板 LiquidGlassBarPanel（borderRadius = 半径 → 正圆，同一配方）；
-///  - 手势：点击进全屏 + 上滑进全屏 + 按压缩放反馈（无左右滑切歌：
-///    圆球太小，横滑极易误触页面返回手势）。
+///  - 手势：点击进全屏 + 上滑进全屏 + 按压缩放反馈 + 左右滑切歌（封面）。
 class _FloatCompact extends ConsumerWidget {
   const _FloatCompact();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final Track? track =
-        ref.watch(playerProvider.select((PlayerState s) => s.currentTrack));
+    final Track? track = ref.watch(
+      playerProvider.select((PlayerState s) => s.currentTrack),
+    );
     final String? cover = track?.cover;
 
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: _MiniGestures(
-          horizontalSeek: false,
           child: LiquidGlassBarPanel(
             borderRadius: 30,
             child: SizedBox(
@@ -440,7 +626,7 @@ class _FloatCompact extends ConsumerWidget {
                   ),
                   Hero(
                     tag: heroTagOf(cover),
-                    child: CoverImage(src: cover, size: 46, radius: 23),
+                    child: _SwipeSeekCover(size: 46, radius: 23),
                   ),
                 ],
               ),
@@ -462,24 +648,24 @@ Widget _navAnimated(Widget child, Object key) => child
 
 /// 经典条（需求重构：无色液态玻璃圆角长条，第十二批起颜色/透明度
 /// 不再可配置，底板统一中性玻璃）：
-///  - 左侧圆形封面；
+///  - 左侧圆形封面（左右滑 = 封面切换，[_SwipeSeekCover]）；
 ///  - 中间单行「歌名 - 歌手」；
 ///  - 右侧进度圆环播放键 + 播放列表键；
 ///  - 底板：LiquidGlassBarPanel（与底部导航坞同一配方）；
-///  - 手势（_MiniGestures）：点击/上滑进全屏 + 左右滑切歌 + 按压反馈。
+///  - 手势（_MiniGestures）：点击/上滑进全屏 + 按压反馈。
 class _FloatClassic extends ConsumerWidget {
   const _FloatClassic();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final Track? track =
-        ref.watch(playerProvider.select((PlayerState s) => s.currentTrack));
+    final Track? track = ref.watch(
+      playerProvider.select((PlayerState s) => s.currentTrack),
+    );
     final String? cover = track?.cover;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
       child: _MiniGestures(
-        horizontalSeek: true,
         child: LiquidGlassBarPanel(
           child: SizedBox(
             height: 58,
@@ -487,10 +673,10 @@ class _FloatClassic extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(7, 7, 6, 7),
               child: Row(
                 children: <Widget>[
-                  // 左：圆形封面（Hero）
+                  // 左：圆形封面（Hero + 左右滑切歌封面切换）
                   Hero(
                     tag: heroTagOf(cover),
-                    child: CoverImage(src: cover, size: 44, radius: 22),
+                    child: _SwipeSeekCover(size: 44, radius: 22),
                   ),
                   const SizedBox(width: 10),
                   // 中：单行「歌名 - 歌手」

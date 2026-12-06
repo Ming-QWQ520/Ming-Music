@@ -26,11 +26,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../core/utils/karaoke_scroll.dart' show karaokeOverflowScrollX;
 import '../../../core/utils/lyrics.dart' show LyricLine, activeLyricIndex;
 import '../../../core/utils/yrc_lyrics.dart'
     show YrcLine, YrcWord, activeYrcIndex;
 import '../../../core/widgets/cover_image.dart'
     show CoverImage, CoverSize, fetchBytes;
+import '../../../core/widgets/liquid_glass_container.dart' show GlassIconButton;
 import '../../../core/widgets/marquee_text.dart';
 import '../../auth/providers/auth_providers.dart';
 import '../../comments/providers/comments_providers.dart'
@@ -48,6 +50,7 @@ import '../providers/lyrics_providers.dart'
 import '../providers/np_settings_providers.dart';
 import '../providers/player_providers.dart';
 import 'player_more_sheet.dart';
+import 'share_to_friend_sheet.dart';
 import 'widgets/cover_art_view.dart' show CoverArtView, kSquareCoverRadiusRatio;
 import 'widgets/cover_viewer.dart';
 import 'widgets/karaoke_lyrics_view.dart';
@@ -59,6 +62,7 @@ import 'widgets/queue_sheet.dart';
 import 'widgets/similar_songs_sheet.dart';
 
 import '../../../core/widgets/app_notify.dart';
+
 class FullPlayerPage extends ConsumerStatefulWidget {
   const FullPlayerPage({super.key});
 
@@ -72,14 +76,19 @@ class _FullPlayerPageState extends ConsumerState<FullPlayerPage> {
     super.initState();
     // 需求：设置「播放页始终亮屏」—— 进入播放页按开关点亮
     // FLAG_KEEP_SCREEN_ON；开关变化实时同步；离开播放页（dispose）恢复。
-    ref.listenManual(npSettingsProvider,
-        (NpPlayerSettings? _, NpPlayerSettings next) {
+    ref.listenManual(npSettingsProvider, (
+      NpPlayerSettings? _,
+      NpPlayerSettings next,
+    ) {
       unawaited(PlatformActions.keepScreenOn(next.playerKeepScreenOn));
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        unawaited(PlatformActions.keepScreenOn(
-            ref.read(npSettingsProvider).playerKeepScreenOn));
+        unawaited(
+          PlatformActions.keepScreenOn(
+            ref.read(npSettingsProvider).playerKeepScreenOn,
+          ),
+        );
       }
     });
   }
@@ -114,7 +123,8 @@ class _FullPlayerPageState extends ConsumerState<FullPlayerPage> {
 
   void _onVerticalDragEnd(DragEndDetails details) {
     final double vy = details.velocity.pixelsPerSecond.dy;
-    final bool shouldDismiss = _dragDy > AppConstants.dismissDragThreshold ||
+    final bool shouldDismiss =
+        _dragDy > AppConstants.dismissDragThreshold ||
         vy > AppConstants.dismissVelocityThreshold;
     _dragDy = 0;
     if (shouldDismiss && Navigator.of(context).canPop()) {
@@ -131,8 +141,10 @@ class _FullPlayerPageState extends ConsumerState<FullPlayerPage> {
         MediaQuery.sizeOf(context).width >= AppConstants.wideBreakpoint;
 
     // 播放错误提示（监听而非 watch，避免 rebuild 风暴）
-    ref.listen<String?>(playerProvider.select((PlayerState s) => s.error),
-        (String? prev, String? next) {
+    ref.listen<String?>(playerProvider.select((PlayerState s) => s.error), (
+      String? prev,
+      String? next,
+    ) {
       if (next != null && next.isNotEmpty) {
         AppNotify.show(next);
         ref.read(playerProvider.notifier).clearError();
@@ -180,8 +192,8 @@ class _FullPlayerPageState extends ConsumerState<FullPlayerPage> {
                       switchable: switchable,
                       onToggleLyrics: switchable
                           ? () => setState(() {
-                                _paneOverride = !showLyrics;
-                              })
+                              _paneOverride = !showLyrics;
+                            })
                           : null,
                     ),
             ),
@@ -332,8 +344,9 @@ class _PlayerStackLayoutState extends ConsumerState<_PlayerStackLayout> {
                         };
                         final double maxCover = (cons.maxHeight - reserve)
                             .clamp(0.0, cons.maxHeight);
-                        final double size =
-                            widget.coverSize.clamp(0.0, maxCover).toDouble();
+                        final double size = widget.coverSize
+                            .clamp(0.0, maxCover)
+                            .toDouble();
                         return _CoverSwipeArea(
                           cfg: widget.cfg,
                           size: size,
@@ -358,12 +371,13 @@ class _PlayerStackLayoutState extends ConsumerState<_PlayerStackLayout> {
   }
 }
 
-/// 封面手势区（需求重构：滑动切歌无感化）：
-///  - 封面 1:1 跟手平滑移动（不再视差缩水），无「松手切换」提示浮层、
-///    无刷新图标、无「正在切换」遮罩 —— 整个过程不露出背景与歌词；
-///  - 松手超过阈值：旧封面沿拖动方向平滑滑出屏幕，同时新封面从反方向
-///    平滑滑入（相邻封面取自播放队列并预取，画面全程无空档）；
-///  - 未过阈值：封面平滑回弹；
+/// 封面手势区（第三十四批需求：左右滑动切歌 = 切换歌曲封面，PageView 观感）：
+///  - 拖动期间：旧封面 1:1 跟手平移，**新封面（下一首/上一首）从滑动方向
+///    的反方向跟手出现**（左滑下一首从右侧入画 / 右滑上一首从左侧入画），
+///    相邻封面取自播放队列并预取，画面全程无空档；
+///  - 松手超过阈值：旧封面沿拖动方向平滑滑出屏幕，新封面从松手位置
+///    平滑归位中心，同时切歌；
+///  - 未过阈值：旧封面平滑回中心，新封面平滑退回屏外（不瞬跳）；
 ///  - 单击封面 → 切换歌词视图；长按封面 → 全屏查看 + 保存。
 class _CoverSwipeArea extends ConsumerStatefulWidget {
   const _CoverSwipeArea({
@@ -386,20 +400,27 @@ class _CoverSwipeAreaState extends ConsumerState<_CoverSwipeArea>
   static const double _triggerDistance = 88;
 
   /// 滑出/滑入共用动画（切歌过程 = 旧封面滑出 + 新封面滑入同时进行）
-  late final AnimationController _slide = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 300),
-    value: 1,
-  )..addStatusListener((AnimationStatus st) {
-      if (st == AnimationStatus.completed) _onSlideDone();
-    });
+  late final AnimationController _slide =
+      AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 300),
+        value: 1,
+      )..addStatusListener((AnimationStatus st) {
+        if (st == AnimationStatus.completed) _onSlideDone();
+      });
 
   double _dragDx = 0;
 
-  /// 切歌方向：1 = 右滑（上一首，旧封面从右侧出）；-1 = 左滑（下一首）
+  /// 拖动方向：1 = 右滑（上一首，新封面从左侧出现）；
+  /// -1 = 左滑（下一首，新封面从右侧出现 —— 需求：新封面从滑动方向的
+  /// 反方向出现）
   int _dir = 1;
 
-  /// 滑出阶段的旧封面 / 滑入阶段的新封面（null = 非过渡态）
+  /// 松手后的收尾模式：true = 切歌（滑出/滑入归位），
+  /// false = 回弹（旧封面回中心，新封面退回屏外）
+  bool _switching = false;
+
+  /// 滑出阶段的旧封面 / 跟手阶段的新封面（null = 非过渡态）
   String? _outgoingCover;
   String? _incomingCover;
 
@@ -427,20 +448,34 @@ class _CoverSwipeAreaState extends ConsumerState<_CoverSwipeArea>
     if (_transitioning) return;
     final double dx = _dragDx;
     if (dx.abs() < _triggerDistance) {
-      // 未过阈值：平滑回弹
+      // 未过阈值：平滑回弹（旧封面回中心，新封面退回屏外）
       _startSpringBack(dx);
       return;
     }
     _startSwitch(dx);
   }
 
-  /// 平滑回弹（未过阈值）
+  /// 拖动方向的邻曲封面（右滑 = 上一首，左滑 = 下一首）；无队列/单曲返回 null
+  String? _neighborCover(double dx) {
+    final PlayerState ps = ref.read(playerProvider);
+    if (!ps.hasQueue || ps.queue.length <= 1) return null;
+    final int len = ps.queue.length;
+    final bool backward = dx > 0;
+    final int neighborIndex = backward
+        ? (ps.index - 1 + len) % len
+        : (ps.index + 1) % len;
+    return ps.queue[neighborIndex].cover;
+  }
+
+  /// 平滑回弹（未过阈值）：拖动期间新封面已从反方向跟手露脸，
+  /// 回弹时它退回屏外原位（不瞬跳，全程无空档）。
   void _startSpringBack(double from) {
     setState(() {
       _outgoingCover = ref.read(playerProvider).currentTrack?.cover;
-      _incomingCover = null;
+      _incomingCover = _neighborCover(from);
+      _switching = false;
+      _dir = from > 0 ? 1 : -1;
       _releaseDx = from;
-      _dir = 1;
       // ⚠️ 必须重置拖动偏移：回弹结束后常规态按 _dragDx 平移渲染，
       // 残留偏移会让封面永久停在松手位置（「未切歌封面卡住」根因）
       _dragDx = 0;
@@ -456,23 +491,18 @@ class _CoverSwipeAreaState extends ConsumerState<_CoverSwipeArea>
       _startSpringBack(dx);
       return;
     }
-    final int len = ps.queue.length;
-    final bool backward = dx > 0; // 右滑 → 上一首
-    _dir = backward ? 1 : -1;
-    final int neighborIndex =
-        backward ? (ps.index - 1 + len) % len : (ps.index + 1) % len;
-    final String? outCover = ps.currentTrack?.cover;
-    final String? inCover = ps.queue[neighborIndex].cover;
     setState(() {
-      _outgoingCover = outCover;
-      _incomingCover = inCover;
+      _outgoingCover = ps.currentTrack?.cover;
+      _incomingCover = _neighborCover(dx);
+      _switching = true;
+      _dir = dx > 0 ? 1 : -1;
       _releaseDx = dx;
       _dragDx = 0;
     });
     _slide.forward(from: 0);
     // 音频切歌与动画并行：内核队列已预解析直链，seek 即播
     final PlayerNotifier notifier = ref.read(playerProvider.notifier);
-    if (backward) {
+    if (_dir > 0) {
       unawaited(notifier.previous());
     } else {
       unawaited(notifier.next());
@@ -484,6 +514,7 @@ class _CoverSwipeAreaState extends ConsumerState<_CoverSwipeArea>
     setState(() {
       _outgoingCover = null;
       _incomingCover = null;
+      _switching = false;
       _releaseDx = 0;
       _dragDx = 0; // 双保险：任何路径残留的拖动偏移一并归零
     });
@@ -537,21 +568,30 @@ class _CoverSwipeAreaState extends ConsumerState<_CoverSwipeArea>
                 animation: _slide,
                 builder: (BuildContext ctx, Widget? _) {
                   final double t = _slide.value.clamp(0.0, 1.0);
+                  final double ease = Curves.easeOutCubic.transform(t);
 
-                  // ---- 过渡态：切歌（旧滑出+新滑入）/ 回弹（旧封面回中心）
+                  // ---- 收尾态：切歌（旧滑出+新滑入）/ 回弹（旧回中心+新退屏外）
                   if (_outgoingCover != null) {
-                    final bool isSwitch = _incomingCover != null;
-                    // 切歌：旧封面滑出屏幕 + 新封面从反方向滑入；
-                    // 回弹：旧封面从松手位置平滑回到中心
-                    final double outEnd = isSwitch ? _dir * side : 0.0;
-                    final double outX = ui.lerpDouble(
-                        _releaseDx, outEnd, Curves.easeOutCubic.transform(t))!;
                     // 需求修复（暂停滑动封面短暂变大再变小）：过渡态冻结封面
                     // 必须与常态 CoverArtView 同尺寸 —— 常态 = size*coverScale*0.92
                     // 再乘暂停缩小 0.90，旧实现冻结封面恒全尺寸 1:1，暂停时
                     // 松手回弹瞬间封面突然变大、回弹结束又缩回 0.90。
                     final double frozenFactor =
-                        widget.cfg.coverScale * (ps.playing ? 1.0 : 0.90) * 0.92;
+                        widget.cfg.coverScale *
+                        (ps.playing ? 1.0 : 0.90) *
+                        0.92;
+                    // 收尾终点：切歌 = 沿方向滑出屏幕；回弹 = 回到中心。
+                    // 新封面起点 = 松手时拖动位（跟手阶段已在屏边露出），
+                    // 终点：切歌 = 归位中心；回弹 = 退回屏外（不瞬跳）。
+                    final double outEnd = _switching ? _dir * side : 0.0;
+                    final double outX = ui.lerpDouble(
+                      _releaseDx,
+                      outEnd,
+                      ease,
+                    )!;
+                    final double inRest = -_dir * side;
+                    final double inStart = _releaseDx - _dir * side;
+                    final double inEnd = _switching ? 0.0 : inRest;
 
                     return Stack(
                       alignment: Alignment.center,
@@ -564,12 +604,12 @@ class _CoverSwipeAreaState extends ConsumerState<_CoverSwipeArea>
                             style: widget.cfg.coverStyle,
                           ),
                         ),
-                        if (isSwitch)
+                        if (_incomingCover != null)
                           Transform.translate(
                             offset: Offset(
-                                ui.lerpDouble(-_dir * side, 0.0,
-                                    Curves.easeOutCubic.transform(t))!,
-                                0),
+                              ui.lerpDouble(inStart, inEnd, ease)!,
+                              0,
+                            ),
                             child: _FrozenCover(
                               cover: _incomingCover,
                               size: widget.size * frozenFactor,
@@ -580,27 +620,51 @@ class _CoverSwipeAreaState extends ConsumerState<_CoverSwipeArea>
                     );
                   }
 
-                  // ---- 常规态：封面 1:1 跟手（平滑移动）+ 轻微缩放反馈
-                  return Transform.translate(
-                    offset: Offset(_dragDx, 0),
-                    child: Transform.scale(
-                      scale: 1 - 0.04 * p,
-                      child: CoverArtView(
-                        style: widget.cfg.coverStyle,
-                        cover: track?.cover,
-                        playing: ps.playing,
-                        size: widget.size,
-                        scale: widget.cfg.coverScale,
-                        shadow: widget.cfg.coverShadow,
-                        onLongPress: track?.cover == null
-                            ? null
-                            : () => showCoverViewer(
-                                  context,
-                                  cover: track!.cover,
-                                  title: '${track.title} - ${track.artist}',
-                                ),
+                  // ---- 跟手态：旧封面 1:1 跟手 + 新封面从滑动方向的反方向
+                  //      跟手出现（PageView 观感）；无队列/单曲无邻曲不渲染
+                  final String? neighbor = _dragDx == 0
+                      ? null
+                      : _neighborCover(_dragDx);
+                  final double inOffset =
+                      _dragDx - (_dragDx > 0 ? 1 : -1) * side;
+                  return Stack(
+                    alignment: Alignment.center,
+                    children: <Widget>[
+                      Transform.translate(
+                        offset: Offset(_dragDx, 0),
+                        child: Transform.scale(
+                          scale: 1 - 0.04 * p,
+                          child: CoverArtView(
+                            style: widget.cfg.coverStyle,
+                            cover: track?.cover,
+                            playing: ps.playing,
+                            size: widget.size,
+                            scale: widget.cfg.coverScale,
+                            shadow: widget.cfg.coverShadow,
+                            onLongPress: track?.cover == null
+                                ? null
+                                : () => showCoverViewer(
+                                    context,
+                                    cover: track!.cover,
+                                    title: '${track.title} - ${track.artist}',
+                                  ),
+                          ),
+                        ),
                       ),
-                    ),
+                      if (neighbor != null && _dragDx.abs() > 2)
+                        Transform.translate(
+                          offset: Offset(inOffset, 0),
+                          child: _FrozenCover(
+                            cover: neighbor,
+                            size:
+                                widget.size *
+                                widget.cfg.coverScale *
+                                (ps.playing ? 1.0 : 0.90) *
+                                0.92,
+                            style: widget.cfg.coverStyle,
+                          ),
+                        ),
+                    ],
                   );
                 },
               ),
@@ -638,8 +702,9 @@ class _FrozenCover extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // 与 CoverArtView 同一圆角比例（需求：方形圆角为默认样式）
-    final double radius =
-        style == NpCoverStyle.rounded ? size * kSquareCoverRadiusRatio : 0;
+    final double radius = style == NpCoverStyle.rounded
+        ? size * kSquareCoverRadiusRatio
+        : 0;
     return Container(
       width: size,
       height: size,
@@ -678,10 +743,12 @@ class _TabletBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final NpPlayerSettings cfg = ref.watch(npSettingsProvider);
-    final Track? track =
-        ref.watch(playerProvider.select((PlayerState s) => s.currentTrack));
-    final bool playing =
-        ref.watch(playerProvider.select((PlayerState s) => s.playing));
+    final Track? track = ref.watch(
+      playerProvider.select((PlayerState s) => s.currentTrack),
+    );
+    final bool playing = ref.watch(
+      playerProvider.select((PlayerState s) => s.playing),
+    );
 
     final Widget coverColumn = Column(
       children: <Widget>[
@@ -697,10 +764,10 @@ class _TabletBody extends ConsumerWidget {
               onLongPress: track?.cover == null
                   ? null
                   : () => showCoverViewer(
-                        context,
-                        cover: track!.cover,
-                        title: '${track.title} - ${track.artist}',
-                      ),
+                      context,
+                      cover: track!.cover,
+                      title: '${track.title} - ${track.artist}',
+                    ),
             ),
           ),
         ),
@@ -737,9 +804,7 @@ class _TabletBody extends ConsumerWidget {
         return Column(
           children: <Widget>[
             _TopBar(showLyrics: true),
-            Expanded(
-              child: const KaraokeLyricsView(),
-            ),
+            Expanded(child: const KaraokeLyricsView()),
           ],
         );
       case NpDisplayMode.cover:
@@ -767,24 +832,27 @@ class _TopBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final Track? track =
-        ref.watch(playerProvider.select((PlayerState s) => s.currentTrack));
-    final String? title =
-        ref.watch(playerProvider.select((PlayerState s) => s.queueTitle));
+    final Track? track = ref.watch(
+      playerProvider.select((PlayerState s) => s.currentTrack),
+    );
+    final String? title = ref.watch(
+      playerProvider.select((PlayerState s) => s.queueTitle),
+    );
     // 需求：封面页时顶部显示的歌曲歌手改成「歌曲播放来源」——
     // 来源 = 当前播放队列名（歌单名/缓存音乐/搜索播放等），
     // 无队列来源时回退歌手名；歌词页保持歌手名。
     final String center = showLyrics
         ? ((track?.artist.isNotEmpty ?? false)
-            ? track!.artist
-            : (title ?? 'MingMusic'))
+              ? track!.artist
+              : (title ?? 'MingMusic'))
         : ((title != null && title.isNotEmpty)
-            ? title
-            : ((track?.artist.isNotEmpty ?? false)
-                ? track!.artist
-                : 'MingMusic'));
-    // 需求：MV 入口移至播放页右上角，与收起按键平行；
-    // 无 MV（mvId=0）或设置关闭时用等宽占位保持标题绝对居中
+              ? title
+              : ((track?.artist.isNotEmpty ?? false)
+                    ? track!.artist
+                    : 'MingMusic'));
+    // 需求：MV 入口保留（有 MV 时在标题与分享键之间）；
+    // 需求（第三十四批）：右上角改**分享给好友**按键（FlClash 同款液态
+    // 玻璃按键，弹出私信分享面板）；收起键同步改玻璃按键。
     final NpPlayerSettings npCfg = ref.watch(npSettingsProvider);
     final bool hasMv = npCfg.showMvBadge && (track?.mvId ?? 0) > 0;
 
@@ -793,10 +861,12 @@ class _TopBar extends ConsumerWidget {
       child: Row(
         children: <Widget>[
           const SizedBox(width: 8),
-          IconButton(
+          // 需求（第三十四批）：收起键改 FlClash 同款液态玻璃圆键
+          GlassIconButton(
+            icon: Icons.keyboard_arrow_down_rounded,
             tooltip: '收起',
-            icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 30),
-            onPressed: () {
+            iconSize: 26,
+            onTap: () {
               if (Navigator.of(context).canPop()) {
                 Navigator.of(context).pop();
               }
@@ -820,19 +890,28 @@ class _TopBar extends ConsumerWidget {
               ],
             ),
           ),
-          // 右侧：MV 图标（与左侧收起键区域对称，保证标题绝对居中）
-          SizedBox(
-            width: 56,
-            child: hasMv && track?.mvId != null
-                ? IconButton(
-                    tooltip: '播放 MV',
-                    icon: Icon(Icons.movie_outlined,
-                        size: 22, color: Colors.white.withValues(alpha: 0.85)),
-                    onPressed: () => context.push(
-                        '/mv/${track!.mvId}?title=${Uri.encodeComponent(track.title)}'),
-                  )
-                : const SizedBox.shrink(),
+          // 右侧：MV 入口（可选）+ 分享给好友（第三十四批需求，右上角主键）
+          if (hasMv && track?.mvId != null)
+            GlassIconButton(
+              icon: Icons.movie_outlined,
+              tooltip: '播放 MV',
+              onTap: () => context.push(
+                '/mv/${track!.mvId}?title=${Uri.encodeComponent(track.title)}',
+              ),
+            )
+          else
+            const SizedBox(width: 6),
+          const SizedBox(width: 2),
+          // 需求（第三十四批）：右上角 = 分享按键，弹出「分享给好友」
+          // 私信面板（POST /send/song）+ 系统分享/复制链接
+          GlassIconButton(
+            icon: Icons.ios_share_rounded,
+            tooltip: '分享给好友',
+            onTap: track == null
+                ? null
+                : () => showShareToFriendSheet(context, track),
           ),
+          const SizedBox(width: 8),
         ],
       ),
     );
@@ -884,8 +963,9 @@ class _InfoSectionState extends ConsumerState<_InfoSection> {
     final int songId = track.neteaseId ?? 0;
     if (songId <= 0) return;
     // 第十五批需求：红心动效已移除，仅保留喜欢切换（乐观更新）
-    final String? error =
-        await ref.read(authProvider.notifier).toggleLikeSong(songId);
+    final String? error = await ref
+        .read(authProvider.notifier)
+        .toggleLikeSong(songId);
     if (!mounted) return;
     if (error != null) {
       AppNotify.show(error);
@@ -894,8 +974,9 @@ class _InfoSectionState extends ConsumerState<_InfoSection> {
 
   @override
   Widget build(BuildContext context) {
-    final Track? track =
-        ref.watch(playerProvider.select((PlayerState s) => s.currentTrack));
+    final Track? track = ref.watch(
+      playerProvider.select((PlayerState s) => s.currentTrack),
+    );
     final bool vip = track?.isVipOnly ?? false;
     final TextTheme theme = Theme.of(context).textTheme;
     final Color tint = Colors.white.withValues(alpha: 0.78);
@@ -908,9 +989,11 @@ class _InfoSectionState extends ConsumerState<_InfoSection> {
     final int redCount = songId == null || songId <= 0
         ? 0
         : ref.watch(songRedCountProvider(songId)).value ?? 0;
-    final bool liked = (songId ?? 0) > 0 &&
+    final bool liked =
+        (songId ?? 0) > 0 &&
         ref.watch(
-            authProvider.select((AuthState s) => s.likedIds.contains(songId)));
+          authProvider.select((AuthState s) => s.likedIds.contains(songId)),
+        );
 
     return Padding(
       // 第十四批需求：「控件区上移」= 仅进度条以上的信息区上移，
@@ -946,7 +1029,9 @@ class _InfoSectionState extends ConsumerState<_InfoSection> {
                       const SizedBox(width: 7),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 5, vertical: 1),
+                          horizontal: 5,
+                          vertical: 1,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.transparent,
                           borderRadius: BorderRadius.circular(5),
@@ -1013,7 +1098,9 @@ class _InfoSectionState extends ConsumerState<_InfoSection> {
                     right: -10,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 3.5, vertical: 0.5),
+                        horizontal: 3.5,
+                        vertical: 0.5,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.black.withValues(alpha: 0.30),
                         borderRadius: BorderRadius.circular(7),
@@ -1051,7 +1138,9 @@ class _InfoSectionState extends ConsumerState<_InfoSection> {
                     right: -10,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 3.5, vertical: 0.5),
+                        horizontal: 3.5,
+                        vertical: 0.5,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.black.withValues(alpha: 0.30),
                         borderRadius: BorderRadius.circular(7),
@@ -1129,8 +1218,9 @@ class _PlayerIconButtonState extends State<_PlayerIconButton> {
       onTapUp: (_) => setState(() => _press = false),
       onTapCancel: () => setState(() => _press = false),
       child: MouseRegion(
-        cursor:
-            widget.onTap == null ? MouseCursor.defer : SystemMouseCursors.click,
+        cursor: widget.onTap == null
+            ? MouseCursor.defer
+            : SystemMouseCursors.click,
         onEnter: (_) => setState(() => _hover = true),
         onExit: (_) => setState(() {
           _hover = false;
@@ -1189,7 +1279,7 @@ class _CoverLyricsPreview extends ConsumerWidget {
   ///  - 原文（主行）有逐字歌词（yrc）时主行走逐字播放动画（[_KaraokeText]），
   ///    无逐字（LRC / 元数据行 / 空行）回退进度同步滚动（[_SyncScrollText]）。
   ({YrcLine? karaoke, String main, String sub, int mainTime, int mainEnd})
-      _resolve(ParsedLyrics lyrics, Duration position, {int? durationMs}) {
+  _resolve(ParsedLyrics lyrics, Duration position, {int? durationMs}) {
     if (lyrics.hasYrc) {
       final int idx = activeYrcIndex(lyrics.yrcLines, position);
       if (idx < 0) {
@@ -1302,8 +1392,9 @@ class _CoverLyricsPreview extends ConsumerWidget {
       String main,
       String sub,
       int mainTime,
-      int mainEnd
-    }) line = _resolve(lyrics, position, durationMs: durationMs);
+      int mainEnd,
+    })
+    line = _resolve(lyrics, position, durationMs: durationMs);
     final String main = line.main.isEmpty ? '···' : line.main;
     final String sub = two ? line.sub : '';
     final bool useKaraoke = line.karaoke != null && line.main.isNotEmpty;
@@ -1339,9 +1430,11 @@ class _CoverLyricsPreview extends ConsumerWidget {
                       text: main,
                       width: width,
                       lineStart: Duration(
-                          milliseconds: line.mainTime.clamp(0, 1 << 31)),
+                        milliseconds: line.mainTime.clamp(0, 1 << 31),
+                      ),
                       lineEnd: Duration(
-                          milliseconds: math.max(line.mainEnd, line.mainTime)),
+                        milliseconds: math.max(line.mainEnd, line.mainTime),
+                      ),
                     ),
             ),
           ),
@@ -1384,11 +1477,7 @@ const double _kLyricsTailRevealPad = 8.0;
 /// 封面页歌词预览的滚动切换过渡（第十三批需求：自动滚动效果）——
 /// 新行从下方滑入淡入，旧行向上滑出淡出；[currentKey] 用于区分
 /// 进入/退出行（退出方向反转形成上滚视觉）。裁剪防止相邻行溢出。
-Widget _rollTransition(
-  Widget child,
-  Animation<double> anim,
-  Key currentKey,
-) {
+Widget _rollTransition(Widget child, Animation<double> anim, Key currentKey) {
   final bool isIncoming = child.key == currentKey;
   final Tween<Offset> slide = Tween<Offset>(
     begin: isIncoming ? const Offset(0, 0.55) : const Offset(0, -0.55),
@@ -1397,10 +1486,7 @@ Widget _rollTransition(
   return ClipRect(
     child: FadeTransition(
       opacity: anim,
-      child: SlideTransition(
-        position: slide.animate(anim),
-        child: child,
-      ),
+      child: SlideTransition(position: slide.animate(anim), child: child),
     ),
   );
 }
@@ -1446,8 +1532,7 @@ class _KaraokeTextState extends ConsumerState<_KaraokeText>
     super.initState();
     _ticker = createTicker((Duration _) {
       if (mounted) setState(() {});
-    })
-      ..start();
+    })..start();
   }
 
   @override
@@ -1459,7 +1544,8 @@ class _KaraokeTextState extends ConsumerState<_KaraokeText>
   }
 
   void _ensureLayout(TextStyle style) {
-    final String key = '${widget.line.text}'
+    final String key =
+        '${widget.line.text}'
         '|${style.fontSize}|${style.fontWeight?.value ?? 0}';
     if (_layoutKey == key && _painter != null) return;
     _layoutKey = key;
@@ -1476,7 +1562,8 @@ class _KaraokeTextState extends ConsumerState<_KaraokeText>
       final int end = math.min(offset + w.text.length, widget.line.text.length);
       final List<TextBox> hb = offset < end
           ? tp.getBoxesForSelection(
-              TextSelection(baseOffset: offset, extentOffset: end))
+              TextSelection(baseOffset: offset, extentOffset: end),
+            )
           : const <TextBox>[];
       boxes.add(hb.isNotEmpty ? hb.first.toRect() : Rect.zero);
       offset = end;
@@ -1510,16 +1597,19 @@ class _KaraokeTextState extends ConsumerState<_KaraokeText>
   Widget build(BuildContext context) {
     // 流位置更新（200ms 粒度）：listen 只更新外推基准，不触发重建；
     // 重绘由 Ticker 驱动（播放中每帧推进）
-    ref.listen<AsyncValue<Duration>>(positionProvider,
-        (AsyncValue<Duration>? _, AsyncValue<Duration> v) {
+    ref.listen<AsyncValue<Duration>>(positionProvider, (
+      AsyncValue<Duration>? _,
+      AsyncValue<Duration> v,
+    ) {
       final Duration? p = v.value;
       if (p != null) {
         _streamPos = p;
         _streamAt = DateTime.now();
       }
     });
-    final bool playing =
-        ref.watch(playerProvider.select((PlayerState s) => s.playing));
+    final bool playing = ref.watch(
+      playerProvider.select((PlayerState s) => s.playing),
+    );
     // 暂停时停表（省电），恢复播放时重启
     if (playing && !_ticker.isActive) _ticker.start();
     if (!playing && _ticker.isActive) _ticker.stop();
@@ -1539,41 +1629,26 @@ class _KaraokeTextState extends ConsumerState<_KaraokeText>
         ? _streamPos + DateTime.now().difference(_streamAt)
         : _streamPos;
 
-    // 第十五批需求：超宽行的横向滚动与播放进度同步（提前 1s）：
-    // 已唱像素宽度（含 1s 前瞻）占整行宽度的比例 → 映射到溢出宽度。
+    // 需求（第三十四批）彻底修复「歌词过长溢出滚动时逐字擦除动画不完整
+    // 播放至最后一个字的末尾」：旧实现按 +1s 前瞻映射滚动，窗口恒领先
+    // 擦除边缘约 1 秒墨迹，长行的擦除过程大部分落在窗口外（观感即擦除
+    // 没播完）。现改为**擦除边缘锚定**（算法纯函数化在
+    // core/utils/karaoke_scroll.dart，附单测）：擦除边缘恒定落在窗口内
+    // 42% 锚点处，每个字的擦除过程全程可见，末字墨迹完整入窗。
     final double textWidth = _painter?.width ?? 0;
-    final double overflow = math.max(0.0, textWidth - widget.width);
-    double scrollX = 0;
-    if (overflow > 0 && textWidth > 0) {
-      final double sungAhead = _sungWidth(pos + const Duration(seconds: 1));
-      // 需求修复（歌词溢出滚动时最后一个字母/文字被遮挡）：
-      // ① 分母改用「可唱宽度」（最后一个字的墨迹右缘）—— yrc 词文本
-      //    常带尾随空格，旧实现分母为整行 advance 宽度，滚动分数恒
-      //    小于 1，行尾永远差几像素，末字被永久裁切；
-      // ② 满滚动多留 4px 露出余量（_kLyricsTailRevealPad），
-      //    抗字形右伸出边；
-      // ③ 进度到达音频末尾时视为整行唱完（末词时间戳可能超出音频）。
-      double singable = 0;
-      final List<Rect>? boxes = _boxes;
-      if (boxes != null) {
-        for (final Rect b in boxes) {
-          if (b.right > singable) singable = b.right;
-        }
-      }
-      if (singable <= 0) singable = textWidth;
-      double frac = (sungAhead / singable).clamp(0.0, 1.0);
-      final int? durMs = ref.watch(durationProvider).value?.inMilliseconds;
-      if (durMs != null && durMs > 0 && pos.inMilliseconds >= durMs - 60) {
-        frac = 1.0;
-      }
-      scrollX = (overflow + _kLyricsTailRevealPad) * frac;
-    }
+    final int? durMs = ref.watch(durationProvider).value?.inMilliseconds;
+    final double scrollX = karaokeOverflowScrollX(
+      sungEdge: _sungWidth(pos),
+      textWidth: textWidth,
+      viewportWidth: widget.width,
+      atAudioEnd:
+          durMs != null && durMs > 0 && pos.inMilliseconds >= durMs - 60,
+    );
 
     // 需求修复（逐字歌词过长时擦除动画不播到最后一个字的末尾）：
     // 已唱宽度同样需要「音频末尾兜底」—— 末词时间戳常超出实际音频，
     // 真实播放位置永远到不了 w.end，最后一字永远差一截擦不满；
     // 第十五批只修了滚动 scrollX 的兜底，已唱层本身漏了同样的处理。
-    final int? durMs = ref.watch(durationProvider).value?.inMilliseconds;
     double sungWidth = _sungWidth(pos);
     if (durMs != null && durMs > 0 && pos.inMilliseconds >= durMs - 60) {
       double singable = 0;
@@ -1667,8 +1742,7 @@ class _SyncScrollTextState extends ConsumerState<_SyncScrollText>
     super.initState();
     _ticker = createTicker((Duration _) {
       if (mounted) setState(() {});
-    })
-      ..start();
+    })..start();
   }
 
   @override
@@ -1680,7 +1754,8 @@ class _SyncScrollTextState extends ConsumerState<_SyncScrollText>
   }
 
   void _ensureLayout(TextStyle style) {
-    final String key = '${widget.text}'
+    final String key =
+        '${widget.text}'
         '|${style.fontSize}|${style.fontWeight?.value ?? 0}';
     if (_layoutKey == key && _painter != null) return;
     _layoutKey = key;
@@ -1694,16 +1769,19 @@ class _SyncScrollTextState extends ConsumerState<_SyncScrollText>
 
   @override
   Widget build(BuildContext context) {
-    ref.listen<AsyncValue<Duration>>(positionProvider,
-        (AsyncValue<Duration>? _, AsyncValue<Duration> v) {
+    ref.listen<AsyncValue<Duration>>(positionProvider, (
+      AsyncValue<Duration>? _,
+      AsyncValue<Duration> v,
+    ) {
       final Duration? p = v.value;
       if (p != null) {
         _streamPos = p;
         _streamAt = DateTime.now();
       }
     });
-    final bool playing =
-        ref.watch(playerProvider.select((PlayerState s) => s.playing));
+    final bool playing = ref.watch(
+      playerProvider.select((PlayerState s) => s.playing),
+    );
     if (playing && !_ticker.isActive) _ticker.start();
     if (!playing && _ticker.isActive) _ticker.stop();
 
@@ -1738,7 +1816,7 @@ class _SyncScrollTextState extends ConsumerState<_SyncScrollText>
       final Duration ahead = pos + const Duration(seconds: 1);
       final double frac = span > 0
           ? ((ahead.inMilliseconds - widget.lineStart.inMilliseconds) / span)
-              .clamp(0.0, 1.0)
+                .clamp(0.0, 1.0)
           : 0.0;
       // 需求修复：满滚动多留 8px 露出余量，末字不再贴边被裁
       //（行尾时间已在 _resolve 截断到音频时长内，分数可走满）
@@ -1752,12 +1830,7 @@ class _SyncScrollTextState extends ConsumerState<_SyncScrollText>
         maxWidth: double.infinity,
         child: Transform.translate(
           offset: Offset(-scrollX, 0),
-          child: Text(
-            widget.text,
-            maxLines: 1,
-            softWrap: false,
-            style: style,
-          ),
+          child: Text(widget.text, maxLines: 1, softWrap: false, style: style),
         ),
       ),
     );
@@ -1812,8 +1885,10 @@ class _QualityButton extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(10),
-          border:
-              Border.all(color: Colors.white.withValues(alpha: 0.25), width: 1),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.25),
+            width: 1,
+          ),
         ),
         child: Text(
           // 需求（songurl.txt）：档位扩到 10 档，短名统一由
@@ -1836,11 +1911,16 @@ class _ControlBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final bool playing =
-        ref.watch(playerProvider.select((PlayerState s) => s.playing));
-    final bool busy = ref.watch(playerProvider.select((PlayerState s) =>
-        s.processing == AppProcessingState.loading ||
-        s.processing == AppProcessingState.buffering));
+    final bool playing = ref.watch(
+      playerProvider.select((PlayerState s) => s.playing),
+    );
+    final bool busy = ref.watch(
+      playerProvider.select(
+        (PlayerState s) =>
+            s.processing == AppProcessingState.loading ||
+            s.processing == AppProcessingState.buffering,
+      ),
+    );
 
     return Padding(
       // 第十五批需求：进度条及以上的控件再上移 5px，播放/暂停键区域
@@ -1914,10 +1994,7 @@ class _RingPlayButton extends StatelessWidget {
             : AnimatedSwitcher(
                 duration: const Duration(milliseconds: 200),
                 transitionBuilder: (Widget child, Animation<double> anim) =>
-                    ScaleTransition(
-                  scale: anim,
-                  child: child,
-                ),
+                    ScaleTransition(scale: anim, child: child),
                 child: CustomPaint(
                   key: ValueKey<bool>(playing),
                   size: const Size(_size, _size),
@@ -1995,25 +2072,22 @@ class _RepeatButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final RepeatMode mode =
-        ref.watch(playerProvider.select((PlayerState s) => s.repeat));
+    final RepeatMode mode = ref.watch(
+      playerProvider.select((PlayerState s) => s.repeat),
+    );
 
     final (IconData icon, Color color, String tip) = switch (mode) {
       RepeatMode.off => (
-          Icons.loop_rounded,
-          Colors.white.withValues(alpha: 0.85),
-          '列表循环',
-        ),
-      RepeatMode.all => (
-          Icons.repeat_rounded,
-          AppConstants.brandColor,
-          '顺序循环',
-        ),
+        Icons.loop_rounded,
+        Colors.white.withValues(alpha: 0.85),
+        '列表循环',
+      ),
+      RepeatMode.all => (Icons.repeat_rounded, AppConstants.brandColor, '顺序循环'),
       RepeatMode.one => (
-          Icons.repeat_one_rounded,
-          AppConstants.brandColor,
-          '单曲循环',
-        ),
+        Icons.repeat_one_rounded,
+        AppConstants.brandColor,
+        '单曲循环',
+      ),
     };
 
     return IconButton(
@@ -2033,8 +2107,9 @@ class _BottomStrip extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final Track? track =
-        ref.watch(playerProvider.select((PlayerState s) => s.currentTrack));
+    final Track? track = ref.watch(
+      playerProvider.select((PlayerState s) => s.currentTrack),
+    );
     final NpPlayerSettings cfg = ref.watch(npSettingsProvider);
     final Color tint = Colors.white.withValues(alpha: 0.75);
 
@@ -2061,10 +2136,10 @@ class _BottomStrip extends ConsumerWidget {
         onTap: track?.neteaseId == null
             ? null
             : () => context.push(
-                  '/wiki/${track!.neteaseId}?title=${Uri.encodeComponent(track.title)}'
-                  '&artist=${Uri.encodeComponent(track.artist)}'
-                  '${track.mvId != null ? '&mv=${track.mvId}' : ''}',
-                ),
+                '/wiki/${track!.neteaseId}?title=${Uri.encodeComponent(track.title)}'
+                '&artist=${Uri.encodeComponent(track.artist)}'
+                '${track.mvId != null ? '&mv=${track.mvId}' : ''}',
+              ),
       ),
       'download': const _DownloadStripButton(),
       'comments': _StripButton(
@@ -2132,8 +2207,9 @@ class _DownloadStripButtonState extends ConsumerState<_DownloadStripButton> {
 
   @override
   Widget build(BuildContext context) {
-    final Track? track =
-        ref.watch(playerProvider.select((PlayerState s) => s.currentTrack));
+    final Track? track = ref.watch(
+      playerProvider.select((PlayerState s) => s.currentTrack),
+    );
     final Color tint = Colors.white.withValues(alpha: 0.75);
     return _StripButton(
       icon: Icons.download_outlined,
@@ -2243,8 +2319,8 @@ class _VolumeStripButtonState extends ConsumerState<_VolumeStripButton> {
   IconData get _icon => _volume <= 0
       ? Icons.volume_off_rounded
       : _volume < 0.5
-          ? Icons.volume_down_rounded
-          : Icons.volume_up_rounded;
+      ? Icons.volume_down_rounded
+      : Icons.volume_up_rounded;
 
   @override
   Widget build(BuildContext context) {
@@ -2255,8 +2331,11 @@ class _VolumeStripButtonState extends ConsumerState<_VolumeStripButton> {
           behavior: HitTestBehavior.opaque,
           child: Padding(
             padding: const EdgeInsets.all(6),
-            child: Icon(_icon,
-                size: 22, color: Colors.white.withValues(alpha: 0.75)),
+            child: Icon(
+              _icon,
+              size: 22,
+              color: Colors.white.withValues(alpha: 0.75),
+            ),
           ),
         ),
         const SizedBox(width: 2),
@@ -2273,18 +2352,16 @@ class _VolumeStripButtonState extends ConsumerState<_VolumeStripButton> {
                 _applyFromBox(context, d.globalPosition.dx),
             onHorizontalDragEnd: (_) => setState(() => _dragging = false),
             child: TweenAnimationBuilder<double>(
-              tween:
-                  Tween<double>(end: _dragging ? _kDragHeight : _kRestHeight),
+              tween: Tween<double>(
+                end: _dragging ? _kDragHeight : _kRestHeight,
+              ),
               duration: const Duration(milliseconds: 180),
               curve: Curves.easeOutCubic,
               builder: (BuildContext ctx, double h, _) {
                 return SizedBox(
                   height: 26,
                   child: Center(
-                    child: _VolumeBar(
-                      value: _volume,
-                      height: h,
-                    ),
+                    child: _VolumeBar(value: _volume, height: h),
                   ),
                 );
               },

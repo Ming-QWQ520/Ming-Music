@@ -31,11 +31,14 @@ import '../data/local_music_count.dart' show localMusicCountProvider;
 import '../../settings/domain/settings_models.dart' show LibraryPlaylistLayout;
 import '../../settings/providers/settings_providers.dart'
     show libraryPlaylistLayoutProvider, sharedPreferencesProvider;
+import '../../social/providers/message_providers.dart'
+    show ConversationsState, conversationsProvider;
 import '../../player/presentation/cache_songs_page.dart';
 import '../../player/providers/player_providers.dart';
 import '../../../core/utils/platform_actions.dart';
 
 import '../../../core/widgets/app_notify.dart';
+
 class MyMusicPage extends ConsumerStatefulWidget {
   const MyMusicPage({super.key});
 
@@ -95,8 +98,7 @@ class _MyMusicPageState extends ConsumerState<MyMusicPage> {
         AuthState? prev,
         AuthState next,
       ) {
-        final bool becameLoggedIn =
-            next.loggedIn && !(prev?.loggedIn ?? false);
+        final bool becameLoggedIn = next.loggedIn && !(prev?.loggedIn ?? false);
         // 主动登出（登录→未登录）：清空页内列表（持久层缓存已在
         // AuthNotifier.logout 同步清除），避免退出后仍直显旧账号歌单
         final bool becameLoggedOut =
@@ -116,10 +118,9 @@ class _MyMusicPageState extends ConsumerState<MyMusicPage> {
 
   /// 读取歌单缓存（登录前/离线时直显；脏数据静默丢弃）
   List<NeteaseUserPlaylist>? _readCachedPlaylists() {
-    final String? raw =
-        ref.read(sharedPreferencesProvider).getString(
-              PrefsKeys.libraryUserPlaylistsCache,
-            );
+    final String? raw = ref
+        .read(sharedPreferencesProvider)
+        .getString(PrefsKeys.libraryUserPlaylistsCache);
     if (raw == null || raw.isEmpty) return null;
     try {
       final Object? decoded = jsonDecode(raw);
@@ -139,10 +140,12 @@ class _MyMusicPageState extends ConsumerState<MyMusicPage> {
     try {
       ref
           .read(sharedPreferencesProvider)
-          .setString(PrefsKeys.libraryUserPlaylistsCache,
-              jsonEncode(<Object?>[
-                for (final NeteaseUserPlaylist p in list) p.toCacheMap(),
-              ]));
+          .setString(
+            PrefsKeys.libraryUserPlaylistsCache,
+            jsonEncode(<Object?>[
+              for (final NeteaseUserPlaylist p in list) p.toCacheMap(),
+            ]),
+          );
       // 需求修复（离线直显）：同时记录当前用户 id —— 离线时 profile
       // 校验失败为 null，_createdList/_collectedList 需要用它拆分创建/收藏
       ref.read(sharedPreferencesProvider).setInt(PrefsKeys.lastUserId, uid);
@@ -194,16 +197,20 @@ class _MyMusicPageState extends ConsumerState<MyMusicPage> {
           controller: ctrl,
           autofocus: true,
           maxLength: 40,
-          decoration:
-              const InputDecoration(hintText: '请输入歌单名称', counterText: ''),
+          decoration: const InputDecoration(
+            hintText: '请输入歌单名称',
+            counterText: '',
+          ),
         ),
         actions: <Widget>[
           TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('取消')),
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('取消'),
+          ),
           FilledButton(
             style: FilledButton.styleFrom(
-                backgroundColor: AppConstants.brandColor),
+              backgroundColor: AppConstants.brandColor,
+            ),
             onPressed: () => Navigator.of(ctx).pop(ctrl.text.trim()),
             child: const Text('创建'),
           ),
@@ -212,8 +219,9 @@ class _MyMusicPageState extends ConsumerState<MyMusicPage> {
     );
     if (name == null || name.isEmpty || !context.mounted) return;
     try {
-      final int id =
-          await ref.read(neteaseRepositoryProvider).playlistCreate(name);
+      final int id = await ref
+          .read(neteaseRepositoryProvider)
+          .playlistCreate(name);
       if (!context.mounted) return;
       AppNotify.show('已创建歌单「$name」');
       _loadPlaylists();
@@ -231,8 +239,9 @@ class _MyMusicPageState extends ConsumerState<MyMusicPage> {
     final ThemeData theme = Theme.of(context);
     final AuthState auth = ref.watch(authProvider);
     // 需求：宫格/列表排序切换（默认宫格，持久化）
-    final LibraryPlaylistLayout layout =
-        ref.watch(libraryPlaylistLayoutProvider);
+    final LibraryPlaylistLayout layout = ref.watch(
+      libraryPlaylistLayoutProvider,
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -244,8 +253,9 @@ class _MyMusicPageState extends ConsumerState<MyMusicPage> {
         actions: <Widget>[
           if (auth.loggedIn)
             IconButton(
-              tooltip:
-                  layout == LibraryPlaylistLayout.grid ? '切换为列表排序' : '切换为宫格排序',
+              tooltip: layout == LibraryPlaylistLayout.grid
+                  ? '切换为列表排序'
+                  : '切换为宫格排序',
               icon: Icon(
                 layout == LibraryPlaylistLayout.grid
                     ? Icons.view_list_rounded
@@ -277,12 +287,14 @@ class _MyMusicPageState extends ConsumerState<MyMusicPage> {
           // 需求：extendBody 后底部留白须覆盖 导航栏64 + Mini条70 + 安全区，
           // 末尾内容可完整滚出玻璃条
           padding: EdgeInsets.only(
-              top: 4, bottom: MediaQuery.paddingOf(context).bottom + 170),
+            top: 4,
+            bottom: MediaQuery.paddingOf(context).bottom + 170,
+          ),
           children: <Widget>[
             _ProfileHeader(
               loggedIn: auth.loggedIn,
               statusCheckFailed: auth.statusCheckFailed,
-              likesCount: auth.loggedIn ? auth.likedIds.length : null,
+              // 第三十四批需求：名称右侧「90首喜欢+箭头」移除，改私信按键
               onRetry: () => ref.read(authProvider.notifier).recheckLogin(),
               onLogin: () => _openLogin(context),
             ),
@@ -326,7 +338,8 @@ class _MyMusicPageState extends ConsumerState<MyMusicPage> {
                     playlists: _collectedList,
                     expanded: _collectedExpanded,
                     onToggle: () => setState(
-                        () => _collectedExpanded = !_collectedExpanded),
+                      () => _collectedExpanded = !_collectedExpanded,
+                    ),
                   ),
                 ],
               ],
@@ -342,7 +355,9 @@ class _MyMusicPageState extends ConsumerState<MyMusicPage> {
               child: Text(
                 '下拉可刷新歌单列表',
                 style: TextStyle(
-                    fontSize: 11, color: theme.colorScheme.onSurfaceVariant),
+                  fontSize: 11,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
           ],
@@ -368,8 +383,10 @@ class _MyMusicPageState extends ConsumerState<MyMusicPage> {
   List<NeteaseUserPlaylist> get _collectedList {
     final int myUid = _displayUid;
     return (_playlists ?? const <NeteaseUserPlaylist>[])
-        .where((NeteaseUserPlaylist p) =>
-            p.creatorUserId != myUid && p.creatorUserId != 0)
+        .where(
+          (NeteaseUserPlaylist p) =>
+              p.creatorUserId != myUid && p.creatorUserId != 0,
+        )
         .toList(growable: false);
   }
 
@@ -388,20 +405,20 @@ class _MyMusicPageState extends ConsumerState<MyMusicPage> {
 
 /// 用户资料头部（kgka _UserProfileHeader）：54 圆头像（白描边）+ 昵称 +
 /// 登录状态点；点击进入个人主页（Zephyr 对齐）。
+/// 第三十四批需求：名称右侧旧「N首喜欢 + > 箭头」移除，改为**私信按键**
+///（未读总数红色角标；未登录不显示）。
 class _ProfileHeader extends ConsumerWidget {
   const _ProfileHeader({
     required this.loggedIn,
     required this.statusCheckFailed,
     required this.onLogin,
     required this.onRetry,
-    this.likesCount,
   });
 
   final bool loggedIn;
   final bool statusCheckFailed;
   final VoidCallback onLogin;
   final VoidCallback onRetry;
-  final int? likesCount;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -415,8 +432,9 @@ class _ProfileHeader extends ConsumerWidget {
       return Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
         child: Material(
-          color:
-              theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
+          color: theme.colorScheme.surfaceContainerHighest.withValues(
+            alpha: 0.55,
+          ),
           borderRadius: BorderRadius.circular(18),
           child: InkWell(
             onTap: onRetry,
@@ -428,25 +446,37 @@ class _ProfileHeader extends ConsumerWidget {
                   const CircleAvatar(
                     radius: 27,
                     backgroundColor: Colors.white12,
-                    child: Icon(Icons.cloud_off_rounded,
-                        size: 28, color: Colors.white38),
+                    child: Icon(
+                      Icons.cloud_off_rounded,
+                      size: 28,
+                      color: Colors.white38,
+                    ),
                   ),
                   const SizedBox(width: 14),
                   const Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        Text('当前无网络',
-                            style: TextStyle(
-                                fontSize: 16, fontWeight: FontWeight.w700)),
+                        Text(
+                          '当前无网络',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                         SizedBox(height: 4),
-                        Text('网络恢复后自动同步，点击立即重试',
-                            style: TextStyle(fontSize: 12.5)),
+                        Text(
+                          '网络恢复后自动同步，点击立即重试',
+                          style: TextStyle(fontSize: 12.5),
+                        ),
                       ],
                     ),
                   ),
-                  Icon(Icons.refresh_rounded,
-                      size: 24, color: theme.colorScheme.onSurfaceVariant),
+                  Icon(
+                    Icons.refresh_rounded,
+                    size: 24,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ],
               ),
             ),
@@ -458,8 +488,10 @@ class _ProfileHeader extends ConsumerWidget {
     final Widget avatar = Container(
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border:
-            Border.all(color: Colors.white.withValues(alpha: 0.85), width: 1.8),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.85),
+          width: 1.8,
+        ),
         boxShadow: <BoxShadow>[
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.28),
@@ -486,7 +518,10 @@ class _ProfileHeader extends ConsumerWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-                fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: -0.3),
+              fontSize: 20,
+              fontWeight: FontWeight.w900,
+              letterSpacing: -0.3,
+            ),
           ),
           const SizedBox(height: 4),
           Row(
@@ -506,10 +541,12 @@ class _ProfileHeader extends ConsumerWidget {
                 statusCheckFailed && loggedIn
                     ? '当前无网络，点击重试'
                     : (statusCheckFailed
-                        ? '校验中…'
-                        : (loggedIn ? '已登录网易云音乐' : '点击登录网易云音乐')),
+                          ? '校验中…'
+                          : (loggedIn ? '已登录网易云音乐' : '点击登录网易云音乐')),
                 style: TextStyle(
-                    fontSize: 12, color: theme.colorScheme.onSurfaceVariant),
+                  fontSize: 12,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ],
           ),
@@ -518,36 +555,90 @@ class _ProfileHeader extends ConsumerWidget {
     );
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: loggedIn ? () => context.push('/profile') : onLogin,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-          child: Row(
-            children: <Widget>[
-              avatar,
-              const SizedBox(width: 14),
-              nameCol,
-              if (loggedIn && likesCount != null)
-                Text('$likesCount首喜欢',
-                    style: TextStyle(
-                        fontSize: 11.5,
-                        color: theme.colorScheme.onSurfaceVariant)),
-              const SizedBox(width: 6),
-              Icon(
-                loggedIn ? Icons.chevron_right_rounded : Icons.login_rounded,
-                size: 22,
-                color: theme.colorScheme.onSurfaceVariant,
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: loggedIn ? () => context.push('/profile') : onLogin,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+              child: Row(
+                children: <Widget>[
+                  avatar,
+                  const SizedBox(width: 14),
+                  nameCol,
+                  // 第三十四批需求：私信按键（替代旧「N首喜欢 + >」）——
+                  // 邮件图标 + 未读总数红色角标，点击进私信会话列表
+                  if (loggedIn) _MessagesEntry(),
+                ],
               ),
+            ),
+          ),
+        )
+        .animate(delay: 30.ms)
+        .fadeIn(duration: 240.ms)
+        .slideY(begin: 0.05, end: 0);
+  }
+}
+
+/// 私信入口按键（第三十四批需求：用户名右侧改私信按键）：
+///  - 邮件图标圆形键 + 未读总数红色角标（>99 显示 99+）；
+///  - 点击进私信会话列表（/messages）；
+///  - 未读总数读 conversationsProvider（Notifier 默认 keepAlive，
+///    首次 watch 即拉取一次会话列表，磁贴/会话页共用同一份数据）。
+class _MessagesEntry extends ConsumerWidget {
+  const _MessagesEntry();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final int unread = ref.watch(
+      conversationsProvider.select((ConversationsState s) => s.unreadTotal),
+    );
+    return Tooltip(
+      message: '私信',
+      triggerMode: TooltipTriggerMode.longPress,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: () => context.push('/messages'),
+        child: Padding(
+          padding: const EdgeInsets.all(7),
+          child: Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.center,
+            children: <Widget>[
+              const Icon(Icons.mail_outline_rounded, size: 23),
+              if (unread > 0)
+                Positioned(
+                  top: -4,
+                  right: -6,
+                  child: Container(
+                    constraints: const BoxConstraints(minWidth: 16),
+                    height: 16,
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: AppConstants.brandColor,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.9),
+                        width: 1.2,
+                      ),
+                    ),
+                    child: Text(
+                      unread > 99 ? '99+' : '$unread',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w800,
+                        height: 1,
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
       ),
-    )
-        .animate(delay: 30.ms)
-        .fadeIn(duration: 240.ms)
-        .slideY(begin: 0.05, end: 0);
+    );
   }
 }
 
@@ -572,8 +663,9 @@ class _QuickGrid extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AuthState auth = ref.watch(authProvider);
-    final String likeSub =
-        auth.loggedIn ? '${auth.likedIds.length} 首' : '登录后可用';
+    final String likeSub = auth.loggedIn
+        ? '${auth.likedIds.length} 首'
+        : '登录后可用';
     // 第十五批需求：本地音乐授权扫描后在我的页显示歌曲总数
     final int? localCount = ref.watch(localMusicCountProvider);
     final String localSub = localCount != null ? '$localCount 首歌曲' : '扫描设备音频';
@@ -643,10 +735,7 @@ class _QuickGrid extends ConsumerWidget {
           ),
         ],
       ),
-    )
-        .animate(delay: 70.ms)
-        .fadeIn(duration: 260.ms)
-        .slideY(begin: 0.05, end: 0);
+    ).animate(delay: 70.ms).fadeIn(duration: 260.ms).slideY(begin: 0.05, end: 0);
   }
 }
 
@@ -679,7 +768,6 @@ class _CloudDriveTile extends ConsumerWidget {
     );
   }
 }
-
 
 class _QuickHubTile extends StatefulWidget {
   const _QuickHubTile({
@@ -719,8 +807,9 @@ class _QuickHubTileState extends State<_QuickHubTile> {
           height: 68,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
-            color: theme.colorScheme.surfaceContainerHighest
-                .withValues(alpha: 0.5),
+            color: theme.colorScheme.surfaceContainerHighest.withValues(
+              alpha: 0.5,
+            ),
             borderRadius: BorderRadius.circular(16),
           ),
           child: Row(
@@ -744,18 +833,25 @@ class _QuickHubTileState extends State<_QuickHubTile> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text(widget.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            fontSize: 13.5, fontWeight: FontWeight.w700)),
+                    Text(
+                      widget.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                     const SizedBox(height: 1),
-                    Text(widget.subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: 10.5,
-                            color: theme.colorScheme.onSurfaceVariant)),
+                    Text(
+                      widget.subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -787,21 +883,34 @@ class _RankRow extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(
               children: <Widget>[
-                Icon(Icons.leaderboard_rounded,
-                    size: 20, color: AppConstants.brandColor),
+                Icon(
+                  Icons.leaderboard_rounded,
+                  size: 20,
+                  color: AppConstants.brandColor,
+                ),
                 const SizedBox(width: 12),
                 const Expanded(
-                  child: Text('听歌排行榜',
-                      style: TextStyle(
-                          fontSize: 14.5, fontWeight: FontWeight.w600)),
-                ),
-                Text('本周 / 所有时间',
+                  child: Text(
+                    '听歌排行榜',
                     style: TextStyle(
-                        fontSize: 11,
-                        color: theme.colorScheme.onSurfaceVariant)),
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                Text(
+                  '本周 / 所有时间',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
                 const SizedBox(width: 4),
-                Icon(Icons.chevron_right_rounded,
-                    size: 19, color: theme.colorScheme.onSurfaceVariant),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 19,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ],
             ),
           ),
@@ -846,14 +955,21 @@ class _PlaylistGridSection extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
             child: Row(
               children: <Widget>[
-                Text('创建的歌单',
-                    style: const TextStyle(
-                        fontSize: 15.5, fontWeight: FontWeight.w700)),
+                Text(
+                  '创建的歌单',
+                  style: const TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
                 const SizedBox(width: 6),
-                Text('$createdCount',
-                    style: TextStyle(
-                        fontSize: 12,
-                        color: theme.colorScheme.onSurfaceVariant)),
+                Text(
+                  '$createdCount',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
                 const Spacer(),
                 // 需求：新建歌单移至「创建的歌单」标题行最右侧，
                 // 只显示一个 + 号（与宫格内容同一层级，不再占首格磁贴）
@@ -865,9 +981,11 @@ class _PlaylistGridSection extends StatelessWidget {
                       onPressed: onCreate,
                       splashRadius: 20,
                       padding: EdgeInsets.zero,
-                      icon: Icon(Icons.add_rounded,
-                          size: 24,
-                          color: theme.colorScheme.onSurfaceVariant),
+                      icon: Icon(
+                        Icons.add_rounded,
+                        size: 24,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
               ],
@@ -996,26 +1114,37 @@ class _PlaylistSection extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                   onTap: onToggle,
                   child: Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 8,
+                    ),
                     child: Row(
                       children: <Widget>[
                         AnimatedRotation(
                           turns: expanded ? 0.0 : -0.25,
                           duration: const Duration(milliseconds: 200),
-                          child: Icon(Icons.expand_more_rounded,
-                              size: 20,
-                              color: theme.colorScheme.onSurfaceVariant),
+                          child: Icon(
+                            Icons.expand_more_rounded,
+                            size: 20,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
                         const SizedBox(width: 6),
-                        Text(header,
-                            style: const TextStyle(
-                                fontSize: 15.5, fontWeight: FontWeight.w700)),
+                        Text(
+                          header,
+                          style: const TextStyle(
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                         const SizedBox(width: 6),
-                        Text('$count',
-                            style: TextStyle(
-                                fontSize: 12,
-                                color: theme.colorScheme.onSurfaceVariant)),
+                        Text(
+                          '$count',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -1032,8 +1161,11 @@ class _PlaylistSection extends StatelessWidget {
                     onPressed: onCreate,
                     splashRadius: 20,
                     padding: EdgeInsets.zero,
-                    icon: Icon(Icons.add_rounded,
-                        size: 24, color: theme.colorScheme.onSurfaceVariant),
+                    icon: Icon(
+                      Icons.add_rounded,
+                      size: 24,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 )
               else
@@ -1048,8 +1180,9 @@ class _PlaylistSection extends StatelessWidget {
             firstChild: const SizedBox(width: double.infinity),
             secondChild: Container(
               decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHighest
-                    .withValues(alpha: 0.5),
+                color: theme.colorScheme.surfaceContainerHighest.withValues(
+                  alpha: 0.5,
+                ),
                 borderRadius: BorderRadius.circular(16),
               ),
               // 第十五批需求：圆角容器内行涟漪防溢出 —— Material 带
@@ -1072,8 +1205,9 @@ class _PlaylistSection extends StatelessWidget {
                 ),
               ),
             ),
-            crossFadeState:
-                expanded ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+            crossFadeState: expanded
+                ? CrossFadeState.showSecond
+                : CrossFadeState.showFirst,
             duration: const Duration(milliseconds: 220),
             sizeCurve: Curves.easeOutCubic,
           ),
@@ -1101,11 +1235,7 @@ class _PlaylistRowTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         child: Hero(
           tag: playlistCoverHeroTag(playlist.id),
-          child: CoverImage(
-            src: playlist.coverUrl,
-            size: 46,
-            radius: 8,
-          ),
+          child: CoverImage(src: playlist.coverUrl, size: 46, radius: 8),
         ),
       ),
       title: Text(
@@ -1116,11 +1246,16 @@ class _PlaylistRowTile extends StatelessWidget {
       ),
       subtitle: Text(
         '${playlist.trackCount}首',
-        style:
-            TextStyle(fontSize: 11, color: theme.colorScheme.onSurfaceVariant),
+        style: TextStyle(
+          fontSize: 11,
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
       ),
-      trailing: Icon(Icons.chevron_right_rounded,
-          size: 18, color: theme.colorScheme.onSurfaceVariant),
+      trailing: Icon(
+        Icons.chevron_right_rounded,
+        size: 18,
+        color: theme.colorScheme.onSurfaceVariant,
+      ),
       onTap: () => context.push(
         '/playlist/${playlist.id}?name=${Uri.encodeComponent(playlist.name)}',
         extra: PlaylistMeta(
@@ -1195,7 +1330,8 @@ class _CacheRowState extends ConsumerState<_CacheRow> {
           // 需求：点击数据缓存 → 查看缓存的音乐列表（清空入口在列表页内）
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
-                builder: (BuildContext _) => const CacheSongsPage()),
+              builder: (BuildContext _) => const CacheSongsPage(),
+            ),
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -1212,25 +1348,37 @@ class _CacheRowState extends ConsumerState<_CacheRow> {
                     ),
                     borderRadius: BorderRadius.circular(11),
                   ),
-                  child: const Icon(Icons.storage_rounded,
-                      size: 20, color: Colors.white),
+                  child: const Icon(
+                    Icons.storage_rounded,
+                    size: 20,
+                    color: Colors.white,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      const Text('数据缓存',
-                          style: TextStyle(
-                              fontSize: 14.5, fontWeight: FontWeight.w600)),
+                      const Text(
+                        '数据缓存',
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                       const SizedBox(height: 1),
-                      Text('边听边缓存占用：$_sizeText，点击查看缓存音乐',
-                          style: const TextStyle(fontSize: 11)),
+                      Text(
+                        '边听边缓存占用：$_sizeText，点击查看缓存音乐',
+                        style: const TextStyle(fontSize: 11),
+                      ),
                     ],
                   ),
                 ),
-                Icon(Icons.chevron_right_rounded,
-                    size: 19, color: theme.colorScheme.onSurfaceVariant),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 19,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ],
             ),
           ),
