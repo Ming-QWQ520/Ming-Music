@@ -64,17 +64,11 @@ class CoverArtView extends StatelessWidget {
     );
 
     if (hero) {
-      child = Hero(
-        tag: heroTagOf(cover),
-        child: child,
-      );
+      child = Hero(tag: heroTagOf(cover), child: child);
     }
 
     if (onLongPress == null) return child;
-    return GestureDetector(
-      onLongPress: onLongPress,
-      child: child,
-    );
+    return GestureDetector(onLongPress: onLongPress, child: child);
   }
 }
 
@@ -123,11 +117,12 @@ class _FlatCover extends StatelessWidget {
         // keepOldWhileLoading：切歌时保留旧封面直到新封面就绪（防闪占位；
         // 本组件仅用于播放页大封面）
         child: CoverImage(
-            src: cover,
-            size: size,
-            radius: 0,
-            coverSize: CoverSize.large,
-            keepOldWhileLoading: true),
+          src: cover,
+          size: size,
+          radius: 0,
+          coverSize: CoverSize.large,
+          keepOldWhileLoading: true,
+        ),
       ),
     );
 
@@ -137,7 +132,8 @@ class _FlatCover extends StatelessWidget {
     // 从容过渡（easeOutCubic 起步快收尾缓，观感自然）。
     return AnimatedScale(
       scale: playing ? 1.0 : 0.90,
-      duration: const Duration(milliseconds: 1000),
+      // 第三十五批需求：暂停/播放缩放动画时间减少 0.05s（1000→950ms）
+      duration: const Duration(milliseconds: 950),
       curve: Curves.easeOutCubic,
       child: content,
     );

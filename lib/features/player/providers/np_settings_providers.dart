@@ -10,7 +10,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../settings/providers/settings_providers.dart';
 import '../domain/np_settings.dart'
     show
-        MiniPlayerStyle,
         NpCoverLyricsMode,
         NpCoverStyle,
         NpDisplayMode,
@@ -20,8 +19,9 @@ import '../domain/np_settings.dart'
         kStripButtonIds;
 
 final NotifierProvider<NpSettingsNotifier, NpPlayerSettings>
-    npSettingsProvider = NotifierProvider<NpSettingsNotifier, NpPlayerSettings>(
-        NpSettingsNotifier.new);
+npSettingsProvider = NotifierProvider<NpSettingsNotifier, NpPlayerSettings>(
+  NpSettingsNotifier.new,
+);
 
 class NpSettingsNotifier extends Notifier<NpPlayerSettings> {
   @override
@@ -75,8 +75,13 @@ class NpSettingsNotifier extends Notifier<NpPlayerSettings> {
   void setCoverShadow(bool shadow) =>
       _commit(state.copyWith(coverShadow: shadow));
 
-  void setMiniStyle(MiniPlayerStyle style) =>
-      _commit(state.copyWith(miniStyle: style));
+  // 第三十五批需求：Mini 播放条样式设置已移除 —— 只保留经典条，
+  // 历史 setMiniStyle 删除；旧持久化 JSON 中的 miniStyle 键由
+  // fromMap 自然忽略。
+
+  /// 封面主色取色（第三十五批需求：背景主色叠层 + 进度条主色）
+  void setUseDominantColor(bool on) =>
+      _commit(state.copyWith(useDominantColor: on));
 
   // 第十二批需求：Mini 条颜色/透明度设置项已移除（底板统一无色玻璃），
   // 历史 setMiniColor / setMiniTransparency 一并删除；旧持久化 JSON
@@ -137,10 +142,13 @@ class NpSettingsNotifier extends Notifier<NpPlayerSettings> {
         ordered.add(id);
       }
     }
-    _commit(state.copyWith(
-      stripButtons:
-          ordered.isEmpty ? List<String>.of(kStripButtonDefaults) : ordered,
-    ));
+    _commit(
+      state.copyWith(
+        stripButtons: ordered.isEmpty
+            ? List<String>.of(kStripButtonDefaults)
+            : ordered,
+      ),
+    );
   }
 
   void reset() => _commit(NpPlayerSettings.defaults);

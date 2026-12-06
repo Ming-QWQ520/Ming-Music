@@ -32,7 +32,9 @@ import '../../../core/utils/yrc_lyrics.dart'
     show YrcLine, YrcWord, activeYrcIndex;
 import '../../../core/widgets/cover_image.dart'
     show CoverImage, CoverSize, fetchBytes;
-import '../../../core/widgets/liquid_glass_container.dart' show GlassIconButton;
+import '../../../core/widgets/liquid_glass_container.dart'
+    show GlassIconButton, PriUltraGlassScope, asPriScheme;
+import 'package:prism_ui/prism_ui.dart' as pri;
 import '../../../core/widgets/marquee_text.dart';
 import '../../auth/providers/auth_providers.dart';
 import '../../comments/providers/comments_providers.dart'
@@ -168,36 +170,41 @@ class _FullPlayerPageState extends ConsumerState<FullPlayerPage> {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: GestureDetector(
-        behavior: HitTestBehavior.translucent,
-        onHorizontalDragEnd: _onHorizontalDragEnd,
-        onVerticalDragUpdate: _onVerticalDragUpdate,
-        onVerticalDragEnd: _onVerticalDragEnd,
-        child: Stack(
-          fit: StackFit.expand,
-          children: <Widget>[
-            // 背景模糊随页面入场动画渐进（需求：Hero + 背景模糊动画）
-            TweenAnimationBuilder<double>(
-              tween: Tween<double>(begin: 0.0, end: 1.0),
-              duration: const Duration(milliseconds: 480),
-              curve: Curves.easeOutCubic,
-              builder: (BuildContext ctx, double t, Widget? child) =>
-                  PlayerBackground(blurFactor: t, dimFactor: t),
-            ),
-            SafeArea(
-              child: isWide
-                  ? _TabletBody(mode: cfg.displayMode)
-                  : _PhoneBody(
-                      showLyrics: showLyrics,
-                      switchable: switchable,
-                      onToggleLyrics: switchable
-                          ? () => setState(() {
-                              _paneOverride = !showLyrics;
-                            })
-                          : null,
-                    ),
-            ),
-          ],
+      // 需求（第三十五批）：播放页玻璃按键（顶栏/控制栏/功能条/喜欢评论）
+      // 固定按 FlClash 完整质感（ultra：真玻璃折射+按压色散发光）渲染，
+      // 不随「玻璃效果」三档降档（与首页底部栏同待遇）。
+      body: PriUltraGlassScope(
+        child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onHorizontalDragEnd: _onHorizontalDragEnd,
+          onVerticalDragUpdate: _onVerticalDragUpdate,
+          onVerticalDragEnd: _onVerticalDragEnd,
+          child: Stack(
+            fit: StackFit.expand,
+            children: <Widget>[
+              // 背景模糊随页面入场动画渐进（需求：Hero + 背景模糊动画）
+              TweenAnimationBuilder<double>(
+                tween: Tween<double>(begin: 0.0, end: 1.0),
+                duration: const Duration(milliseconds: 480),
+                curve: Curves.easeOutCubic,
+                builder: (BuildContext ctx, double t, Widget? child) =>
+                    PlayerBackground(blurFactor: t, dimFactor: t),
+              ),
+              SafeArea(
+                child: isWide
+                    ? _TabletBody(mode: cfg.displayMode)
+                    : _PhoneBody(
+                        showLyrics: showLyrics,
+                        switchable: switchable,
+                        onToggleLyrics: switchable
+                            ? () => setState(() {
+                                _paneOverride = !showLyrics;
+                              })
+                            : null,
+                      ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -1173,7 +1180,8 @@ class _InfoSectionState extends ConsumerState<_InfoSection> {
   }
 }
 
-/// 播放页圆形交互键：hover 放大 + 半透明底、按压缩小（需求：喜欢/评论有 hover 反馈）
+/// 播放页圆形交互键（需求：喜欢/评论有 hover 反馈）；
+/// 需求（第三十五批）：按键同规格 FlClash 液态玻璃圆（44dp）+ 按压发光
 class _PlayerIconButton extends StatefulWidget {
   const _PlayerIconButton({
     required this.onTap,
@@ -1195,22 +1203,39 @@ class _PlayerIconButtonState extends State<_PlayerIconButton> {
 
   @override
   Widget build(BuildContext context) {
+    // 需求（第三十五批）：喜欢/评论键同规格 FlClash 液态玻璃圆（44dp）
+    // + 按压发光（pressed 传给玻璃引擎）
     final Widget icon = AnimatedScale(
       scale: _press ? 0.84 : (_hover ? 1.1 : 1.0),
       duration: const Duration(milliseconds: 130),
       curve: Curves.easeOut,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 130),
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: _hover
-              ? Colors.white.withValues(alpha: 0.14)
-              : Colors.transparent,
-        ),
-        child: widget.child,
+      child: SizedBox(
+        width: 44,
+        height: 44,
+        child: Center(child: widget.child),
       ),
     );
+
+    final bool glass = pri.LiquidGlassScope.of(context);
+    final Widget pane = glass
+        ? pri.LiquidGlass(
+            style: pri.LiquidGlassStyle.regular(
+              asPriScheme(Theme.of(context).colorScheme),
+            ),
+            pressed: _press,
+            borderRadius: BorderRadius.circular(22),
+            child: icon,
+          )
+        : AnimatedContainer(
+            duration: const Duration(milliseconds: 130),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: _hover
+                  ? Colors.white.withValues(alpha: 0.14)
+                  : Colors.transparent,
+            ),
+            child: icon,
+          );
 
     Widget result = GestureDetector(
       onTap: widget.onTap,
@@ -1226,7 +1251,7 @@ class _PlayerIconButtonState extends State<_PlayerIconButton> {
           _hover = false;
           _press = false;
         }),
-        child: icon,
+        child: pane,
       ),
     );
 
@@ -1928,29 +1953,33 @@ class _ControlBar extends ConsumerWidget {
       //（进度条相对控制键上移 5，控制键相对功能条下移 3 由功能条
       // 顶部间距承担，见 _BottomStrip）
       padding: const EdgeInsets.fromLTRB(10, 12, 10, 0),
+      // 需求（第三十五批）：控制键改 FlClash 同款液态玻璃按键 ——
+      // 与工具栏同规格（44dp 键 / 24dp 图标，GlassIconButton 玻璃圆）
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: <Widget>[
           const _RepeatButton(),
-          _CtrlIcon(
+          GlassIconButton(
             icon: Icons.skip_previous_rounded,
-            size: 36,
+            tooltip: '上一首',
             onTap: () => ref.read(playerProvider.notifier).previous(),
           ),
-          // 需求：去除播放/暂停双环 —— 只保留中心按键图形，整体放大（66→74）
+          // 播放/暂停：更大的液态玻璃圆键（74dp，同一玻璃配方，
+          // 中心图形保留第三十三批放大版）
           _RingPlayButton(
             playing: playing,
             busy: busy,
             onTap: () => ref.read(playerProvider.notifier).playPause(),
           ),
-          _CtrlIcon(
+          GlassIconButton(
             icon: Icons.skip_next_rounded,
-            size: 36,
+            tooltip: '下一首',
             onTap: () => ref.read(playerProvider.notifier).next(),
           ),
-          _CtrlIcon(
+          GlassIconButton(
             icon: Icons.queue_music_rounded,
-            size: 30,
+            tooltip: '播放列表',
+            iconSize: 23,
             onTap: () => showQueueSheet(context),
           ),
         ],
@@ -1977,15 +2006,14 @@ class _RingPlayButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: SizedBox(
-        width: _size,
-        height: _size,
+    final Widget content = SizedBox(
+      width: _size,
+      height: _size,
+      child: Center(
         child: busy
-            ? const Padding(
-                padding: EdgeInsets.all(24),
+            ? const SizedBox(
+                width: 26,
+                height: 26,
                 child: CircularProgressIndicator(
                   strokeWidth: 2.4,
                   color: Colors.white,
@@ -2001,6 +2029,27 @@ class _RingPlayButton extends StatelessWidget {
                   painter: _RingPlayPainter(playing: playing),
                 ),
               ),
+      ),
+    );
+    // 需求（第三十五批）：播放/暂停键 = 同一 prism 玻璃配方的液态玻璃
+    // 圆键（折射 + 按压发光），玻璃关闭时回落裸图形键
+    final bool glass = pri.LiquidGlassScope.of(context);
+    if (!glass) {
+      return GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: content,
+      );
+    }
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: pri.LiquidGlass(
+        style: pri.LiquidGlassStyle.regular(
+          asPriScheme(Theme.of(context).colorScheme),
+        ),
+        borderRadius: BorderRadius.circular(_size / 2),
+        child: content,
       ),
     );
   }
@@ -2047,26 +2096,6 @@ class _RingPlayPainter extends CustomPainter {
       oldDelegate.playing != playing;
 }
 
-class _CtrlIcon extends StatelessWidget {
-  const _CtrlIcon({
-    required this.icon,
-    required this.size,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final double size;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return IconButton(
-      onPressed: onTap,
-      icon: Icon(icon, size: size, color: Colors.white),
-    );
-  }
-}
-
 class _RepeatButton extends ConsumerWidget {
   const _RepeatButton();
 
@@ -2090,10 +2119,13 @@ class _RepeatButton extends ConsumerWidget {
       ),
     };
 
-    return IconButton(
+    // 需求（第三十五批）：循环模式键同为 FlClash 液态玻璃键（44dp）
+    return GlassIconButton(
+      icon: icon,
       tooltip: tip,
-      onPressed: () => ref.read(playerProvider.notifier).cycleRepeat(),
-      icon: Icon(icon, size: 27, color: color),
+      iconSize: 23,
+      iconColor: color,
+      onTap: () => ref.read(playerProvider.notifier).cycleRepeat(),
     );
   }
 }
@@ -2248,7 +2280,8 @@ class _StripButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool disabled = onTap == null;
     final Color c = disabled ? color.withValues(alpha: 0.3) : color;
-    // 需求：仅图标，长按显示气泡提示
+    // 需求：仅图标，长按显示气泡提示；
+    // 需求（第三十五批）：功能条按键改 FlClash 同款液态玻璃键（44dp）
     return Tooltip(
       message: label,
       triggerMode: TooltipTriggerMode.longPress,
@@ -2259,19 +2292,13 @@ class _StripButton extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
       ),
       textStyle: const TextStyle(fontSize: 11.5, color: Colors.white),
-      child: InkWell(
+      child: GlassIconButton(
+        icon: icon,
+        tooltip: label,
+        iconSize: 22,
+        iconColor: c,
+        busy: busy,
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: busy
-              ? const SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Icon(icon, size: 23, color: c),
-        ),
       ),
     );
   }

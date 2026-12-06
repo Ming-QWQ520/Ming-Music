@@ -27,10 +27,12 @@ void main() {
       expect(restored.highlightPlayed, s.highlightPlayed);
       expect(restored.lyricAlwaysCenter, s.lyricAlwaysCenter);
       expect(restored.coverLyrics, s.coverLyrics);
-      expect(restored.miniStyle, s.miniStyle);
+      expect(restored.useDominantColor, s.useDominantColor);
       expect(restored.stripButtons, s.stripButtons);
       // 第十五批需求：heartEffect 字段已移除，旧档键不再出现在 toMap
       expect(s.toMap().containsKey('heartEffect'), isFalse);
+      // 第三十五批需求：miniStyle 字段已移除，旧档键不再出现在 toMap
+      expect(s.toMap().containsKey('miniStyle'), isFalse);
     });
 
     test('自定义值往返：全部非默认字段保全', () {
@@ -52,7 +54,7 @@ void main() {
         highlightPlayed: true,
         lyricAlwaysCenter: true,
         coverLyrics: NpCoverLyricsMode.two,
-        miniStyle: MiniPlayerStyle.compact,
+        useDominantColor: false,
         stripButtons: <String>['wiki', 'output'],
       );
       final NpPlayerSettings restored = NpPlayerSettings.fromMap(s.toMap());
@@ -77,52 +79,54 @@ void main() {
       expect(restored.highlightPlayed, isTrue);
       expect(restored.lyricAlwaysCenter, isTrue);
       expect(restored.coverLyrics, NpCoverLyricsMode.two);
-      expect(restored.miniStyle, MiniPlayerStyle.compact);
+      // 第三十五批需求：主色取色开关往返保全
+      expect(restored.useDominantColor, isFalse);
       expect(restored.stripButtons, <String>['wiki', 'output']);
     });
 
     test('脏数据回退默认值：空 map / 非法枚举 / 越界数值', () {
-      final NpPlayerSettings fromEmpty =
-          NpPlayerSettings.fromMap(<Object?, Object?>{});
+      final NpPlayerSettings fromEmpty = NpPlayerSettings.fromMap(
+        <Object?, Object?>{},
+      );
       expect(fromEmpty.displayMode, NpDisplayMode.both);
       // 需求：封面默认样式为方形圆角
       expect(fromEmpty.coverStyle, NpCoverStyle.rounded);
       // 需求：歌词默认字号 20px
       expect(fromEmpty.lyricFontSize, 20);
       expect(fromEmpty.lyricAlign, NpLyricAlign.left);
-      expect(fromEmpty.miniStyle, MiniPlayerStyle.classic);
+      // 第三十五批需求：主色取色默认开启
+      expect(fromEmpty.useDominantColor, isTrue);
       expect(fromEmpty.stripButtons, kStripButtonDefaults);
 
-      final NpPlayerSettings fromGarbage =
-          NpPlayerSettings.fromMap(<Object?, Object?>{
-        'displayMode': 'not-a-mode',
-        'coverStyle': '???',
-        'coverScale': 99, // 越界 → clamp 到 1.2
-        'lyricFontSize': -5, // 越界 → clamp 到 12
-        'yrcPlayed': 0xFF112233,
-        'miniStyle': 'nope',
-        'stripButtons': <String>['wiki', 'bogus-id', 'settings'],
-      });
+      final NpPlayerSettings fromGarbage = NpPlayerSettings.fromMap(
+        <Object?, Object?>{
+          'displayMode': 'not-a-mode',
+          'coverStyle': '???',
+          'coverScale': 99, // 越界 → clamp 到 1.2
+          'lyricFontSize': -5, // 越界 → clamp 到 12
+          'yrcPlayed': 0xFF112233,
+          'useDominantColor': 'nope', // 非布尔 → 回落默认开启
+          'stripButtons': <String>['wiki', 'bogus-id', 'settings'],
+        },
+      );
       expect(fromGarbage.displayMode, NpDisplayMode.both);
       expect(fromGarbage.coverStyle, NpCoverStyle.rounded);
       expect(fromGarbage.coverScale, closeTo(1.2, 1e-9));
       expect(fromGarbage.lyricFontSize, 12);
       expect(fromGarbage.yrcPlayed, const Color(0xFF112233));
-      expect(fromGarbage.miniStyle, MiniPlayerStyle.classic);
+      expect(fromGarbage.useDominantColor, isTrue);
       // 非法按钮 id 被过滤，合法项按传入顺序保留
       expect(fromGarbage.stripButtons, <String>['wiki', 'settings']);
     });
 
-    test(
-        '旧值迁移：circle（已移除的圆形样式）回退方形圆角；'
-        'overlay/wide（已移除的 Mini 样式）回退经典条', () {
-      final NpPlayerSettings migrated =
-          NpPlayerSettings.fromMap(<Object?, Object?>{
-        'coverStyle': 'circle',
-        'miniStyle': 'overlay',
-      });
+    test('旧值迁移：circle（已移除的圆形样式）回退方形圆角；'
+        '已移除的 miniStyle 键自然忽略', () {
+      final NpPlayerSettings migrated = NpPlayerSettings.fromMap(
+        <Object?, Object?>{'coverStyle': 'circle', 'miniStyle': 'overlay'},
+      );
       expect(migrated.coverStyle, NpCoverStyle.rounded);
-      expect(migrated.miniStyle, MiniPlayerStyle.classic);
+      // miniStyle 已移除：旧值读取不报错，也不再回写
+      expect(migrated.toMap().containsKey('miniStyle'), isFalse);
     });
 
     test('copyWith 局部更新不影响其他字段', () {
@@ -140,14 +144,15 @@ void main() {
     test('旧版本数据（含已废弃字段）向前兼容', () {
       // 旧数据含已移除的 directShowLyrics / hidePlayerControls /
       // animationSpeed：解析应忽略未知字段不报错
-      final NpPlayerSettings legacy =
-          NpPlayerSettings.fromMap(<Object?, Object?>{
-        '_v': 1,
-        'displayMode': 'both',
-        'directShowLyrics': false, // 已废弃字段
-        'hidePlayerControls': true, // 已移除（需求）
-        'animationSpeed': 1.6, // 已移除（需求）
-      });
+      final NpPlayerSettings legacy = NpPlayerSettings.fromMap(
+        <Object?, Object?>{
+          '_v': 1,
+          'displayMode': 'both',
+          'directShowLyrics': false, // 已废弃字段
+          'hidePlayerControls': true, // 已移除（需求）
+          'animationSpeed': 1.6, // 已移除（需求）
+        },
+      );
       expect(legacy.displayMode, NpDisplayMode.both);
       expect(legacy.highlightPlayed, isFalse);
       // 第十三批需求：v1 旧档迁移到 v2 —— 封面页歌词默认升为两行
@@ -202,11 +207,9 @@ void main() {
       });
       expect(old.lyricAlwaysCenter, isTrue);
       // v4 新档：用户显式关闭后保留关闭态
-      final NpPlayerSettings current =
-          NpPlayerSettings.fromMap(<Object?, Object?>{
-        '_v': 4,
-        'lyricAlwaysCenter': false,
-      });
+      final NpPlayerSettings current = NpPlayerSettings.fromMap(
+        <Object?, Object?>{'_v': 4, 'lyricAlwaysCenter': false},
+      );
       expect(current.lyricAlwaysCenter, isFalse);
     });
 
@@ -218,11 +221,9 @@ void main() {
       });
       expect(old.playerKeepScreenOn, isTrue);
       // v5 新档：用户显式关闭后保留关闭态
-      final NpPlayerSettings current =
-          NpPlayerSettings.fromMap(<Object?, Object?>{
-        '_v': 5,
-        'playerKeepScreenOn': false,
-      });
+      final NpPlayerSettings current = NpPlayerSettings.fromMap(
+        <Object?, Object?>{'_v': 5, 'playerKeepScreenOn': false},
+      );
       expect(current.playerKeepScreenOn, isFalse);
       // 默认值即为开启
       expect(NpPlayerSettings.defaults.playerKeepScreenOn, isTrue);

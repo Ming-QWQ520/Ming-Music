@@ -25,6 +25,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/duration_utils.dart';
+import '../../domain/np_settings.dart' show NpPlayerSettings;
+import '../../providers/np_settings_providers.dart';
+import '../../services/dominant_color.dart' show dominantColorProvider;
 import '../../providers/player_providers.dart';
 
 class PlayerProgressBar extends ConsumerStatefulWidget {
@@ -77,9 +80,7 @@ class _PlayerProgressBarState extends ConsumerState<PlayerProgressBar> {
       _previewMs = null;
     });
     if (v != null) {
-      ref
-          .read(playerProvider.notifier)
-          .seek(Duration(milliseconds: v.round()));
+      ref.read(playerProvider.notifier).seek(Duration(milliseconds: v.round()));
     }
   }
 
@@ -99,7 +100,8 @@ class _PlayerProgressBarState extends ConsumerState<PlayerProgressBar> {
     // /加粗态若残留，显示与真实进度脱节且手势状态错乱（「刚切换歌曲时」
     // 复现的主路径；拖动中不受影响：仅复位非拖动残留）
     final Object? trackKey = ref.watch(
-        playerProvider.select((PlayerState s) => s.currentTrack?.id));
+      playerProvider.select((PlayerState s) => s.currentTrack?.id),
+    );
     if (trackKey != _lastTrackKey) {
       _lastTrackKey = trackKey;
       _previewMs = null;
@@ -115,9 +117,20 @@ class _PlayerProgressBarState extends ConsumerState<PlayerProgressBar> {
     final double value = (_previewMs ?? positionMs.clamp(0, safeDuration))
         .clamp(0, safeDuration);
 
+    // 需求（第三十五批）：封面主色用作已播段颜色（设置可关；无主色/
+    // 功能关闭时回落白 90%）
+    final bool useDominant = ref.watch(
+      npSettingsProvider.select((NpPlayerSettings s) => s.useDominantColor),
+    );
+    final Color? dominant = useDominant
+        ? ref.watch(dominantColorProvider).value
+        : null;
+    final Color filledColor = dominant ?? Colors.white.withValues(alpha: 0.9);
+
     // 高潮点（副歌起点，毫秒）：null = 无数据不显示白点
-    final int? chorusMs =
-        widget.compact ? null : ref.watch(currentChorusStartProvider);
+    final int? chorusMs = widget.compact
+        ? null
+        : ref.watch(currentChorusStartProvider);
 
     final Widget bar = TweenAnimationBuilder<double>(
       tween: Tween<double>(end: _dragging ? _kDragHeight : _kRestHeight),
@@ -132,7 +145,8 @@ class _PlayerProgressBarState extends ConsumerState<PlayerProgressBar> {
             child: LayoutBuilder(
               builder: (BuildContext ctx, BoxConstraints cons) {
                 final double w = cons.maxWidth;
-                final double filled = (w - _kTrackInset * 2) *
+                final double filled =
+                    (w - _kTrackInset * 2) *
                     (value / safeDuration).clamp(0.0, 1.0);
                 return Stack(
                   clipBehavior: Clip.none,
@@ -153,7 +167,7 @@ class _PlayerProgressBarState extends ConsumerState<PlayerProgressBar> {
                         ),
                       ),
                     ),
-                    // 当前进度条：白 90%，与总条同高同大
+                    // 当前进度条：主色（关闭/无主色时白 90%），与总条同高同大
                     Positioned(
                       left: _kTrackInset,
                       top: 0,
@@ -163,7 +177,7 @@ class _PlayerProgressBarState extends ConsumerState<PlayerProgressBar> {
                           width: math.max(filled, height),
                           height: height,
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.9),
+                            color: filledColor,
                             borderRadius: BorderRadius.circular(height / 2),
                           ),
                         ),
@@ -184,11 +198,15 @@ class _PlayerProgressBarState extends ConsumerState<PlayerProgressBar> {
                         chorusMs < safeDuration)
                       Positioned(
                         width: 34,
-                        left: (_kTrackInset +
-                                (w - _kTrackInset * 2) *
-                                    (chorusMs / safeDuration).clamp(0.0, 1.0) -
-                                17)
-                            .clamp(0.0, math.max(0.0, w - 34)),
+                        left:
+                            (_kTrackInset +
+                                    (w - _kTrackInset * 2) *
+                                        (chorusMs / safeDuration).clamp(
+                                          0.0,
+                                          1.0,
+                                        ) -
+                                    17)
+                                .clamp(0.0, math.max(0.0, w - 34)),
                         top: 0,
                         bottom: 0,
                         child: Center(
@@ -207,7 +225,9 @@ class _PlayerProgressBarState extends ConsumerState<PlayerProgressBar> {
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               textStyle: const TextStyle(
-                                  fontSize: 11.5, color: Colors.white),
+                                fontSize: 11.5,
+                                color: Colors.white,
+                              ),
                               // 命中区固定 34x34（不随条高压缩），
                               // 白点本体直径 = 条高 height
                               child: SizedBox(
@@ -226,13 +246,15 @@ class _PlayerProgressBarState extends ConsumerState<PlayerProgressBar> {
                                       color: Colors.white,
                                       boxShadow: <BoxShadow>[
                                         BoxShadow(
-                                          color: Colors.black
-                                              .withValues(alpha: 0.55),
+                                          color: Colors.black.withValues(
+                                            alpha: 0.55,
+                                          ),
                                           blurRadius: 2,
                                         ),
                                         BoxShadow(
-                                          color: Colors.white
-                                              .withValues(alpha: 0.60),
+                                          color: Colors.white.withValues(
+                                            alpha: 0.60,
+                                          ),
                                           blurRadius: 4,
                                         ),
                                       ],
@@ -295,7 +317,10 @@ class _PlayerProgressBarState extends ConsumerState<PlayerProgressBar> {
             // 第十三批需求（音质按键抖动修复）：左右时间套固定宽度，
             // 分/时位数变化（1:23 → 10:23）不再推移中央标签位置。
             padding: const EdgeInsets.only(
-                left: _kTrackInset, right: _kTrackInset, top: 2),
+              left: _kTrackInset,
+              right: _kTrackInset,
+              top: 2,
+            ),
             child: Row(
               children: <Widget>[
                 // 当前播放进度文字：拖动时轻微高亮（需求）—— 白色加重 +
@@ -309,13 +334,12 @@ class _PlayerProgressBarState extends ConsumerState<PlayerProgressBar> {
                     style: TextStyle(
                       fontSize: 12,
                       fontFeatures: const <FontFeature>[
-                        FontFeature.tabularFigures()
+                        FontFeature.tabularFigures(),
                       ],
                       color: _dragging
                           ? Colors.white
                           : Colors.white.withValues(alpha: 0.62),
-                      fontWeight:
-                          _dragging ? FontWeight.w700 : FontWeight.w400,
+                      fontWeight: _dragging ? FontWeight.w700 : FontWeight.w400,
                       shadows: _dragging
                           ? <Shadow>[
                               Shadow(
@@ -330,7 +354,8 @@ class _PlayerProgressBarState extends ConsumerState<PlayerProgressBar> {
                 ),
                 Expanded(
                   child: Center(
-                      child: widget.centerLabel ?? const SizedBox.shrink()),
+                    child: widget.centerLabel ?? const SizedBox.shrink(),
+                  ),
                 ),
                 SizedBox(
                   width: 44,
@@ -340,7 +365,7 @@ class _PlayerProgressBarState extends ConsumerState<PlayerProgressBar> {
                     style: TextStyle(
                       fontSize: 12,
                       fontFeatures: const <FontFeature>[
-                        FontFeature.tabularFigures()
+                        FontFeature.tabularFigures(),
                       ],
                       color: Colors.white.withValues(alpha: 0.62),
                     ),

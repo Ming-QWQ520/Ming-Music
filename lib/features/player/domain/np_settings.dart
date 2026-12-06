@@ -26,28 +26,10 @@ enum NpDisplayMode {
 
 extension NpDisplayModeX on NpDisplayMode {
   String get label => switch (this) {
-        NpDisplayMode.both => '自适应',
-        NpDisplayMode.cover => '仅封面',
-        NpDisplayMode.lyrics => '仅歌词',
-      };
-}
-
-/// Mini 播放条样式（需求：预设只保留「经典条」与「紧凑极简」，
-/// 其余样式全部移除；两种样式均带液态玻璃底）
-enum MiniPlayerStyle {
-  /// 经典条（仿参考图）：深蓝液态玻璃圆角长条 —— 左圆形封面 +
-  /// 「歌名 - 歌手」+ 进度圆环播放键 + 播放列表键
-  classic,
-
-  /// 紧凑极简：嵌入导航栏，仅封面（圆环进度绕封面），无文字
-  compact,
-}
-
-extension MiniPlayerStyleX on MiniPlayerStyle {
-  String get label => switch (this) {
-        MiniPlayerStyle.classic => '经典条',
-        MiniPlayerStyle.compact => '紧凑极简',
-      };
+    NpDisplayMode.both => '自适应',
+    NpDisplayMode.cover => '仅封面',
+    NpDisplayMode.lyrics => '仅歌词',
+  };
 }
 
 /// 封面样式（需求：只保留「正方形」与「正方形带圆角」，圆形/黑胶
@@ -56,9 +38,9 @@ enum NpCoverStyle { square, rounded }
 
 extension NpCoverStyleX on NpCoverStyle {
   String get label => switch (this) {
-        NpCoverStyle.square => '正方形',
-        NpCoverStyle.rounded => '方形圆角',
-      };
+    NpCoverStyle.square => '正方形',
+    NpCoverStyle.rounded => '方形圆角',
+  };
 }
 
 /// 歌词水平对齐
@@ -66,9 +48,9 @@ enum NpLyricAlign { left, center }
 
 extension NpLyricAlignX on NpLyricAlign {
   String get label => switch (this) {
-        NpLyricAlign.left => '左对齐',
-        NpLyricAlign.center => '居中',
-      };
+    NpLyricAlign.left => '左对齐',
+    NpLyricAlign.center => '居中',
+  };
 }
 
 /// 封面页歌词显示行数（需求：借鉴 kgka_Music_hl 封面页，默认一行）
@@ -76,10 +58,10 @@ enum NpCoverLyricsMode { none, one, two }
 
 extension NpCoverLyricsModeX on NpCoverLyricsMode {
   String get label => switch (this) {
-        NpCoverLyricsMode.none => '关闭',
-        NpCoverLyricsMode.one => '一行',
-        NpCoverLyricsMode.two => '两行',
-      };
+    NpCoverLyricsMode.none => '关闭',
+    NpCoverLyricsMode.one => '一行',
+    NpCoverLyricsMode.two => '两行',
+  };
 }
 
 /// 底部功能条按钮 id（「播放页底部功能自定义」面板可勾选显隐 +
@@ -103,15 +85,15 @@ const List<String> kStripButtonDefaults = <String>[
 ];
 
 String stripButtonLabel(String id) => switch (id) {
-      'volume' => '音量条',
-      'output' => '媒体输出',
-      'similar' => '相似歌曲',
-      'wiki' => '歌词百科',
-      'download' => '下载',
-      'comments' => '评论',
-      'settings' => '设置',
-      _ => id,
-    };
+  'volume' => '音量条',
+  'output' => '媒体输出',
+  'similar' => '相似歌曲',
+  'wiki' => '歌词百科',
+  'download' => '下载',
+  'comments' => '评论',
+  'settings' => '设置',
+  _ => id,
+};
 
 class NpPlayerSettings {
   const NpPlayerSettings({
@@ -142,9 +124,11 @@ class NpPlayerSettings {
     this.showMvBadge = true,
     // 第十六批需求：播放页始终亮屏默认开启（旧档统一升为开启）
     this.playerKeepScreenOn = true,
-    this.miniStyle = MiniPlayerStyle.classic,
-    // 第十二批需求：Mini 条底板无色高透明玻璃 —— 颜色/透明度设置项已移除
-    //（统一走 LiquidGlassBarPanel 中性玻璃配方，不再持久化自定义值）
+    // 第三十五批需求：封面主色取色 —— 主色用作播放页背景颜色叠层与
+    // 进度条已播颜色，默认开启，可在设置中关闭
+    this.useDominantColor = true,
+    // 第三十五批需求：Mini 播放条样式设置已移除 —— 只保留经典条，
+    // 悬浮导航坞上方（旧档 miniStyle 键读取时自然忽略）
     this.stripButtons = kStripButtonDefaults,
   });
 
@@ -167,9 +151,6 @@ class NpPlayerSettings {
 
   /// 封面投影
   final bool coverShadow;
-
-  /// Mini 播放条样式
-  final MiniPlayerStyle miniStyle;
 
   // ---- 背景 ----
 
@@ -224,6 +205,10 @@ class NpPlayerSettings {
   /// 播放页始终亮屏（需求：设置中可开启，进入播放页保持屏幕常亮）
   final bool playerKeepScreenOn;
 
+  /// 封面主色取色（第三十五批需求）：开启后从当前歌曲封面提取主色，
+  /// 用作播放页背景颜色叠层与进度条已播段颜色；关闭后回落白系
+  final bool useDominantColor;
+
   /// 播放页底部功能条按钮（有序 id 列表，来自 kStripButtonIds）
   final List<String> stripButtons;
 
@@ -247,7 +232,7 @@ class NpPlayerSettings {
     NpCoverLyricsMode? coverLyrics,
     bool? showMvBadge,
     bool? playerKeepScreenOn,
-    MiniPlayerStyle? miniStyle,
+    bool? useDominantColor,
     List<String>? stripButtons,
   }) {
     return NpPlayerSettings(
@@ -270,35 +255,35 @@ class NpPlayerSettings {
       coverLyrics: coverLyrics ?? this.coverLyrics,
       showMvBadge: showMvBadge ?? this.showMvBadge,
       playerKeepScreenOn: playerKeepScreenOn ?? this.playerKeepScreenOn,
-      miniStyle: miniStyle ?? this.miniStyle,
+      useDominantColor: useDominantColor ?? this.useDominantColor,
       stripButtons: stripButtons ?? this.stripButtons,
     );
   }
 
   Map<String, Object?> toMap() => <String, Object?>{
-        '_v': version,
-        'displayMode': displayMode.name,
-        'coverStyle': coverStyle.name,
-        'coverScale': coverScale,
-        'coverShadow': coverShadow,
-        'bgBlur': bgBlur,
-        'bgDim': bgDim,
-        'lyricFontSize': lyricFontSize,
-        'lyricLineGap': lyricLineGap,
-        'lyricAlign': lyricAlign.name,
-        'showTranslation': showTranslation,
-        'lyricFade': lyricFade,
-        'lyricBlur': lyricBlur,
-        'yrcPlayed': yrcPlayed.toARGB32(),
-        'yrcUnplayed': yrcUnplayed.toARGB32(),
-        'highlightPlayed': highlightPlayed,
-        'lyricAlwaysCenter': lyricAlwaysCenter,
-        'coverLyrics': coverLyrics.name,
-        'showMvBadge': showMvBadge,
-        'playerKeepScreenOn': playerKeepScreenOn,
-        'miniStyle': miniStyle.name,
-        'stripButtons': stripButtons,
-      };
+    '_v': version,
+    'displayMode': displayMode.name,
+    'coverStyle': coverStyle.name,
+    'coverScale': coverScale,
+    'coverShadow': coverShadow,
+    'bgBlur': bgBlur,
+    'bgDim': bgDim,
+    'lyricFontSize': lyricFontSize,
+    'lyricLineGap': lyricLineGap,
+    'lyricAlign': lyricAlign.name,
+    'showTranslation': showTranslation,
+    'lyricFade': lyricFade,
+    'lyricBlur': lyricBlur,
+    'yrcPlayed': yrcPlayed.toARGB32(),
+    'yrcUnplayed': yrcUnplayed.toARGB32(),
+    'highlightPlayed': highlightPlayed,
+    'lyricAlwaysCenter': lyricAlwaysCenter,
+    'coverLyrics': coverLyrics.name,
+    'showMvBadge': showMvBadge,
+    'playerKeepScreenOn': playerKeepScreenOn,
+    'useDominantColor': useDominantColor,
+    'stripButtons': stripButtons,
+  };
 
   factory NpPlayerSettings.fromMap(Map<Object?, Object?> map) {
     double clampD(Object? v, double min, double max, double fallback) {
@@ -308,7 +293,8 @@ class NpPlayerSettings {
 
     Color colorOf(Object? v, Color fallback) => v is int ? Color(v) : fallback;
 
-    final List<String> strip = (map['stripButtons'] as List<Object?>?)
+    final List<String> strip =
+        (map['stripButtons'] as List<Object?>?)
             ?.whereType<String>()
             .where((String id) => kStripButtonIds.contains(id))
             .toList() ??
@@ -355,8 +341,12 @@ class NpPlayerSettings {
           : defaults.coverShadow,
       bgBlur: clampD(map['bgBlur'], 0, 40, defaults.bgBlur),
       bgDim: clampD(map['bgDim'], 0, 100, defaults.bgDim),
-      lyricFontSize:
-          clampD(map['lyricFontSize'], 12, 40, defaults.lyricFontSize),
+      lyricFontSize: clampD(
+        map['lyricFontSize'],
+        12,
+        40,
+        defaults.lyricFontSize,
+      ),
       lyricLineGap: clampD(map['lyricLineGap'], 8, 48, defaults.lyricLineGap),
       lyricAlign: NpLyricAlign.values.firstWhere(
         (NpLyricAlign a) => a.name == map['lyricAlign'],
@@ -387,14 +377,15 @@ class NpPlayerSettings {
           ? map['showMvBadge']! as bool
           : defaults.showMvBadge,
       // v5 迁移：始终亮屏默认开启；v5 新档保留用户显式关闭态
-      playerKeepScreenOn:
-          migrateToV5 || map['playerKeepScreenOn'] == true,
-      miniStyle: MiniPlayerStyle.values.firstWhere(
-        (MiniPlayerStyle s) => s.name == map['miniStyle'],
-        orElse: () => defaults.miniStyle,
-      ),
-      stripButtons:
-          strip.isEmpty ? List<String>.of(kStripButtonDefaults) : strip,
+      playerKeepScreenOn: migrateToV5 || map['playerKeepScreenOn'] == true,
+      // Mini 播放条样式设置已移除（第三十五批需求）：旧档 'miniStyle'
+      // 键自然忽略，一律渲染经典条
+      useDominantColor: map['useDominantColor'] is bool
+          ? map['useDominantColor']! as bool
+          : defaults.useDominantColor,
+      stripButtons: strip.isEmpty
+          ? List<String>.of(kStripButtonDefaults)
+          : strip,
     );
   }
 

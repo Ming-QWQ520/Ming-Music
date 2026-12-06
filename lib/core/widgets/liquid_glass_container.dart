@@ -123,9 +123,12 @@ class GlassIconButton extends ConsumerWidget {
     required this.icon,
     required this.tooltip,
     required this.onTap,
-    this.size = 40,
-    this.iconSize = 21,
+    // 需求（第三十五批）：与 FlClash 工具栏按键同规格 —— 键 44dp /
+    // 图标 24dp（prism TonalButtonSize.bar 同款数值）
+    this.size = 44,
+    this.iconSize = 24,
     this.iconColor,
+    this.busy = false,
   });
 
   final IconData icon;
@@ -140,6 +143,9 @@ class GlassIconButton extends ConsumerWidget {
   /// 图标颜色（默认白，播放页深色模糊背景上可读）
   final Color? iconColor;
 
+  /// 加载中：以转圈替代图标（尺寸随 iconSize 收缩）
+  final bool busy;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final bool scoped = pri.LiquidGlassScope.of(context);
@@ -153,7 +159,13 @@ class GlassIconButton extends ConsumerWidget {
         tooltip: tooltip,
         padding: EdgeInsets.zero,
         onPressed: onTap,
-        icon: Icon(icon, size: iconSize, color: fg),
+        icon: busy
+            ? SizedBox(
+                width: iconSize * 0.8,
+                height: iconSize * 0.8,
+                child: const CircularProgressIndicator(strokeWidth: 2),
+              )
+            : Icon(icon, size: iconSize, color: fg),
       ),
     );
 

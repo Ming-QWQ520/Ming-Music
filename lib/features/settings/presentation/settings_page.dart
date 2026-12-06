@@ -188,18 +188,30 @@ class SettingsPage extends ConsumerWidget {
                 ),
                 onTap: () => showNpSettingsSheet(context),
               ),
-              // 第十二批需求：Mini 样式并入播放组（kgka 式分组 —— 播放行为
-              // 相关全部聚拢）；底板颜色/透明度设置项移除，统一无色液态玻璃
-              _RadioRow<MiniPlayerStyle>(
-                label: 'Mini 播放条',
-                subtitle: '经典条悬浮导航栏上方；紧凑极简嵌入导航栏中间',
-                groups: const <(MiniPlayerStyle, String)>[
-                  (MiniPlayerStyle.classic, '经典条'),
-                  (MiniPlayerStyle.compact, '紧凑极简'),
-                ],
-                value: np.miniStyle,
-                onChanged: (MiniPlayerStyle v) =>
-                    ref.read(npSettingsProvider.notifier).setMiniStyle(v),
+              // 需求（第三十五批）：Mini 播放条样式设置已移除 —— 只保留
+              // 经典条，悬浮导航坞上方紧贴坞顶，无需选择
+              SwitchListTile(
+                // 需求（第三十五批）：封面主色取色（背景主色叠层 +
+                // 进度条主色），可在设置中开关
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 2,
+                ),
+                secondary: const Icon(Icons.palette_outlined, size: 22),
+                title: const Text('封面主色取色', style: TextStyle(fontSize: 15)),
+                subtitle: Text(
+                  '从当前歌曲封面提取主色，用作播放页背景颜色与进度条颜色'
+                  '（默认开启）',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                value: np.useDominantColor,
+                activeThumbColor: AppConstants.brandColor,
+                onChanged: (bool v) => ref
+                    .read(npSettingsProvider.notifier)
+                    .setUseDominantColor(v),
               ),
               SwitchListTile(
                 contentPadding: const EdgeInsets.symmetric(

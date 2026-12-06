@@ -956,7 +956,9 @@ class _PlaylistGridSection extends StatelessWidget {
             child: Row(
               children: <Widget>[
                 Text(
-                  '创建的歌单',
+                  // 需求（第三十五批）：宫格显示时标题改「我的歌单」
+                  //（宫格下创建+收藏连续排列，不区分折叠分组）
+                  '我的歌单',
                   style: const TextStyle(
                     fontSize: 15.5,
                     fontWeight: FontWeight.w700,

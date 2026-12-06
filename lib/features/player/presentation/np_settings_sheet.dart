@@ -50,23 +50,28 @@ class NpSettingsSheet extends ConsumerWidget {
                   const Text(
                     '播放页自定义',
                     style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700),
+                      color: Colors.white,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   const Spacer(),
                   TextButton(
                     onPressed: () {
                       ref.read(npSettingsProvider.notifier).reset();
                     },
-                    child: const Text('恢复默认',
-                        style:
-                            TextStyle(color: Colors.white38, fontSize: 12.5)),
+                    child: const Text(
+                      '恢复默认',
+                      style: TextStyle(color: Colors.white38, fontSize: 12.5),
+                    ),
                   ),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close_rounded,
-                        color: Colors.white60, size: 22),
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      color: Colors.white60,
+                      size: 22,
+                    ),
                   ),
                 ],
               ),
@@ -122,17 +127,7 @@ class _DisplayPane extends ConsumerWidget {
           onChanged: (NpDisplayMode v) =>
               ref.read(npSettingsProvider.notifier).setDisplayMode(v),
         ),
-        const _GroupTitle('Mini 播放条'),
-        _PickerRow<MiniPlayerStyle>(
-          label: '样式',
-          groups: const <(MiniPlayerStyle, String)>[
-            (MiniPlayerStyle.classic, '经典条'),
-            (MiniPlayerStyle.compact, '紧凑极简'),
-          ],
-          value: cfg.miniStyle,
-          onChanged: (MiniPlayerStyle v) =>
-              ref.read(npSettingsProvider.notifier).setMiniStyle(v),
-        ),
+        // 需求（第三十五批）：Mini 播放条样式设置已移除 —— 只保留经典条
       ],
     );
   }
@@ -226,10 +221,13 @@ class _BackgroundPane extends ConsumerWidget {
             child: Row(
               children: <Widget>[
                 Expanded(
-                  child: Text('自定义背景图',
-                      style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.86),
-                          fontSize: 14)),
+                  child: Text(
+                    '自定义背景图',
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.86),
+                      fontSize: 14,
+                    ),
+                  ),
                 ),
                 TextButton(
                   onPressed: () =>
@@ -259,6 +257,29 @@ class _BackgroundPane extends ConsumerWidget {
           display: '${cfg.bgDim.round()}%',
           onChanged: (double v) =>
               ref.read(npSettingsProvider.notifier).setBgDim(v * 100),
+        ),
+        // 需求（第三十五批）：封面主色取色 —— 主色用作播放页背景颜色
+        // 叠层与进度条已播颜色，可在设置中开关
+        SwitchListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+          value: cfg.useDominantColor,
+          activeThumbColor: AppConstants.brandColor,
+          title: Text(
+            '封面主色取色',
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.88),
+              fontSize: 14,
+            ),
+          ),
+          subtitle: Text(
+            '主色用作背景颜色叠层与进度条颜色（关闭后回落白系）',
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.38),
+              fontSize: 11.5,
+            ),
+          ),
+          onChanged: (bool v) =>
+              ref.read(npSettingsProvider.notifier).setUseDominantColor(v),
         ),
       ],
     );
@@ -434,18 +455,23 @@ class _PickerRow<T> extends StatelessWidget {
                   child: Text(
                     label,
                     style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.86),
-                        fontSize: 14),
+                      color: Colors.white.withValues(alpha: 0.86),
+                      fontSize: 14,
+                    ),
                   ),
                 ),
                 Text(
                   _currentText,
                   style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.55),
-                      fontSize: 13),
+                    color: Colors.white.withValues(alpha: 0.55),
+                    fontSize: 13,
+                  ),
                 ),
-                Icon(Icons.chevron_right_rounded,
-                    size: 20, color: Colors.white.withValues(alpha: 0.35)),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 20,
+                  color: Colors.white.withValues(alpha: 0.35),
+                ),
               ],
             ),
           ),
@@ -471,9 +497,10 @@ class _PickerRow<T> extends StatelessWidget {
                 child: Text(
                   '选择$label',
                   style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700),
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ),
@@ -486,21 +513,26 @@ class _PickerRow<T> extends StatelessWidget {
                     ListTile(
                       dense: true,
                       shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12)),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                       title: Text(
                         g.$2,
                         style: TextStyle(
                           color: g.$1 == value
                               ? AppConstants.brandColor
                               : Colors.white.withValues(alpha: 0.88),
-                          fontWeight:
-                              g.$1 == value ? FontWeight.w700 : FontWeight.w400,
+                          fontWeight: g.$1 == value
+                              ? FontWeight.w700
+                              : FontWeight.w400,
                           fontSize: 14.5,
                         ),
                       ),
                       trailing: g.$1 == value
-                          ? const Icon(Icons.check_rounded,
-                              color: AppConstants.brandColor, size: 20)
+                          ? const Icon(
+                              Icons.check_rounded,
+                              color: AppConstants.brandColor,
+                              size: 20,
+                            )
                           : null,
                       onTap: () {
                         onChanged(g.$1);
@@ -539,7 +571,9 @@ class _SwitchRow extends StatelessWidget {
             child: Text(
               label,
               style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.86), fontSize: 14),
+                color: Colors.white.withValues(alpha: 0.86),
+                fontSize: 14,
+              ),
             ),
           ),
           Switch.adaptive(
@@ -577,7 +611,9 @@ class _SliderRow extends StatelessWidget {
             child: Text(
               label,
               style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.86), fontSize: 14),
+                color: Colors.white.withValues(alpha: 0.86),
+                fontSize: 14,
+              ),
             ),
           ),
           Expanded(
@@ -599,7 +635,9 @@ class _SliderRow extends StatelessWidget {
               display,
               textAlign: TextAlign.right,
               style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.5), fontSize: 11.5),
+                color: Colors.white.withValues(alpha: 0.5),
+                fontSize: 11.5,
+              ),
             ),
           ),
         ],
@@ -639,7 +677,9 @@ class _ColorRow extends StatelessWidget {
             child: Text(
               label,
               style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.86), fontSize: 14),
+                color: Colors.white.withValues(alpha: 0.86),
+                fontSize: 14,
+              ),
             ),
           ),
           Expanded(

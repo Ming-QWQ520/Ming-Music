@@ -20,6 +20,7 @@ import '../../../settings/providers/settings_providers.dart';
 import '../../domain/np_settings.dart';
 import '../../providers/np_settings_providers.dart';
 import '../../providers/player_providers.dart';
+import '../../services/dominant_color.dart' show dominantColorProvider;
 
 class PlayerBackground extends ConsumerWidget {
   const PlayerBackground({super.key, this.blurFactor = 1, this.dimFactor = 1});
@@ -33,57 +34,102 @@ class PlayerBackground extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final BackgroundConfig config = ref.watch(backgroundProvider);
-    final Track? track =
-        ref.watch(playerProvider.select((PlayerState s) => s.currentTrack));
+    final Track? track = ref.watch(
+      playerProvider.select((PlayerState s) => s.currentTrack),
+    );
     // 播放页自定义：模糊强度 / 变暗程度（仅对封面模糊与自定义图片背景生效）
-    final double bgBlur =
-        ref.watch(npSettingsProvider.select((NpPlayerSettings s) => s.bgBlur));
-    final double bgDim =
-        ref.watch(npSettingsProvider.select((NpPlayerSettings s) => s.bgDim));
+    final double bgBlur = ref.watch(
+      npSettingsProvider.select((NpPlayerSettings s) => s.bgBlur),
+    );
+    final double bgDim = ref.watch(
+      npSettingsProvider.select((NpPlayerSettings s) => s.bgDim),
+    );
 
     final double f = blurFactor.clamp(0.0, 1.0);
     final double df = dimFactor.clamp(0.0, 1.0);
 
     final Widget child = switch (config.type) {
       BackgroundType.blurCover => _BlurCoverBackground(
-          cover: track?.cover,
-          blurSigma: (bgBlur * f).clamp(0, 40),
-          dim: (bgDim / 100) * df,
-        ),
-      BackgroundType.fluid => _FluidBackground(
-          dim: (bgDim / 100) * df,
-        ),
+        cover: track?.cover,
+        blurSigma: (bgBlur * f).clamp(0, 40),
+        dim: (bgDim / 100) * df,
+      ),
+      BackgroundType.fluid => _FluidBackground(dim: (bgDim / 100) * df),
       BackgroundType.image => _ImageBackground(
-          path: config.imagePath,
-          dim: (bgDim / 100) * df,
-        ),
+        path: config.imagePath,
+        dim: (bgDim / 100) * df,
+      ),
     };
 
     return RepaintBoundary(
-      child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 650),
-        switchInCurve: Curves.easeOutCubic,
-        switchOutCurve: Curves.easeInCubic,
-        transitionBuilder: (Widget child, Animation<double> anim) =>
-            FadeTransition(opacity: anim, child: child),
-        layoutBuilder: (Widget? current, List<Widget> previousChildren) =>
-            Stack(
-          fit: StackFit.expand,
-          children: <Widget>[
-            ...previousChildren,
-            if (current != null) current,
-          ],
-        ),
-        child: Container(
-          // 需求「切换歌曲时短暂显示首页」修复：key 不再包含 track.id ——
-          // 换歌时不重建背景层（旧实现整层交叉淡化，新图加载期间露出
-          // 深色兜底与页面下方路由的叠影，观感像闪回首页）；封面变化由
-          // _BlurCoverBackground 内部 CoverImage keepOldWhileLoading
-          // 无缝换图（旧图保留到新图就绪），背景类型/自定义图片变化仍走
-          // AnimatedSwitcher 平滑过渡。
-          key: ValueKey<Object>(config.identityKey),
-          color: const Color(0xFF0B0A14),
-          child: child,
+      child: Stack(
+        fit: StackFit.expand,
+        children: <Widget>[
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 650),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            transitionBuilder: (Widget child, Animation<double> anim) =>
+                FadeTransition(opacity: anim, child: child),
+            layoutBuilder: (Widget? current, List<Widget> previousChildren) =>
+                Stack(
+                  fit: StackFit.expand,
+                  children: <Widget>[
+                    ...previousChildren,
+                    if (current != null) current,
+                  ],
+                ),
+            child: Container(
+              // 需求「切换歌曲时短暂显示首页」修复：key 不再包含 track.id ——
+              // 换歌时不重建背景层（旧实现整层交叉淡化，新图加载期间露出
+              // 深色兜底与页面下方路由的叠影，观感像闪回首页）；封面变化由
+              // _BlurCoverBackground 内部 CoverImage keepOldWhileLoading
+              // 无缝换图（旧图保留到新图就绪），背景类型/自定义图片变化仍走
+              // AnimatedSwitcher 平滑过渡。
+              key: ValueKey<Object>(config.identityKey),
+              color: const Color(0xFF0B0A14),
+              child: child,
+            ),
+          ),
+          // 需求（第三十五批）：封面主色渐变叠层（随播放页入场动画同步渐入）
+          _DominantTintOverlay(dim: df),
+        ],
+      ),
+    );
+  }
+}
+
+/// 封面主色叠层（第三十五批需求）：主色从上到下渐变压在三种背景之上，
+/// 播放页背景颜色取自主色；开关关闭/无主色时零占位；
+/// [dim] 为播放页入场动画系数（0→1），叠层同步渐入。
+class _DominantTintOverlay extends ConsumerWidget {
+  const _DominantTintOverlay({required this.dim});
+
+  final double dim;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bool enabled = ref.watch(
+      npSettingsProvider.select((NpPlayerSettings s) => s.useDominantColor),
+    );
+    final Color? color = enabled
+        ? ref.watch(dominantColorProvider).value
+        : null;
+    if (color == null || dim <= 0) return const SizedBox.shrink();
+    final double a = dim.clamp(0.0, 1.0);
+    return IgnorePointer(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: <Color>[
+              color.withValues(alpha: 0.30 * a),
+              color.withValues(alpha: 0.16 * a),
+              color.withValues(alpha: 0.42 * a),
+            ],
+            stops: const <double>[0.0, 0.5, 1.0],
+          ),
         ),
       ),
     );
@@ -169,44 +215,55 @@ class _FluidBackgroundState extends State<_FluidBackground>
   late final AnimationController _controller;
 
   /// 光斑配置：颜色 / 基准位置（Alignment） / 漂移幅度 / 速度与相位
-  static const List<({Color color, Alignment base, Offset drift, double speed, double phase})>
-      _blobs = <({Color color, Alignment base, Offset drift, double speed, double phase})>[
-    (
-      color: Color(0xFFE2483D), // 品牌红
-      base: Alignment(-0.55, -0.55),
-      drift: Offset(0.45, 0.30),
-      speed: 0.9,
-      phase: 0.00,
-    ),
-    (
-      color: Color(0xFF7B4DFF), // 紫
-      base: Alignment(0.65, -0.35),
-      drift: Offset(0.35, 0.40),
-      speed: 0.7,
-      phase: 1.35,
-    ),
-    (
-      color: Color(0xFF2E7CF6), // 蓝
-      base: Alignment(0.45, 0.60),
-      drift: Offset(0.50, 0.28),
-      speed: 0.8,
-      phase: 2.60,
-    ),
-    (
-      color: Color(0xFF17B8A6), // 青
-      base: Alignment(-0.60, 0.55),
-      drift: Offset(0.30, 0.42),
-      speed: 0.6,
-      phase: 4.10,
-    ),
-    (
-      color: Color(0xFFFF8A3D), // 暖橙
-      base: Alignment(0.05, 0.05),
-      drift: Offset(0.55, 0.50),
-      speed: 0.5,
-      phase: 5.20,
-    ),
-  ];
+  static const List<
+    ({Color color, Alignment base, Offset drift, double speed, double phase})
+  >
+  _blobs =
+      <
+        ({
+          Color color,
+          Alignment base,
+          Offset drift,
+          double speed,
+          double phase,
+        })
+      >[
+        (
+          color: Color(0xFFE2483D), // 品牌红
+          base: Alignment(-0.55, -0.55),
+          drift: Offset(0.45, 0.30),
+          speed: 0.9,
+          phase: 0.00,
+        ),
+        (
+          color: Color(0xFF7B4DFF), // 紫
+          base: Alignment(0.65, -0.35),
+          drift: Offset(0.35, 0.40),
+          speed: 0.7,
+          phase: 1.35,
+        ),
+        (
+          color: Color(0xFF2E7CF6), // 蓝
+          base: Alignment(0.45, 0.60),
+          drift: Offset(0.50, 0.28),
+          speed: 0.8,
+          phase: 2.60,
+        ),
+        (
+          color: Color(0xFF17B8A6), // 青
+          base: Alignment(-0.60, 0.55),
+          drift: Offset(0.30, 0.42),
+          speed: 0.6,
+          phase: 4.10,
+        ),
+        (
+          color: Color(0xFFFF8A3D), // 暖橙
+          base: Alignment(0.05, 0.05),
+          drift: Offset(0.55, 0.50),
+          speed: 0.5,
+          phase: 5.20,
+        ),
+      ];
 
   @override
   void initState() {
@@ -250,10 +307,18 @@ class _FluidBackgroundState extends State<_FluidBackground>
                 alignment: Alignment(
                   _blobs[i].base.x +
                       _blobs[i].drift.dx *
-                          math.sin(2 * math.pi * (t * _blobs[i].speed + _blobs[i].phase)),
+                          math.sin(
+                            2 *
+                                math.pi *
+                                (t * _blobs[i].speed + _blobs[i].phase),
+                          ),
                   _blobs[i].base.y +
                       _blobs[i].drift.dy *
-                          math.cos(2 * math.pi * (t * _blobs[i].speed * 0.83 + _blobs[i].phase)),
+                          math.cos(
+                            2 *
+                                math.pi *
+                                (t * _blobs[i].speed * 0.83 + _blobs[i].phase),
+                          ),
                 ),
                 child: _FluidBlob(
                   size: base * (0.62 + 0.10 * i),
