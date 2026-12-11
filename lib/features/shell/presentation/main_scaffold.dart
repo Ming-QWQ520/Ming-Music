@@ -28,13 +28,13 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/router.dart' show openFullPlayer;
 import '../../../core/storage/prefs_keys.dart';
 import '../../../core/widgets/app_glyphs.dart';
-import '../../../core/widgets/liquid_glass_container.dart'
-    show PriUltraGlassScope;
 import '../../discover/presentation/discover_page.dart';
 import '../../library/presentation/my_music_page.dart';
 import '../../player/presentation/widgets/mini_player.dart';
 import '../../player/providers/player_providers.dart';
 import '../../settings/presentation/widgets/update_dialog.dart';
+import '../../settings/providers/settings_providers.dart'
+    show navigationDockGlassStyleProvider;
 import '../../settings/services/app_update_service.dart';
 
 import '../../../core/widgets/app_notify.dart';
@@ -175,12 +175,11 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
                       ),
                     ),
                     // 需求：平板 Mini 条同样带 上滑放大/下滑缩小 出入动画；
-                    // 第三十四批：与手机端同待遇 —— 固定完整玻璃（ultra 局部档）
-                    PriUltraGlassScope(
-                      child: MiniBarSwitcher(
-                        visible: ref.watch(hasQueueProvider),
-                        child: const MiniPlayer(),
-                      ),
+                    // 第三十六批：全局 standard 档作用域驱动，与导航坞同
+                    // 配方（crystal 档 crystalBar），撤第三十四批局部 ultra。
+                    MiniBarSwitcher(
+                      visible: ref.watch(hasQueueProvider),
+                      child: const MiniPlayer(),
                     ),
                   ],
                 ),
@@ -209,42 +208,45 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
         // 否则玻璃底色只剩 Scaffold 背景色（看起来就是一块不透明黑板）。
         extendBody: true,
         body: IndexedStack(index: tab, children: MainScaffold._pages),
-        // 需求（第三十四批）：①首页底部栏玻璃强制 ultra 档 —— prism_ui 的
-        // standard 档在 shader 前丢弃 dispersion（liquid_glass.dart
-        // `_standard` 分支），镜片折射色散只在 ultra 渲染；FlClash 观感
-        // 即 ultra，底部栏（Mini 条 + 导航坞）不再随三档设置降档；
-        // ②导航坞再偏下移动 8px（坞内自身底边距 21px，下移后余 13px
-        // 仍不贴屏）。
-        bottomNavigationBar: PriUltraGlassScope(
-          child: Transform.translate(
-            offset: const Offset(0, 8),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                // 需求（第三十五批）：Mini 条只保留经典条 —— 悬浮坞上方、
-                // 紧贴坞顶；出现/消失带 上滑放大/下滑缩小 动画，与全局
-                // 宿主（子页面）共用 MiniBarSwitcher，显隐规则一致。
-                MiniBarSwitcher(visible: hasQueue, child: const MiniPlayer()),
-                // 需求（第三十二批）：照搬 FlClash 的底部导航栏 ——
-                // prism_ui NavigationDock（悬浮玻璃坞 + 镜片选中态）。
-                // 坞内自管安全区（_bottomMarginOf 取 edgeMargin/safearea 最大值），
-                // 在 bottomNavigationBar 槽位须剥掉系统底部 padding 防双倍留白；
-                // 槽位整体已被 Scaffold 抬到系统导航条之上。
-                MediaQuery.removePadding(
-                  context: context,
-                  removeBottom: true,
-                  child: _dock(context, ref, tab),
-                ),
-              ],
-            ),
+        // 需求（第三十六批）：完全仿照 hobo —— 撤 PriUltraGlassScope，
+        // 底部栏由全局 standard 档作用域驱动；导航坞接 glassStyle
+        //（hobo settings.navigationDockGlassStyle 同源：crystal 档带
+        // 磨砂/折射数值，prism 磨砂档回 pill）与 tintSelection（hobo
+        // 同语义：blurEffects && crystal 时选中态着主色）。导航坞再
+        // 偏下移动 8px（第三十四批）保留。
+        bottomNavigationBar: Transform.translate(
+          offset: const Offset(0, 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              // 需求（第三十五批）：Mini 条只保留经典条 —— 悬浮坞上方、
+              // 紧贴坞顶；出现/消失带 上滑放大/下滑缩小 动画，与全局
+              // 宿主（子页面）共用 MiniBarSwitcher，显隐规则一致。
+              MiniBarSwitcher(visible: hasQueue, child: const MiniPlayer()),
+              // 需求（第三十二批）：照搬 FlClash 的底部导航栏 ——
+              // prism_ui NavigationDock（悬浮玻璃坞 + 镜片选中态）。
+              // 坞内自管安全区（_bottomMarginOf 取 edgeMargin/safearea 最大值），
+              // 在 bottomNavigationBar 槽位须剥掉系统底部 padding 防双倍留白；
+              // 槽位整体已被 Scaffold 抬到系统导航条之上。
+              MediaQuery.removePadding(
+                context: context,
+                removeBottom: true,
+                child: _dock(context, ref, tab),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
 
-  /// 导航坞
+  /// 导航坞（第三十六批：hobo glassStyle 接线）
   Widget _dock(BuildContext context, WidgetRef ref, int tab) {
+    final NavigationDockGlassStyle? glassStyle =
+        ref.watch(navigationDockGlassStyleProvider);
+    // hobo shell.dart 同语义：清透液态玻璃时选中态才着主色
+    //（tintSelection: blurEffects && dockGlassStyle == crystal）。
+    final bool tintSelection = glassStyle?.isCrystal ?? false;
     return NavigationDock(
       destinations: const <NavigationDockDestination>[
         NavigationDockDestination(glyph: MingGlyphs.discover, label: '发现'),
@@ -252,6 +254,8 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
       ],
       selectedIndex: tab,
       onSelected: (int i) => ref.read(selectedTabProvider.notifier).select(i),
+      tintSelection: tintSelection,
+      glassStyle: glassStyle,
     );
   }
 }

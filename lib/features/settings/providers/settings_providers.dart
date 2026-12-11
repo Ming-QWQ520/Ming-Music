@@ -1,6 +1,7 @@
 /// 设置域状态管理：
 ///  - BackgroundProvider：背景系统（模糊封面 / 纯色渐变 / 本地图片）
-///  - GlassMode：玻璃效果三档（关闭/标准/极致，与 FlClash 一致，需求第三十二批）
+///  - GlassMode：液态玻璃总开关（第三十六批 hobo 化：仅开/关，档固定 standard）
+///  - DockGlassPreset + 磨砂/折射数值：底栏液态玻璃样式（完全仿照 hobo）
 ///  - ThemeMode：亮暗主题
 ///  - AudioQuality：网易云播放音质等级
 ///  - MusicFetchMode：音乐获取方式（重定向 / 按需，需求第二十九批）
@@ -14,6 +15,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:prism_ui/prism_ui.dart' as pri;
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// 本地存储键名由 core/storage/prefs_keys.dart 统一管理
@@ -104,8 +106,8 @@ class BackgroundNotifier extends Notifier<BackgroundConfig> {
 
 // ---------------------------------------------------------------- glass mode
 
-/// 玻璃效果三档（需求第三十二批：与 FlClash 一致 none/standard/ultra，
-/// 默认关闭；旧档 auto/on 迁移为标准、off 迁移为关闭）
+/// 液态玻璃总开关（第三十六批 hobo 化：hobo「模糊效果」同语义 ——
+/// 只剩开/关，渲染档固定 standard，折射质感由 dockGlass* 三项独立调节）
 final NotifierProvider<GlassModeNotifier, GlassMode> glassModeProvider =
     NotifierProvider<GlassModeNotifier, GlassMode>(GlassModeNotifier.new);
 
@@ -118,11 +120,109 @@ class GlassModeNotifier extends Notifier<GlassMode> {
     return GlassModeX.fromName(_prefs.getString(PrefsKeys.glassPref));
   }
 
-  void set(GlassMode mode) {
+  /// 开关玻璃（hobo 的 blurEffects 语义）：开 → standard 档
+  /// （旧存储为 ultra/标准档自动归一），关 → none。
+  void setEnabled(bool enabled) {
+    final GlassMode mode = enabled ? GlassMode.standard : GlassMode.none;
     state = mode;
     _prefs.setString(PrefsKeys.glassPref, mode.name);
   }
+
+  /// 旧三档兼容入口（残留调用点逐步迁移）。
+  void set(GlassMode mode) {
+    setEnabled(mode != GlassMode.none);
+  }
 }
+
+// ------------------------------------------------------ dock glass (hobo 化)
+
+/// 底部导航坞玻璃样式（hobo 的 DockGlassPreset）：prism 磨砂 / crystal 清透。
+/// 枚举直接用 prism_ui 的 `pri.DockGlassPreset`（与 hobo 同源）。
+final NotifierProvider<DockGlassStyleNotifier, pri.DockGlassPreset>
+    dockGlassStyleProvider =
+    NotifierProvider<DockGlassStyleNotifier, pri.DockGlassPreset>(
+        DockGlassStyleNotifier.new);
+
+class DockGlassStyleNotifier extends Notifier<pri.DockGlassPreset> {
+  late SharedPreferences _prefs;
+
+  @override
+  pri.DockGlassPreset build() {
+    _prefs = ref.watch(sharedPreferencesProvider);
+    final String? raw = _prefs.getString(PrefsKeys.dockGlassStyle);
+    return raw == 'crystal'
+        ? pri.DockGlassPreset.crystal
+        : pri.DockGlassPreset.prism;
+  }
+
+  void set(pri.DockGlassPreset preset) {
+    state = preset;
+    _prefs.setString(PrefsKeys.dockGlassStyle, preset.name);
+  }
+}
+
+/// 清透液态玻璃磨砂程度 [0,1]（hobo dockFrostAmount）
+final NotifierProvider<DockFrostNotifier, double> dockFrostAmountProvider =
+    NotifierProvider<DockFrostNotifier, double>(DockFrostNotifier.new);
+
+class DockFrostNotifier extends Notifier<double> {
+  late SharedPreferences _prefs;
+
+  @override
+  double build() {
+    _prefs = ref.watch(sharedPreferencesProvider);
+    return normalizeDockGlassAmount(
+      _prefs.getDouble(PrefsKeys.dockFrostAmount) ??
+          kDefaultDockFrostAmount,
+    );
+  }
+
+  void set(double value) {
+    state = normalizeDockGlassAmount(value);
+    _prefs.setDouble(PrefsKeys.dockFrostAmount, state);
+  }
+}
+
+/// 清透液态玻璃折射强度 [0,1]（hobo dockRefractionAmount）
+final NotifierProvider<DockRefractionNotifier, double>
+    dockRefractionAmountProvider =
+    NotifierProvider<DockRefractionNotifier, double>(
+        DockRefractionNotifier.new);
+
+class DockRefractionNotifier extends Notifier<double> {
+  late SharedPreferences _prefs;
+
+  @override
+  double build() {
+    _prefs = ref.watch(sharedPreferencesProvider);
+    return normalizeDockGlassAmount(
+      _prefs.getDouble(PrefsKeys.dockRefractionAmount) ??
+          kDefaultDockRefractionAmount,
+    );
+  }
+
+  void set(double value) {
+    state = normalizeDockGlassAmount(value);
+    _prefs.setDouble(PrefsKeys.dockRefractionAmount, state);
+  }
+}
+
+/// NavigationDock 直接消费的玻璃样式组合（hobo settings.navigationDockGlassStyle
+/// 同语义）：crystal 档带 frost/refraction，prism 档回默认磨砂胶囊。
+/// 玻璃总开关关闭时返回 null（dock 内部 `glass=false` 走实底）。
+final Provider<pri.NavigationDockGlassStyle?> navigationDockGlassStyleProvider =
+    Provider<pri.NavigationDockGlassStyle?>((Ref ref) {
+  final bool glassOn = ref.watch(glassEnabledProvider);
+  if (!glassOn) return null;
+  final pri.DockGlassPreset preset = ref.watch(dockGlassStyleProvider);
+  if (preset == pri.DockGlassPreset.crystal) {
+    return pri.NavigationDockGlassStyle.crystal(
+      frost: ref.watch(dockFrostAmountProvider),
+      refraction: ref.watch(dockRefractionAmountProvider),
+    );
+  }
+  return const pri.NavigationDockGlassStyle.prism();
+});
 
 // ---------------------------------------------------------------- 我的页歌单排列
 

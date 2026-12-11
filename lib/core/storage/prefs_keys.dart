@@ -6,6 +6,16 @@ class PrefsKeys {
 
   static const String background = 'settings.background';
   static const String glassPref = 'settings.glassPref';
+
+  /// 第三十六批（hobo 化）：底栏液态玻璃样式（prism 磨砂 / crystal 清透）
+  static const String dockGlassStyle = 'settings.dockGlassStyle';
+
+  /// 清透液态玻璃磨砂程度 [0,1]（0=纯透明水晶，1=重磨砂）
+  static const String dockFrostAmount = 'settings.dockFrostAmount';
+
+  /// 清透液态玻璃折射强度 [0,1]（0=无折射，1=强折射+按压色散）
+  static const String dockRefractionAmount = 'settings.dockRefractionAmount';
+
   static const String themeMode = 'settings.themeMode';
   static const String favorites = 'library.favorites';
   static const String customTracks = 'library.customTracks';

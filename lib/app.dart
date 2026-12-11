@@ -18,8 +18,7 @@ import 'package:prism_ui/theme_data.dart' as pri_theme;
 import 'core/router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widgets/app_notify.dart';
-import 'core/widgets/liquid_glass_container.dart'
-    show PriUltraGlassScope, asPriScheme;
+import 'core/widgets/liquid_glass_container.dart' show asPriScheme;
 import 'features/auth/providers/auth_providers.dart';
 import 'features/discover/data/netease_providers.dart' show cloudDriveProvider;
 import 'features/player/presentation/widgets/mini_player.dart';
@@ -53,8 +52,12 @@ class MingMusicApp extends ConsumerWidget {
     final AppBackgroundConfig appBg = ref.watch(appBackgroundProvider);
     final bool bgEnabled = appBg.enabled && (appBg.imagePath != null);
     // 需求（第三十二批）：prism_ui 玻璃作用域 —— 与 PrismApp 同款接线
-    //（LiquidGlassScope 在外提供 quality，LiquidGlassHost 在内采样背景），
-    // 三档设置驱动：关闭=不建玻璃层 / 标准 / 极致。
+    //（LiquidGlassScope 在外提供 quality，LiquidGlassHost 在内采样背景）。
+    // 需求（第三十六批）：完全仿照 hobo —— 玻璃只剩总开关（hobo 的
+    // blurEffects 语义），渲染档固定 standard（hobo app.dart 原话：
+    //「液态玻璃固定标准档，不再让用户分级」）；折射质感由底栏玻璃样式
+    //（DockGlassPreset + 磨砂/折射数值）独立调节，crystal 配方自带
+    // deepRefraction/keepDispersion，标准档即保留完整折射色散。
     final GlassMode glassMode = ref.watch(glassModeProvider);
     final bool glassOn = glassMode != GlassMode.none;
     return MaterialApp.router(
@@ -107,9 +110,8 @@ class MingMusicApp extends ConsumerWidget {
             data: materialTheme,
             child: LiquidGlassScope(
               enabled: glassOn,
-              quality: glassMode == GlassMode.ultra
-                  ? LiquidGlassQuality.ultra
-                  : LiquidGlassQuality.standard,
+              // hobo 同款：固定 standard 档，不再随设置分级。
+              quality: LiquidGlassQuality.standard,
               child: LiquidGlassHost(
                 enabled: glassOn,
                 child: AppNotifyHost(child: _GlobalMiniBarHost(child: child)),
@@ -231,19 +233,18 @@ class _GlobalMiniBarHostState extends ConsumerState<_GlobalMiniBarHost> {
         // 全局悬浮 Mini 条（子页面专属；主骨架与播放页由各自层级负责）。
         // 需求：显隐一致性 —— 只要队列存在且不在播放页就显示，出现/消失
         // 统一走 MiniBarSwitcher（上滑放大进场 / 下滑缩小退场）。
-        // 需求（第三十四批）：Mini 条玻璃与首页底部栏同待遇 —— 固定按
-        // FlClash 完整折射色散渲染（局部 ultra 档），子页面/主骨架观感一致。
+        // 需求（第三十六批）：撤 PriUltraGlassScope —— Mini 条由全局
+        // standard 档作用域驱动，与导航坞同配方（dockRecipeGlassStyle，
+        // crystal 档时 crystalBar 折射配方在标准档即完整生效）。
         Positioned(
           left: 12,
           right: 12,
           bottom: MediaQuery.paddingOf(context).bottom + 6,
           child: Material(
             color: Colors.transparent,
-            child: PriUltraGlassScope(
-              child: MiniBarSwitcher(
-                visible: _showFloat && hasQueue,
-                child: const MiniPlayer(),
-              ),
+            child: MiniBarSwitcher(
+              visible: _showFloat && hasQueue,
+              child: const MiniPlayer(),
             ),
           ),
         ),

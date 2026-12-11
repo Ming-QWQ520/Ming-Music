@@ -106,14 +106,15 @@ class _QuickEntries extends ConsumerWidget {
         ref.watch(personalRadarMetaProvider);
     final AsyncValue<List<PlaylistMeta>> daily =
         ref.watch(dailyPlaylistProvider);
-    final AsyncValue<List<String>> dailyCovers =
-        ref.watch(dailySongsCoversProvider);
+    // 第三十六批需求：每日推荐封面 = 歌单默认封面，无则第一首歌曲封面
+    final AsyncValue<String?> dailyCover =
+        ref.watch(dailyPlaylistCoverProvider);
 
     final List<_QuickCard> cards = <_QuickCard>[
       _QuickCard(
         title: '每日推荐',
         subtitle: '今日限定好歌推荐',
-        covers: dailyCovers.valueOrNull,
+        coverUrl: dailyCover.valueOrNull,
         dayNumber: '${DateTime.now().day}',
         fallbackColors: const <Color>[Color(0xFFE2483D), Color(0xFFB31F1F)],
         // 第十三批需求：点击卡片打开歌单查看；右下播放键直接播放
@@ -314,7 +315,6 @@ class _QuickCard extends StatelessWidget {
     required this.onTap,
     this.onPlay,
     this.coverUrl,
-    this.covers,
     this.icon,
     this.dayNumber,
   });
@@ -330,11 +330,8 @@ class _QuickCard extends StatelessWidget {
   /// 右下播放键独立回调（每日推荐：卡片打开详情，播放键直接播放）
   final VoidCallback? onPlay;
 
-  /// 单封面铺底（私人雷达 / 雷达歌单）
+  /// 单封面铺底（每日推荐第三十六批起 / 私人雷达 / 雷达歌单）
   final String? coverUrl;
-
-  /// 2x2 拼贴铺底（每日推荐，取前 4 张日推歌曲封面）
-  final List<String>? covers;
 
   /// 渐变底中央图标（也可作为封面缺失的回退图标）
   final IconData? icon;
@@ -447,31 +444,8 @@ class _QuickCard extends StatelessWidget {
     );
   }
 
-  /// 铺底：拼贴 → 单封面 → 渐变（+图标/日期）
+  /// 铺底：单封面 → 渐变（+图标/日期）
   Widget _background() {
-    final List<String>? collage = covers;
-    if (collage != null && collage.length >= 4) {
-      return Column(
-        children: <Widget>[
-          Expanded(
-            child: Row(
-              children: <Widget>[
-                Expanded(child: CoverImage(src: collage[0], size: 160)),
-                Expanded(child: CoverImage(src: collage[1], size: 160)),
-              ],
-            ),
-          ),
-          Expanded(
-            child: Row(
-              children: <Widget>[
-                Expanded(child: CoverImage(src: collage[2], size: 160)),
-                Expanded(child: CoverImage(src: collage[3], size: 160)),
-              ],
-            ),
-          ),
-        ],
-      );
-    }
     final String? cover = coverUrl;
     if (cover != null && cover.isNotEmpty) {
       return CoverImage(src: cover, size: 320, radius: 0);

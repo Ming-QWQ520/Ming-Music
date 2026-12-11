@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prism_ui/prism_ui.dart' as pri;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:ming_music/core/theme/app_theme.dart';
 import 'package:ming_music/core/widgets/app_glyphs.dart';
@@ -28,14 +29,19 @@ import 'package:ming_music/features/settings/providers/settings_providers.dart';
 Widget _host({
   required Brightness brightness,
   required bool glass,
+  required SharedPreferences prefs,
   Widget? builderChild,
   Widget? homeChild,
 }) {
   final ThemeMode mode =
       brightness == Brightness.dark ? ThemeMode.dark : ThemeMode.light;
+  // 第三十六批：LiquidGlassBarPanel 还 watch dockGlass* 三项（crystal 配方）
+  // → 需要 sharedPreferences mock（默认 prism 磨砂档，pill 断言不变）。
+  // [prefs] 由 _pump 预先 await 后传入。
   return ProviderScope(
     overrides: <Override>[
       glassEnabledProvider.overrideWithValue(glass),
+      sharedPreferencesProvider.overrideWithValue(prefs),
     ],
     child: MaterialApp(
       debugShowCheckedModeBanner: false,
@@ -112,9 +118,12 @@ Future<void> _pump(
   Widget? builderChild,
   Widget? homeChild,
 }) async {
+  SharedPreferences.setMockInitialValues(<String, Object>{});
+  final SharedPreferences prefs = await SharedPreferences.getInstance();
   await tester.pumpWidget(_host(
     brightness: brightness,
     glass: glass,
+    prefs: prefs,
     builderChild: builderChild,
     homeChild: homeChild,
   ));

@@ -36,6 +36,8 @@ import '../domain/np_settings.dart';
 import '../providers/np_settings_providers.dart';
 import '../providers/player_providers.dart';
 import 'np_settings_sheet.dart';
+import 'share_to_friend_sheet.dart';
+import 'widgets/media_output_sheet.dart';
 import 'widgets/quality_sheet.dart';
 import '../../../core/widgets/sheet_host.dart' show GlassSheet, showMingSheet;
 
@@ -139,6 +141,9 @@ class _PlayerMoreSheetState extends ConsumerState<_PlayerMoreSheet> {
         ref.watch(authProvider
             .select((AuthState s) => s.likedIds.contains(track!.neteaseId)));
     final Duration? sleepLeft = ref.watch(sleepTimerProvider);
+    // 第三十六批 home.md 新功能：FM 垃圾桶入口仅在私人漫游队列时显示
+    final bool isFm =
+        ref.watch(playerProvider.select((PlayerState s) => s.isFm));
 
     // 歌手 id 懒解析（打开面板时后台解析一次）
     if (_artistId == null &&
@@ -321,6 +326,28 @@ class _PlayerMoreSheetState extends ConsumerState<_PlayerMoreSheet> {
                 padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
                 children: <Widget>[
                   const _SectionLabel('信息'),
+                  // 需求（第三十六批）：右上角 MV / 分享按键移除后收进菜单 ——
+                  // 播放 MV（有 MV 时）与「分享给好友」（私信面板）在此入口。
+                  if (track != null && (track.mvId ?? 0) > 0)
+                    _MoreRow(
+                      icon: Icons.movie_outlined,
+                      label: '播放 MV',
+                      onTap: () => _popThen(() => _router?.push(
+                          '/mv/${track.mvId}?title=${Uri.encodeComponent(track.title)}')),
+                    ),
+                  if (track != null)
+                    _MoreRow(
+                      icon: Icons.ios_share_rounded,
+                      label: '分享给好友',
+                      onTap: () => _popThen(
+                          () => showShareToFriendSheet(context, track)),
+                    ),
+                  if (track != null)
+                    _MoreRow(
+                      icon: Icons.sensors_rounded,
+                      label: '媒体输出',
+                      onTap: () => _popThen(() => showMediaOutputSheet(context)),
+                    ),
                   if (track != null) ...<Widget>[
                     _MoreRow(
                       icon: Icons.album_outlined,
@@ -445,6 +472,27 @@ class _PlayerMoreSheetState extends ConsumerState<_PlayerMoreSheet> {
                   ),
                   // 第十五批需求：红心动效已移除
                   const _SectionLabel('场景与模式'),
+                  if (isFm)
+                    _MoreRow(
+                      icon: Icons.thumb_down_off_alt_rounded,
+                      label: '不感兴趣，换一首',
+                      // 第三十六批 home.md 新功能：/fm_trash 移出私人 FM
+                      // 并切下一首
+                      onTap: track == null
+                          ? null
+                          : () async {
+                              final String? error = await ref
+                                  .read(playerProvider.notifier)
+                                  .fmTrashAndSkip();
+                              if (!context.mounted) return;
+                              if (error != null) {
+                                _toast(error);
+                              } else {
+                                Navigator.of(context).pop();
+                                _toast('已移出私人漫游并切到下一首');
+                              }
+                            },
+                    ),
                   _MoreRow(
                     icon: Icons.timer_outlined,
                     label: sleepLeft == null
@@ -493,27 +541,6 @@ class _PlayerMoreSheetState extends ConsumerState<_PlayerMoreSheet> {
                       if (!ok) _toast('无法打开浏览器');
                     },
                   ),
-                  const SizedBox(height: 6),
-                  // ---------- 底部悬浮胶囊 ----------
-                  Center(
-                    child: GestureDetector(
-                      onTap: () => _showStripEditor(cfg),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(18),
-                        ),
-                        child: const Text(
-                          '播放页底部功能自定义 >',
-                          style: TextStyle(
-                              fontSize: 12.5, fontWeight: FontWeight.w600),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
                 ],
               ),
             ),
@@ -644,228 +671,6 @@ class _PlayerMoreSheetState extends ConsumerState<_PlayerMoreSheet> {
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  /// 底部功能条编辑器（需求重构：预览式自定义）——
-  ///  1. 顶部「预览」区：从左到右按当前实际顺序排列按钮（与播放页底部
-  ///     一致），**可拖动自定义顺序**（ReorderableListView 横向）；
-  ///  2. 下方勾选列表：决定每个按钮是否显示；
-  ///  3. 「音量条」为独占模式：勾选后播放页底部只保留音量条与设置键
-  ///     （音量条在设置键左侧），预览区同步提示。
-  void _showStripEditor(NpPlayerSettings cfg) {
-    showMingSheet<void>(
-      context,
-      barrierLabel: '播放页底部功能自定义',
-      builder: (BuildContext ctx) {
-        // 第十二批 bug 修复（中等严重：勾选/取消勾选时项会丢失/增加）——
-        // 根因：`disabled`（未勾选列表）在 StatefulBuilder 之外只计算一次，
-        // setState2 重建时不会随 order 重算：
-        //  - 取消勾选 → 项从 order 移除，但 disabled 仍是旧列表 → 该项
-        //    从界面消失（丢失），直到重开面板；
-        //  - 勾选 → 项加入 order，但 disabled 仍含该项 → 勾选/未勾选两个
-        //    列表同时出现该项（增加/重复）。
-        // 修复：disabled 改为 builder 内每次重建时从当前 order 派生。
-        final List<String> order = List<String>.of(cfg.stripButtons);
-        return StatefulBuilder(
-          builder:
-              (BuildContext ctx2, void Function(void Function()) setState2) {
-            // 每次重建派生未勾选项（修复勾选状态与列表不同步的根因）
-            final List<String> disabled = kStripButtonIds
-                .where((String id) => !order.contains(id))
-                .toList(growable: false);
-
-            // 重新勾选时按 kStripButtonIds 的规范相对位置插回
-            //（而不是简单追加到尾部），保持与默认顺序一致观感；
-            // 用户拖动过的自定义顺序不受影响（仅插入点按规范邻位）。
-            void enable(String id) {
-              final int canonical = kStripButtonIds.indexOf(id);
-              int insertAt = order.length;
-              for (int i = 0; i < order.length; i++) {
-                if (kStripButtonIds.indexOf(order[i]) > canonical) {
-                  insertAt = i;
-                  break;
-                }
-              }
-              order.insert(insertAt, id);
-            }
-
-            return GlassSheet(
-              borderRadius: 22,
-              child: SafeArea(
-                top: false,
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(0, 0, 0, 10),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      const SizedBox(height: 12),
-                      const Center(
-                        child: Text('播放页底部功能自定义',
-                            style: TextStyle(
-                                fontSize: 16, fontWeight: FontWeight.w700)),
-                      ),
-                      const SizedBox(height: 10),
-                      // ---- 预览区（从左到右排列，可拖动排序） ----
-                      const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 20),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: Text('预览（从左到右排列，可拖动自定义）',
-                              style: TextStyle(
-                                  fontSize: 12.5,
-                                  color: Colors.white38,
-                                  fontWeight: FontWeight.w600)),
-                        ),
-                      ),
-                      if (order.contains('volume'))
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-                          child: Text(
-                            '已勾选音量条：播放页底部将只保留音量条与设置键',
-                            style: TextStyle(
-                                fontSize: 11.5,
-                                color: AppConstants.brandColor
-                                    .withValues(alpha: 0.9)),
-                          ),
-                        ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        child: SizedBox(
-                          height: 78,
-                          child: ReorderableListView.builder(
-                            buildDefaultDragHandles: false,
-                            scrollDirection: Axis.horizontal,
-                            itemCount: order.length,
-                            proxyDecorator: (Widget child, int index,
-                                Animation<double> anim) {
-                              return AnimatedBuilder(
-                                animation: anim,
-                                builder: (BuildContext c, Widget? w) =>
-                                    Material(
-                                  color: Colors.white.withValues(
-                                      alpha: 0.08 * anim.value.clamp(0.0, 1.0)),
-                                  borderRadius: BorderRadius.circular(14),
-                                  child: w,
-                                ),
-                                child: child,
-                              );
-                            },
-                            onReorderItem: (int oldIndex, int newIndex) {
-                              setState2(() {
-                                final String id = order.removeAt(oldIndex);
-                                order.insert(newIndex, id);
-                              });
-                            },
-                            itemBuilder: (BuildContext c, int i) {
-                              final String id = order[i];
-                              return ReorderableDragStartListener(
-                                key: ValueKey<String>('strip_$id'),
-                                index: i,
-                                child: _StripPreviewChip(
-                                    label: stripButtonLabel(id)),
-                              );
-                            },
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 20),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: Text('勾选显示',
-                              style: TextStyle(
-                                  fontSize: 12.5,
-                                  color: Colors.white38,
-                                  fontWeight: FontWeight.w600)),
-                        ),
-                      ),
-                      for (final String id in order)
-                        CheckboxListTile(
-                          value: true,
-                          title: Text(stripButtonLabel(id),
-                              style: const TextStyle(fontSize: 15)),
-                          activeColor: AppConstants.brandColor,
-                          onChanged: (bool? v) {
-                            if (v == false) {
-                              setState2(() => order.remove(id));
-                            }
-                          },
-                        ),
-                      for (final String id in disabled)
-                        CheckboxListTile(
-                          value: false,
-                          title: Text(stripButtonLabel(id),
-                              style: const TextStyle(fontSize: 15)),
-                          activeColor: AppConstants.brandColor,
-                          onChanged: (bool? v) {
-                            if (v == true) {
-                              setState2(() => enable(id));
-                            }
-                          },
-                        ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 6),
-                        child: SizedBox(
-                          width: double.infinity,
-                          child: FilledButton(
-                            style: FilledButton.styleFrom(
-                              backgroundColor: AppConstants.brandColor,
-                            ),
-                            onPressed: () {
-                              ref
-                                  .read(npSettingsProvider.notifier)
-                                  .setStripButtons(order);
-                              Navigator.of(ctx2).pop();
-                            },
-                            child: const Text('完成'),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-}
-
-/// 预览芯片（拖动把手 + 标签；按住即可拖动排序）
-class _StripPreviewChip extends StatelessWidget {
-  const _StripPreviewChip({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 74,
-      margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: <Widget>[
-          const Icon(Icons.drag_handle_rounded,
-              size: 18, color: Colors.white54),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 11.5, color: Colors.white),
-          ),
-        ],
       ),
     );
   }

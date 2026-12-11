@@ -516,6 +516,63 @@ class NeteaseRepository {
     return _songsFrom(res['data']);
   }
 
+  /// FM 垃圾桶（第三十六批 home.md 新功能：/fm_trash?id=xxx ——
+  /// 把当前歌曲移出私人 FM 并不再推荐；需登录）
+  Future<void> fmTrash(int songId) async {
+    await _api.get('/fm_trash', <String, String>{'id': '$songId'});
+  }
+
+  /// 历史日推可用日期列表（第三十六批 home.md 新功能：
+  /// /history/recommend/songs，需登录）。
+  /// 兼容两种返回形态：`data` 为字符串数组，或 `data.list[].date`。
+  Future<List<String>> historyRecommendDates() async {
+    final Map<String, Object?> res =
+        await _api.get('/history/recommend/songs', const <String, String>{});
+    final Object? data = res['data'];
+    if (data is List<Object?>) {
+      return data
+          .whereType<Object?>()
+          .map((Object? e) => e is String ? e : null)
+          .whereType<String>()
+          .toList(growable: false);
+    }
+    if (data is Map<String, Object?> && data['list'] is List<Object?>) {
+      final List<Object?> list = data['list'] as List<Object?>;
+      return list
+          .whereType<Map<String, Object?>>()
+          .map((Map<String, Object?> e) => e['date'])
+          .whereType<String>()
+          .toList(growable: false);
+    }
+    return const <String>[];
+  }
+
+  /// 历史日推当日歌曲（第三十六批 home.md 新功能：
+  /// /history/recommend/songs/detail?date=yyyy-MM-dd，需登录）。
+  /// 兼容 `data.dailySongs` / `data.songs` 两种字段形态。
+  Future<List<Song>> historyRecommendSongs(String date) async {
+    final Map<String, Object?> res = await _api
+        .get('/history/recommend/songs/detail', <String, String>{'date': date});
+    final Object? data = res['data'];
+    if (data is! Map<String, Object?>) return const <Song>[];
+    final Object? songs = data['dailySongs'] ?? data['songs'];
+    return _songsFrom(songs);
+  }
+
+  /// 乐签（第三十六批 home.md 新功能：/sign/happy/info ——
+  /// 每日乐签文本，需登录；返回原始 data，UI 层取 title/content 展示）。
+  Future<Map<String, Object?>?> happyInfoSign() async {
+    try {
+      final Map<String, Object?> res =
+          await _api.get('/sign/happy/info', const <String, String>{});
+      final Object? data = res['data'];
+      return data is Map<String, Object?> ? data : null;
+    } catch (_) {
+      return null; // 接口异常静默：乐签是彩蛋功能，失败不弹错
+    }
+  }
+
+
   /// 每日推荐歌单（/recommend/resource → recommend[]，需登录；
   /// 发现页「雷达歌单」入口数据源）
   Future<List<PlaylistMeta>> recommendPlaylists() async {

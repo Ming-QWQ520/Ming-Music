@@ -7,10 +7,15 @@
 /// 严禁在整页背景上使用。
 ///
 /// 需求（第三十二批）：prism_ui 液态玻璃 —— 与 FlClash 同源。
-/// 玻璃开启（三档设置非「关闭」且处于 LiquidGlassScope 作用域内）时接
-/// prism_ui `LiquidGlass`（shader 折射玻璃，LiquidGlassStyle.pill 即
-/// FlClash 导航坞同款配方）；关闭/未接线（测试环境）时回退 70% 半透明
-/// 实底（需求第二十九批），不创建任何玻璃层。
+/// 需求（第三十六批）：完全仿照 hobo 项目的液态玻璃体系 ——
+///  - 渲染档全局固定 standard（hobo：「液态玻璃固定标准档，不再让用户
+///    分级」），third-party crystal 配方自带 deepRefraction/keepDispersion，
+///    标准档即保留完整折射与色散，不再需要 ultra 局部作用域 hack；
+///  - Mini 条底板与导航坞同配方：dock 选择清透液态玻璃（crystal）时，
+///    Mini 条同步切换 `LiquidGlassStyle.crystalBar(frost, refraction)`，
+///    prism 磨砂档保持 `LiquidGlassStyle.pill`；
+///  - 玻璃关闭（GlassMode.none）时回退 70% 半透明实底（需求第二十九批），
+///    不创建任何玻璃层。
 library;
 
 import 'package:flutter/material.dart';
@@ -21,9 +26,9 @@ import '../../features/settings/providers/settings_providers.dart';
 
 /// Material `ColorScheme` → prism_ui `ColorScheme` 最小适配（公开单源）。
 ///
-/// prism_ui 的玻璃样式（LiquidGlassStyle.pill）与 fallback Surface 的
-/// colorOf 消费 brightness + surface 体系角色；其余角色直传 Material
-/// 同名角色，保证未来 prism 组件加深接入时角色语义一致。
+/// prism_ui 的玻璃样式（LiquidGlassStyle.pill / crystalBar）与 fallback
+/// Surface 的 colorOf 消费 brightness + surface 体系角色；其余角色直传
+/// Material 同名角色，保证未来 prism 组件加深接入时角色语义一致。
 pri.ColorScheme asPriScheme(ColorScheme m) => pri.ColorScheme(
   brightness: m.brightness,
   primary: m.primary,
@@ -47,6 +52,27 @@ pri.ColorScheme asPriScheme(ColorScheme m) => pri.ColorScheme(
   surfaceContainerHighest: m.surfaceContainerHighest,
 );
 
+/// 当前玻璃体系下与导航坞同配方的条形玻璃样式（crystal 时带磨砂/折射）。
+///
+/// dock（prism_ui NavigationDock 内部）与 Mini 条（本文件
+/// [LiquidGlassBarPanel]）都消费同一颗 `pri.DockGlassPreset`，保证底栏两块
+/// 玻璃观感完全一致 —— hobo 的底栏即该语义（dock crystalBar + 同源样式）。
+pri.LiquidGlassStyle dockRecipeGlassStyle(
+  BuildContext context,
+  WidgetRef ref,
+) {
+  final pri.ColorScheme scheme = asPriScheme(Theme.of(context).colorScheme);
+  final pri.DockGlassPreset preset = ref.watch(dockGlassStyleProvider);
+  if (preset == pri.DockGlassPreset.crystal) {
+    return pri.LiquidGlassStyle.crystalBar(
+      scheme,
+      frost: ref.watch(dockFrostAmountProvider),
+      refraction: ref.watch(dockRefractionAmountProvider),
+    );
+  }
+  return pri.LiquidGlassStyle.pill(scheme);
+}
+
 class LiquidGlassBarPanel extends ConsumerWidget {
   const LiquidGlassBarPanel({
     super.key,
@@ -68,17 +94,17 @@ class LiquidGlassBarPanel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // prism_ui 玻璃生效条件（双保险）：
-    //   1. 玻璃效果三档设置非「关闭」（glassEnabledProvider）；
+    //   1. 液态玻璃总开关开启（glassEnabledProvider，hobo「模糊效果」语义）；
     //   2. 处于 LiquidGlassScope 作用域内（app.dart 已全局接线；
     //      测试环境/未接线场景回退实底，防裸 pane 无采样层）。
     final bool scoped = pri.LiquidGlassScope.of(context);
     final bool glass = ref.watch(glassEnabledProvider) && scoped;
 
     if (glass) {
+      // 与导航坞同配方：crystal 档为 crystalBar(frost, refraction)，
+      // prism 磨砂档为 pill —— 底栏两块玻璃观感一致（hobo 同语义）。
       return pri.LiquidGlass(
-        style: pri.LiquidGlassStyle.pill(
-          asPriScheme(Theme.of(context).colorScheme),
-        ),
+        style: dockRecipeGlassStyle(context, ref),
         borderRadius: BorderRadius.circular(borderRadius),
         child: child,
       );
@@ -111,20 +137,18 @@ class LiquidGlassBarPanel extends ConsumerWidget {
   }
 }
 
-/// 圆形液态玻璃按键（第三十四批需求：播放页顶栏「收起 / 分享」改为
-/// FlClash 同款液态玻璃按键）：
-///  - 玻璃开启且处于 LiquidGlassScope 作用域内 → prism_ui [pri.LiquidGlass]
-///    `LiquidGlassStyle.regular` 配方（FlClash 页内玻璃键同源），圆形裁剪；
-///  - 玻璃关闭 / 未接线 → 白 10% 半透明圆底（观感对齐播放页 hover 反馈），
-///    不创建任何玻璃层。
+/// 圆形按键（第三十六批需求：去除播放页面按键全面 FlClash 玻璃化 ——
+/// 播放页统一回归半透明圆底裸键，不再接 prism 玻璃层）：
+///  - 白 10% 半透明圆底（观感对齐 Apple Music 播放页按键），零 GPU 玻璃
+///    开销；
+///  - [busy] 时以转圈替代图标。
 class GlassIconButton extends ConsumerWidget {
   const GlassIconButton({
     super.key,
     required this.icon,
     required this.tooltip,
     required this.onTap,
-    // 需求（第三十五批）：与 FlClash 工具栏按键同规格 —— 键 44dp /
-    // 图标 24dp（prism TonalButtonSize.bar 同款数值）
+    // 与 prism TonalButtonSize.bar 同规格 —— 键 44dp / 图标 24dp
     this.size = 44,
     this.iconSize = 24,
     this.iconColor,
@@ -135,7 +159,7 @@ class GlassIconButton extends ConsumerWidget {
   final String tooltip;
   final VoidCallback? onTap;
 
-  /// 按键直径（含玻璃边缘）
+  /// 按键直径
   final double size;
 
   final double iconSize;
@@ -148,38 +172,8 @@ class GlassIconButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final bool scoped = pri.LiquidGlassScope.of(context);
-    final bool glass = ref.watch(glassEnabledProvider) && scoped;
     final Color fg = iconColor ?? Colors.white;
 
-    final Widget button = SizedBox(
-      width: size,
-      height: size,
-      child: IconButton(
-        tooltip: tooltip,
-        padding: EdgeInsets.zero,
-        onPressed: onTap,
-        icon: busy
-            ? SizedBox(
-                width: iconSize * 0.8,
-                height: iconSize * 0.8,
-                child: const CircularProgressIndicator(strokeWidth: 2),
-              )
-            : Icon(icon, size: iconSize, color: fg),
-      ),
-    );
-
-    if (glass) {
-      return pri.LiquidGlass(
-        style: pri.LiquidGlassStyle.regular(
-          asPriScheme(Theme.of(context).colorScheme),
-        ),
-        borderRadius: BorderRadius.circular(size / 2),
-        child: button,
-      );
-    }
-
-    // 降级：白 10% 半透明圆底（无玻璃层，零 GPU 开销）
     return Container(
       width: size,
       height: size,
@@ -187,31 +181,22 @@ class GlassIconButton extends ConsumerWidget {
         shape: BoxShape.circle,
         color: Colors.white.withValues(alpha: 0.10),
       ),
-      child: button,
-    );
-  }
-}
-
-/// 底部栏玻璃 ultra 档局部作用域（第三十四批需求：FlClash 折射色散还原）。
-///
-/// prism_ui 在 `LiquidGlassQuality.standard` 档的 shader 前处理中丢弃
-/// `dispersion`（`LiquidGlassStyle._standard` 分支），选中镜片的折射色散
-/// 只在 ultra 档渲染。FlClash 的观感即 ultra —— 首页底部栏（导航坞 +
-/// Mini 条）在此局部作用域内固定按 ultra 渲染，不再随「玻璃效果」
-/// 三档设置降档；玻璃关闭时透传（内层不建 scope，防覆盖外层语义）。
-class PriUltraGlassScope extends ConsumerWidget {
-  const PriUltraGlassScope({super.key, required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final bool on = ref.watch(glassEnabledProvider);
-    if (!on) return child;
-    return pri.LiquidGlassScope(
-      enabled: true,
-      quality: pri.LiquidGlassQuality.ultra,
-      child: child,
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: IconButton(
+          tooltip: tooltip,
+          padding: EdgeInsets.zero,
+          onPressed: onTap,
+          icon: busy
+              ? SizedBox(
+                  width: iconSize * 0.8,
+                  height: iconSize * 0.8,
+                  child: const CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Icon(icon, size: iconSize, color: fg),
+        ),
+      ),
     );
   }
 }

@@ -1,18 +1,21 @@
-/// 全屏播放页（仿网易云/Zephyr-Music，支持高度自定义）：
+/// 全屏播放页（第三十六批：Apple Music 样式重构）：
 ///
 ///  - 显示模式（NpDisplayMode）：自适应（平板双列 / 手机可切换）/ 仅封面 / 仅歌词；
-///  - 封面区（需求）：单击封面 → 切换歌词视图；左右滑动**不显示相邻封面**，
-///    拖动时显示「刷新布局」（环形箭头 + 松手提示），松手超过阈值切歌，
+///  - 封面区（需求）：单击封面 → 切换歌词视图；左右滑动切换歌曲封面
+///    （旧封面跟手滑出 / 邻曲封面从滑动方向反方向跟手出现，松手过阈值切歌），
 ///    切换中显示加载圈；长按封面全屏查看 + 保存；
 ///  - 封面 Hero 与 Mini 播放条同 tag —— 路由转场时无缝放大，配合背景模糊渐入；
 ///  - 方形封面：播放时保持尺寸，暂停时明显缩小；
-///  - 信息区（需求）：歌名/歌手下移；喜欢 + 评论键与歌名/歌手同一水平线；
-///    歌名过长平滑跑马灯（尽头停留 3s 重新滚动）；MV 徽标仅文本可开关；
+///  - 信息区（需求）：歌名/歌手下移；喜欢 + 评论键与歌名/歌手同一水平线，
+///    **移除按键上方数量角标**（第三十六批）；歌名过长平滑跑马灯；
+///  - 顶栏（第三十六批）：收起键 + 居中标题 + 右上角**单菜单键**——
+///    MV 与分享按键移除并收进菜单（player_more_sheet），
+///    按键全面去玻璃化（Apple Music 裸键形态）；
+///  - 底部（第三十六批）：**功能区整条移除，只保留音量条**
+///    （Apple Music 音量行：静音键 + 拖动条），媒体输出/下载等入口
+///    移入菜单；
 ///  - 歌词页：单击切换封面/歌词；双击歌词行 seek；左右滑切歌；
-///  - 播放键：双环描边样式（无白色填充底）；
-///  - 红心：喜欢切换（第十五批需求：迸发动效已移除）；切歌时节流刷新喜欢列表；
-///  - 底部功能条：按「播放页底部功能自定义」勾选渲染，长按气泡提示，
-///    第十五批需求：下移并与上方控制键同宽对齐；
+///  - 红心：喜欢切换；切歌时节流刷新喜欢列表；
 ///  - 手势：下滑收起播放页。
 library;
 
@@ -32,14 +35,8 @@ import '../../../core/utils/yrc_lyrics.dart'
     show YrcLine, YrcWord, activeYrcIndex;
 import '../../../core/widgets/cover_image.dart'
     show CoverImage, CoverSize, fetchBytes;
-import '../../../core/widgets/liquid_glass_container.dart'
-    show GlassIconButton, PriUltraGlassScope, asPriScheme;
-import 'package:prism_ui/prism_ui.dart' as pri;
 import '../../../core/widgets/marquee_text.dart';
 import '../../auth/providers/auth_providers.dart';
-import '../../comments/providers/comments_providers.dart'
-    show songCommentCountProvider;
-import '../../library/data/download_service.dart';
 import '../../library/domain/track.dart';
 import '../../settings/domain/settings_models.dart'
     show AudioQuality, AudioQualityX;
@@ -52,16 +49,13 @@ import '../providers/lyrics_providers.dart'
 import '../providers/np_settings_providers.dart';
 import '../providers/player_providers.dart';
 import 'player_more_sheet.dart';
-import 'share_to_friend_sheet.dart';
 import 'widgets/cover_art_view.dart' show CoverArtView, kSquareCoverRadiusRatio;
 import 'widgets/cover_viewer.dart';
 import 'widgets/karaoke_lyrics_view.dart';
-import 'widgets/media_output_sheet.dart';
 import 'widgets/player_background.dart';
 import 'widgets/progress_bar.dart';
 import 'widgets/quality_sheet.dart';
 import 'widgets/queue_sheet.dart';
-import 'widgets/similar_songs_sheet.dart';
 
 import '../../../core/widgets/app_notify.dart';
 
@@ -170,41 +164,39 @@ class _FullPlayerPageState extends ConsumerState<FullPlayerPage> {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      // 需求（第三十五批）：播放页玻璃按键（顶栏/控制栏/功能条/喜欢评论）
-      // 固定按 FlClash 完整质感（ultra：真玻璃折射+按压色散发光）渲染，
-      // 不随「玻璃效果」三档降档（与首页底部栏同待遇）。
-      body: PriUltraGlassScope(
-        child: GestureDetector(
-          behavior: HitTestBehavior.translucent,
-          onHorizontalDragEnd: _onHorizontalDragEnd,
-          onVerticalDragUpdate: _onVerticalDragUpdate,
-          onVerticalDragEnd: _onVerticalDragEnd,
-          child: Stack(
-            fit: StackFit.expand,
-            children: <Widget>[
-              // 背景模糊随页面入场动画渐进（需求：Hero + 背景模糊动画）
-              TweenAnimationBuilder<double>(
-                tween: Tween<double>(begin: 0.0, end: 1.0),
-                duration: const Duration(milliseconds: 480),
-                curve: Curves.easeOutCubic,
-                builder: (BuildContext ctx, double t, Widget? child) =>
-                    PlayerBackground(blurFactor: t, dimFactor: t),
-              ),
-              SafeArea(
-                child: isWide
-                    ? _TabletBody(mode: cfg.displayMode)
-                    : _PhoneBody(
-                        showLyrics: showLyrics,
-                        switchable: switchable,
-                        onToggleLyrics: switchable
-                            ? () => setState(() {
-                                _paneOverride = !showLyrics;
-                              })
-                            : null,
-                      ),
-              ),
-            ],
-          ),
+      // 需求（第三十六批）：去除播放页按键全面 FlClash 玻璃化 ——
+      // 撤 PriUltraGlassScope，播放页回归 Apple Music 裸键形态，
+      // 不再创建任何玻璃层（全局玻璃作用域仍驱动弹层底板）。
+      body: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onHorizontalDragEnd: _onHorizontalDragEnd,
+        onVerticalDragUpdate: _onVerticalDragUpdate,
+        onVerticalDragEnd: _onVerticalDragEnd,
+        child: Stack(
+          fit: StackFit.expand,
+          children: <Widget>[
+            // 背景模糊随页面入场动画渐进（需求：Hero + 背景模糊动画）
+            TweenAnimationBuilder<double>(
+              tween: Tween<double>(begin: 0.0, end: 1.0),
+              duration: const Duration(milliseconds: 480),
+              curve: Curves.easeOutCubic,
+              builder: (BuildContext ctx, double t, Widget? child) =>
+                  PlayerBackground(blurFactor: t, dimFactor: t),
+            ),
+            SafeArea(
+              child: isWide
+                  ? _TabletBody(mode: cfg.displayMode)
+                  : _PhoneBody(
+                      showLyrics: showLyrics,
+                      switchable: switchable,
+                      onToggleLyrics: switchable
+                          ? () => setState(() {
+                              _paneOverride = !showLyrics;
+                            })
+                          : null,
+                    ),
+            ),
+          ],
         ),
       ),
     );
@@ -249,7 +241,9 @@ class _PhoneBodyState extends ConsumerState<_PhoneBody> {
         _InfoSection(),
         const _ProgressSection(),
         const _ControlBar(),
-        const _BottomStrip(),
+        // 需求（第三十六批）：底部功能区整条移除，只保留音量条
+        //（Apple Music 音量行：静音键 + 拖动条）。
+        const _VolumeStrip(),
       ],
     );
 
@@ -782,7 +776,8 @@ class _TabletBody extends ConsumerWidget {
         const _ProgressSection(),
         const _ControlBar(),
         const SizedBox(height: 8),
-        const _BottomStrip(),
+        // 需求（第三十六批）：平板底部同步只保留音量条
+        const _VolumeStrip(),
       ],
     );
 
@@ -827,10 +822,13 @@ class _TabletBody extends ConsumerWidget {
 
 // ---------------------------------------------------------------- 顶部栏
 
-/// 仿网易云顶栏：收起 + 居中显示（需求：封面页时显示歌曲播放来源）
-///  - 封面页：显示「播放来源」（队列名，如歌单名/缓存音乐），
-///    无来源时回退歌手名；
-///  - 歌词页：保持显示歌手名（对齐网易云歌词页习惯）。
+/// Apple Music 顶栏（第三十六批重构）：收起键 + 居中标题 + 右上角菜单键。
+///  - 封面页：居中显示「播放来源」（队列名，如歌单名/缓存音乐），
+///    无来源时回退歌手名；歌词页保持歌手名；
+///  - 需求（第三十六批）：右上角 MV 与分享按键移除，改**单菜单键**（⋯），
+///    MV / 分享给好友等入口移至菜单（showPlayerMoreSheet）；
+///  - 需求（第三十六批）：按键全面去玻璃化 —— Apple Music 裸键形态
+///    （透明底 + 白图标 + 按压缩放反馈）。
 class _TopBar extends ConsumerWidget {
   const _TopBar({this.showLyrics = false});
 
@@ -857,27 +855,24 @@ class _TopBar extends ConsumerWidget {
               : ((track?.artist.isNotEmpty ?? false)
                     ? track!.artist
                     : 'MingMusic'));
-    // 需求：MV 入口保留（有 MV 时在标题与分享键之间）；
-    // 需求（第三十四批）：右上角改**分享给好友**按键（FlClash 同款液态
-    // 玻璃按键，弹出私信分享面板）；收起键同步改玻璃按键。
-    final NpPlayerSettings npCfg = ref.watch(npSettingsProvider);
-    final bool hasMv = npCfg.showMvBadge && (track?.mvId ?? 0) > 0;
 
     return SizedBox(
       height: 52,
       child: Row(
         children: <Widget>[
           const SizedBox(width: 8),
-          // 需求（第三十四批）：收起键改 FlClash 同款液态玻璃圆键
-          GlassIconButton(
-            icon: Icons.keyboard_arrow_down_rounded,
+          _PlayerIconButton(
             tooltip: '收起',
-            iconSize: 26,
             onTap: () {
               if (Navigator.of(context).canPop()) {
                 Navigator.of(context).pop();
               }
             },
+            child: const Icon(
+              Icons.keyboard_arrow_down_rounded,
+              size: 26,
+              color: Colors.white,
+            ),
           ),
           Expanded(
             child: Column(
@@ -897,26 +892,16 @@ class _TopBar extends ConsumerWidget {
               ],
             ),
           ),
-          // 右侧：MV 入口（可选）+ 分享给好友（第三十四批需求，右上角主键）
-          if (hasMv && track?.mvId != null)
-            GlassIconButton(
-              icon: Icons.movie_outlined,
-              tooltip: '播放 MV',
-              onTap: () => context.push(
-                '/mv/${track!.mvId}?title=${Uri.encodeComponent(track.title)}',
-              ),
-            )
-          else
-            const SizedBox(width: 6),
-          const SizedBox(width: 2),
-          // 需求（第三十四批）：右上角 = 分享按键，弹出「分享给好友」
-          // 私信面板（POST /send/song）+ 系统分享/复制链接
-          GlassIconButton(
-            icon: Icons.ios_share_rounded,
-            tooltip: '分享给好友',
-            onTap: track == null
-                ? null
-                : () => showShareToFriendSheet(context, track),
+          // 需求（第三十六批）：右上角单菜单键 —— MV / 分享给好友 /
+          // 媒体输出等入口全部收进菜单（showPlayerMoreSheet）。
+          _PlayerIconButton(
+            tooltip: '更多',
+            onTap: () => showPlayerMoreSheet(context),
+            child: const Icon(
+              Icons.more_horiz_rounded,
+              size: 24,
+              color: Colors.white,
+            ),
           ),
           const SizedBox(width: 8),
         ],
@@ -987,15 +972,10 @@ class _InfoSectionState extends ConsumerState<_InfoSection> {
     final bool vip = track?.isVipOnly ?? false;
     final TextTheme theme = Theme.of(context).textTheme;
     final Color tint = Colors.white.withValues(alpha: 0.78);
+    // 需求（第三十六批）：移除红心/评论键上方数量角标 ——
+    // songRedCountProvider / songCommentCountProvider 不再被播放页消费，
+    // 仅保留喜欢状态点亮（乐观更新）。
     final int? songId = track?.neteaseId;
-    final int commentCount = songId == null || songId <= 0
-        ? 0
-        : ref.watch(songCommentCountProvider(songId)).value ?? 0;
-    // 需求（第二十一批）：红心数显示 —— /song/red/count，数字格式化后
-    // 显示在红心图标上（角标，与评论数同款样式）；失败/无数据不显示
-    final int redCount = songId == null || songId <= 0
-        ? 0
-        : ref.watch(songRedCountProvider(songId)).value ?? 0;
     final bool liked =
         (songId ?? 0) > 0 &&
         ref.watch(
@@ -1084,104 +1064,37 @@ class _InfoSectionState extends ConsumerState<_InfoSection> {
           ),
           const SizedBox(width: 10),
           // 喜欢（服务器红心，乐观更新；hover/按压反馈）
-          // 需求（第二十一批）：红心数以角标形式显示在红心图标上
+          // 需求（第三十六批）：移除红心键上方的数量角标，仅保留红心本身。
           _PlayerIconButton(
             tooltip: liked ? '取消喜欢' : '喜欢',
             onTap: track == null ? null : () => _toggleLike(track),
-            child: Stack(
-              clipBehavior: Clip.none,
-              alignment: Alignment.center,
-              children: <Widget>[
-                Icon(
-                  liked
-                      ? Icons.favorite_rounded
-                      : Icons.favorite_border_rounded,
-                  size: 22,
-                  color: liked ? AppConstants.brandColor : tint,
-                ),
-                if (redCount > 0)
-                  Positioned(
-                    bottom: -5,
-                    right: -10,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 3.5,
-                        vertical: 0.5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.30),
-                        borderRadius: BorderRadius.circular(7),
-                      ),
-                      child: Text(
-                        _formatWan(redCount),
-                        style: const TextStyle(
-                          fontSize: 9.5,
-                          height: 1.25,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
+            child: Icon(
+              liked
+                  ? Icons.favorite_rounded
+                  : Icons.favorite_border_rounded,
+              size: 22,
+              color: liked ? AppConstants.brandColor : tint,
             ),
           ),
           const SizedBox(width: 10),
           // 评论（hover/按压反馈）
-          // 需求：评论数字改为覆盖在评论图标上方（角标），不再显示在右侧
+          // 需求（第三十六批）：移除评论键上方的数量角标，仅保留图标本身。
           _PlayerIconButton(
             tooltip: '评论',
             onTap: track == null
                 ? null
                 : () => context.push('/comments', extra: track),
-            child: Stack(
-              clipBehavior: Clip.none,
-              alignment: Alignment.center,
-              children: <Widget>[
-                Icon(Icons.mode_comment_outlined, size: 21, color: tint),
-                if (commentCount > 0)
-                  Positioned(
-                    top: -5,
-                    right: -10,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 3.5,
-                        vertical: 0.5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.30),
-                        borderRadius: BorderRadius.circular(7),
-                      ),
-                      child: Text(
-                        _formatWan(commentCount),
-                        style: const TextStyle(
-                          fontSize: 9.5,
-                          height: 1.25,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+            child: Icon(Icons.mode_comment_outlined, size: 21, color: tint),
           ),
           const SizedBox(width: 8),
         ],
       ),
     );
   }
-
-  /// 仿网易云计数：千以内原样，万以上「x万+」
-  static String _formatWan(int n) {
-    if (n >= 100000000) return '${(n / 100000000).toStringAsFixed(0)}亿+';
-    if (n >= 10000) return '${(n / 10000).toStringAsFixed(0)}万+';
-    return '$n';
-  }
 }
 
-/// 播放页圆形交互键（需求：喜欢/评论有 hover 反馈）；
-/// 需求（第三十五批）：按键同规格 FlClash 液态玻璃圆（44dp）+ 按压发光
+/// 播放页圆形交互键（Apple Music 裸键形态，第三十六批去玻璃化）：
+/// 透明底 + hover 半透明白圆 + 按压缩放反馈，无任何玻璃层。
 class _PlayerIconButton extends StatefulWidget {
   const _PlayerIconButton({
     required this.onTap,
@@ -1203,8 +1116,6 @@ class _PlayerIconButtonState extends State<_PlayerIconButton> {
 
   @override
   Widget build(BuildContext context) {
-    // 需求（第三十五批）：喜欢/评论键同规格 FlClash 液态玻璃圆（44dp）
-    // + 按压发光（pressed 传给玻璃引擎）
     final Widget icon = AnimatedScale(
       scale: _press ? 0.84 : (_hover ? 1.1 : 1.0),
       duration: const Duration(milliseconds: 130),
@@ -1216,26 +1127,16 @@ class _PlayerIconButtonState extends State<_PlayerIconButton> {
       ),
     );
 
-    final bool glass = pri.LiquidGlassScope.of(context);
-    final Widget pane = glass
-        ? pri.LiquidGlass(
-            style: pri.LiquidGlassStyle.regular(
-              asPriScheme(Theme.of(context).colorScheme),
-            ),
-            pressed: _press,
-            borderRadius: BorderRadius.circular(22),
-            child: icon,
-          )
-        : AnimatedContainer(
-            duration: const Duration(milliseconds: 130),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: _hover
-                  ? Colors.white.withValues(alpha: 0.14)
-                  : Colors.transparent,
-            ),
-            child: icon,
-          );
+    final Widget pane = AnimatedContainer(
+      duration: const Duration(milliseconds: 130),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: _hover
+            ? Colors.white.withValues(alpha: 0.14)
+            : Colors.transparent,
+      ),
+      child: icon,
+    );
 
     Widget result = GestureDetector(
       onTap: widget.onTap,
@@ -1950,37 +1851,47 @@ class _ControlBar extends ConsumerWidget {
     return Padding(
       // 第十五批需求：进度条及以上的控件再上移 5px，播放/暂停键区域
       // 下移 3px —— 底部锚定的浮层中，控制键与进度条的间距 +8px
-      //（进度条相对控制键上移 5，控制键相对功能条下移 3 由功能条
-      // 顶部间距承担，见 _BottomStrip）
+      //（进度条相对控制键上移 5，控制键相对底部音量条下移 3 由音量条
+      // 顶部间距承担，见 _VolumeStrip）
       padding: const EdgeInsets.fromLTRB(10, 12, 10, 0),
-      // 需求（第三十五批）：控制键改 FlClash 同款液态玻璃按键 ——
-      // 与工具栏同规格（44dp 键 / 24dp 图标，GlassIconButton 玻璃圆）
+      // 需求（第三十六批）：控制键 Apple Music 裸键化 —— 透明底白图标，
+      // 无玻璃层（_PlayerIconButton 统一形态）。
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: <Widget>[
           const _RepeatButton(),
-          GlassIconButton(
-            icon: Icons.skip_previous_rounded,
+          _PlayerIconButton(
             tooltip: '上一首',
             onTap: () => ref.read(playerProvider.notifier).previous(),
+            child: const Icon(
+              Icons.skip_previous_rounded,
+              size: 34,
+              color: Colors.white,
+            ),
           ),
-          // 播放/暂停：更大的液态玻璃圆键（74dp，同一玻璃配方，
-          // 中心图形保留第三十三批放大版）
+          // 播放/暂停：更大的裸图形键（74dp，中心图形保留第三十三批放大版）
           _RingPlayButton(
             playing: playing,
             busy: busy,
             onTap: () => ref.read(playerProvider.notifier).playPause(),
           ),
-          GlassIconButton(
-            icon: Icons.skip_next_rounded,
+          _PlayerIconButton(
             tooltip: '下一首',
             onTap: () => ref.read(playerProvider.notifier).next(),
+            child: const Icon(
+              Icons.skip_next_rounded,
+              size: 34,
+              color: Colors.white,
+            ),
           ),
-          GlassIconButton(
-            icon: Icons.queue_music_rounded,
+          _PlayerIconButton(
             tooltip: '播放列表',
-            iconSize: 23,
             onTap: () => showQueueSheet(context),
+            child: const Icon(
+              Icons.queue_music_rounded,
+              size: 23,
+              color: Colors.white,
+            ),
           ),
         ],
       ),
@@ -2031,26 +1942,11 @@ class _RingPlayButton extends StatelessWidget {
               ),
       ),
     );
-    // 需求（第三十五批）：播放/暂停键 = 同一 prism 玻璃配方的液态玻璃
-    // 圆键（折射 + 按压发光），玻璃关闭时回落裸图形键
-    final bool glass = pri.LiquidGlassScope.of(context);
-    if (!glass) {
-      return GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: content,
-      );
-    }
+    // 需求（第三十六批）：播放/暂停键去玻璃化 —— Apple Music 裸图形键。
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
-      child: pri.LiquidGlass(
-        style: pri.LiquidGlassStyle.regular(
-          asPriScheme(Theme.of(context).colorScheme),
-        ),
-        borderRadius: BorderRadius.circular(_size / 2),
-        child: content,
-      ),
+      child: content,
     );
   }
 }
@@ -2119,187 +2015,31 @@ class _RepeatButton extends ConsumerWidget {
       ),
     };
 
-    // 需求（第三十五批）：循环模式键同为 FlClash 液态玻璃键（44dp）
-    return GlassIconButton(
-      icon: icon,
+    // 需求（第三十六批）：循环模式键同为 Apple Music 裸键（_PlayerIconButton）
+    return _PlayerIconButton(
       tooltip: tip,
-      iconSize: 23,
-      iconColor: color,
       onTap: () => ref.read(playerProvider.notifier).cycleRepeat(),
+      child: Icon(icon, size: 23, color: color),
     );
   }
 }
 
-// ---------------------------------------------------------------- 底部条
+// ---------------------------------------------------------------- 音量条
 
-/// 播放页底部功能条：按钮集合与顺序由「播放页底部功能自定义」配置驱动。
-/// 需求：不显示文字名称，长按显示气泡提示（Tooltip 默认长按触发）。
-class _BottomStrip extends ConsumerWidget {
-  const _BottomStrip();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final Track? track = ref.watch(
-      playerProvider.select((PlayerState s) => s.currentTrack),
-    );
-    final NpPlayerSettings cfg = ref.watch(npSettingsProvider);
-    final Color tint = Colors.white.withValues(alpha: 0.75);
-
-    final Map<String, Widget> builders = <String, Widget>{
-      'volume': const _VolumeStripButton(),
-      'output': _StripButton(
-        icon: Icons.sensors_rounded,
-        label: '媒体输出',
-        color: tint,
-        onTap: track == null ? null : () => showMediaOutputSheet(context),
-      ),
-      'similar': _StripButton(
-        icon: Icons.graphic_eq_rounded,
-        label: '相似歌曲',
-        color: tint,
-        onTap: track?.neteaseId == null
-            ? null
-            : () => showSimilarSongsSheet(context, track!),
-      ),
-      'wiki': _StripButton(
-        icon: Icons.menu_book_rounded,
-        label: '歌词百科',
-        color: tint,
-        onTap: track?.neteaseId == null
-            ? null
-            : () => context.push(
-                '/wiki/${track!.neteaseId}?title=${Uri.encodeComponent(track.title)}'
-                '&artist=${Uri.encodeComponent(track.artist)}'
-                '${track.mvId != null ? '&mv=${track.mvId}' : ''}',
-              ),
-      ),
-      'download': const _DownloadStripButton(),
-      'comments': _StripButton(
-        icon: Icons.mode_comment_outlined,
-        label: '评论',
-        color: tint,
-        onTap: track == null
-            ? null
-            : () => context.push('/comments', extra: track),
-      ),
-      'settings': _StripButton(
-        icon: Icons.settings_outlined,
-        label: '设置',
-        color: tint,
-        onTap: () => showPlayerMoreSheet(context),
-      ),
-    };
-
-    // 需求：音量条独占模式 —— 勾选「音量条」后底部只保留
-    // 音量条 + 设置键（音量条在设置键左侧，Expanded 拉伸）。
-    if (cfg.stripButtons.contains('volume')) {
-      return Padding(
-        // 第十五批需求：功能条整体下移（底边距 28→14，顶部间距加大使
-        // 控制键净下移 3px）并与上方控制键对齐（同水平边距 10）
-        padding: const EdgeInsets.fromLTRB(10, 13, 10, 14),
-        child: Row(
-          children: <Widget>[
-            const Expanded(child: _VolumeStripButton()),
-            const SizedBox(width: 6),
-            builders['settings']!,
-          ],
-        ),
-      );
-    }
-
-    final List<Widget> buttons = <Widget>[
-      for (final String id in cfg.stripButtons)
-        if (builders[id] != null && id != 'volume') builders[id]!,
-    ];
-
-    return Padding(
-      // 第十五批需求：功能条整体下移（底边距 28→14，顶部间距 2→13 使
-      // 控制键净下移 3px、进度条以上净上移 5px）并与上方控制键对齐：
-      // 同水平边距（10）+ 同 spaceEvenly 均布，按钮落在同一列网格上
-      padding: const EdgeInsets.fromLTRB(10, 13, 10, 14),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: buttons.isEmpty ? <Widget>[const SizedBox.shrink()] : buttons,
-      ),
-    );
-  }
-}
-
-/// 下载按钮（带下载中转圈状态）
-class _DownloadStripButton extends ConsumerStatefulWidget {
-  const _DownloadStripButton();
-
-  @override
-  ConsumerState<_DownloadStripButton> createState() =>
-      _DownloadStripButtonState();
-}
-
-class _DownloadStripButtonState extends ConsumerState<_DownloadStripButton> {
-  bool _busy = false;
+/// Apple Music 音量行（第三十六批需求：底部功能区整条移除，只显示音量条）：
+///  - 左侧静音/取消静音切换键；
+///  - 右侧音量拖动条（双层圆角条，拖动时平滑变粗，与进度条手感一致）；
+///  - 水平边距与控制键区一致，保持 Apple Music 播放页底部单音量条观感。
+class _VolumeStrip extends StatelessWidget {
+  const _VolumeStrip();
 
   @override
   Widget build(BuildContext context) {
-    final Track? track = ref.watch(
-      playerProvider.select((PlayerState s) => s.currentTrack),
-    );
-    final Color tint = Colors.white.withValues(alpha: 0.75);
-    return _StripButton(
-      icon: Icons.download_outlined,
-      label: '下载',
-      color: tint,
-      busy: _busy,
-      onTap: track == null || _busy
-          ? null
-          : () async {
-              setState(() => _busy = true);
-              final DownloadResult r = await downloadTrack(ref, track);
-              if (!context.mounted) return;
-              setState(() => _busy = false);
-              AppNotify.show(r.message);
-            },
-    );
-  }
-}
-
-class _StripButton extends StatelessWidget {
-  const _StripButton({
-    required this.icon,
-    required this.label,
-    required this.color,
-    required this.onTap,
-    this.busy = false,
-  });
-
-  final IconData icon;
-  final String label;
-  final Color color;
-  final VoidCallback? onTap;
-  final bool busy;
-
-  @override
-  Widget build(BuildContext context) {
-    final bool disabled = onTap == null;
-    final Color c = disabled ? color.withValues(alpha: 0.3) : color;
-    // 需求：仅图标，长按显示气泡提示；
-    // 需求（第三十五批）：功能条按键改 FlClash 同款液态玻璃键（44dp）
-    return Tooltip(
-      message: label,
-      triggerMode: TooltipTriggerMode.longPress,
-      preferBelow: false,
-      verticalOffset: 26,
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      textStyle: const TextStyle(fontSize: 11.5, color: Colors.white),
-      child: GlassIconButton(
-        icon: icon,
-        tooltip: label,
-        iconSize: 22,
-        iconColor: c,
-        busy: busy,
-        onTap: onTap,
-      ),
+    return const Padding(
+      // 第十五批需求延续：底部区域整体下移（顶部间距加大使控制键净下移
+      // 3px），左右 18 边距给音量条更宽的 Apple Music 拖动行程
+      padding: EdgeInsets.fromLTRB(18, 13, 18, 14),
+      child: SizedBox(height: 34, child: Center(child: _VolumeStripButton())),
     );
   }
 }

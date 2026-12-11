@@ -46,6 +46,8 @@ import '../features/library/presentation/recent_songs_page.dart';
 import '../features/library/presentation/listen_rank_page.dart';
 import '../features/library/presentation/profile_page.dart';
 import '../features/player/presentation/full_player_page.dart';
+import '../features/discover/presentation/daily_history_page.dart';
+import '../features/settings/presentation/dock_glass_settings_page.dart';
 import '../features/settings/presentation/settings_page.dart';
 import '../features/shell/presentation/main_scaffold.dart';
 import '../features/social/presentation/chat_page.dart';
@@ -134,6 +136,21 @@ final GoRouter appRouter = GoRouter(
           name: 'settings',
           builder: (BuildContext context, GoRouterState state) =>
               const SettingsPage(),
+        ),
+        GoRoute(
+          path: 'dock-glass',
+          name: 'dock-glass',
+          // 第三十六批（hobo 化）：底栏液态玻璃设置页 —— 实时预览 dock +
+          // 磨砂/折射滑杆
+          builder: (BuildContext context, GoRouterState state) =>
+              const DockGlassSettingsPage(),
+        ),
+        GoRoute(
+          path: 'daily-history',
+          name: 'daily-history',
+          // 第三十六批 home.md 新功能：历史日推（/history/recommend/songs）
+          builder: (BuildContext context, GoRouterState state) =>
+              const DailyHistoryPage(),
         ),
         GoRoute(
           path: 'wiki/:songId',

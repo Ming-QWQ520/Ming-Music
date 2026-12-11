@@ -1672,6 +1672,22 @@ class PlayerNotifier extends Notifier<PlayerState> {
     }
   }
 
+  /// FM 垃圾桶（第三十六批 home.md 新功能：/fm_trash）：
+  /// 把当前歌曲移出私人 FM 不再推荐，然后切下一首（FM 模式专用）。
+  /// 返回错误文案（null 成功）。
+  Future<String?> fmTrashAndSkip() async {
+    final Track? current = state.currentTrack;
+    final int? songId = current?.neteaseId;
+    if (!state.isFm || songId == null || songId <= 0) return null;
+    try {
+      await ref.read(neteaseRepositoryProvider).fmTrash(songId);
+    } catch (e) {
+      return '移出失败：$e';
+    }
+    await next();
+    return null;
+  }
+
   /// FM 队列补歌（需求：对齐 Zephyr-Music）：
   ///  - 仅 isFm 队列触发；当前曲目是最后一首时再拉一批 /personal_fm；
   ///  - 去重（按 neteaseId，FM 批次间偶有重叠）；

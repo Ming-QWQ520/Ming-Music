@@ -63,21 +63,20 @@ class BackgroundConfig {
   }
 }
 
-/// 玻璃效果三档（需求第三十二批：与 FlClash 完全一致 ——
-/// `enum LiquidGlassMode { none, standard, ultra }`，默认关闭）：
+/// 液态玻璃总开关（第三十六批 hobo 化：与 hobo 项目「模糊效果」同语义）。
 ///
-///  - [none] 关闭：无任何玻璃效果，表面回退半透明实底（70%）；
-///  - [standard] 标准：prism_ui `LiquidGlassQuality.standard` ——
-///    玻璃面板走标准渲染路径；
-///  - [ultra] 极致：prism_ui `LiquidGlassQuality.ultra` ——
-///    完整折射/高光/边缘轮廓（GPU 成本更高，旗舰机推荐）。
+/// hobo 的玻璃体系只有「开/关」一个布尔（PrismApp.liquidGlass 固定标准档，
+/// 注释原话「液态玻璃固定标准档，不再让用户分级」）；折射质感由底栏玻璃
+/// 样式（[DockGlassPreset] + 磨砂/折射数值）独立调节，不再依赖渲染档位。
+/// 本枚举仅为兼容旧存储保留 —— [GlassModeX.fromName] 会把旧「标准/极致」
+/// 两个开启档都归一为 [standard]，写入路径不再产出 [ultra]。
 enum GlassMode { none, standard, ultra }
 
 extension GlassModeX on GlassMode {
   String get label => switch (this) {
         GlassMode.none => '关闭',
-        GlassMode.standard => '标准',
-        GlassMode.ultra => '极致',
+        GlassMode.standard => '开启',
+        GlassMode.ultra => '开启',
       };
 
   /// 旧档迁移（第三十二批前为 auto/on/off）：
@@ -87,16 +86,30 @@ extension GlassModeX on GlassMode {
       case 'auto': // 旧档（跟随设备能力，支持时即开启）兼容
       case 'on': // 旧档（手动开启）兼容
       case 'standard':
+      case 'ultra': // 第三十六批：ultra 档废弃，hobo 固定标准档
         return GlassMode.standard;
       case 'off': // 旧档（手动关闭）兼容
       case 'none':
         return GlassMode.none;
-      case 'ultra':
-        return GlassMode.ultra;
       default:
-        return GlassMode.none; // FlClash 默认关闭
+        return GlassMode.none; // 默认关闭
     }
   }
+}
+
+/// 底部导航坞玻璃样式枚举直接用 prism_ui 的 `DockGlassPreset`
+///（packages/prism_ui/lib/navigation_dock.dart，prism 磨砂 / crystal 清透）——
+/// 第三十六批 hobo 化：与 hobo 同源同一枚举，不再自建副本。
+
+/// 清透液态玻璃底栏默认参数（hobo 同款：0% 磨砂 + 100% 折射）。
+const double kDefaultDockFrostAmount = 0.0;
+const double kDefaultDockRefractionAmount = 1.0;
+
+/// 将底栏磨砂/折射比例规范到 `[0.0, 1.0]` 并消除浮点尾差（hobo 同款）。
+double normalizeDockGlassAmount(double? value) {
+  if (value == null || !value.isFinite) return 0.0;
+  final double clamped = value.clamp(0.0, 1.0).toDouble();
+  return (clamped * 100).round() / 100;
 }
 
 /// 我的页歌单排列方式（需求：宫格/列表可切换，默认宫格；

@@ -97,17 +97,18 @@ final FutureProvider<List<PlaylistMeta>> dailyPlaylistProvider =
   (Ref ref) => ref.read(neteaseRepositoryProvider).recommendPlaylists(),
 );
 
-/// 每日推荐歌曲封面（第十二批需求：每日推荐卡片 2x2 拼贴铺底，
-/// 对齐 Zephyr-Music 参考图的拼贴封面样式；未登录/失败由卡片回退
-/// 品牌红渐变 + 日期数字）
-final FutureProvider<List<String>> dailySongsCoversProvider =
-    FutureProvider<List<String>>((Ref ref) async {
+/// 每日推荐卡片封面（第三十六批需求：封面改为歌单默认封面 ——
+/// /recommend/songs 无歌单封面字段时回退**每日推荐中第一首歌曲的封面**；
+/// 未登录/失败返回 null，由卡片回退品牌红渐变 + 日期数字）
+final FutureProvider<String?> dailyPlaylistCoverProvider =
+    FutureProvider<String?>((Ref ref) async {
   final List<Song> songs =
       await ref.read(neteaseRepositoryProvider).recommendSongs();
-  return <String>[
-    for (final Song s in songs)
-      if (s.coverUrl != null && s.coverUrl!.isNotEmpty) s.coverUrl!,
-  ].take(4).toList(growable: false);
+  for (final Song s in songs) {
+    final String? cover = s.coverUrl;
+    if (cover != null && cover.isNotEmpty) return cover;
+  }
+  return null;
 });
 
 /// 私人雷达歌单封面（需求：发现页顶部个性化推荐类入口显示歌单封面，
