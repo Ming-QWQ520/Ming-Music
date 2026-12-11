@@ -10,11 +10,7 @@ import 'dart:convert';
 
 /// 逐字单元
 class YrcWord {
-  const YrcWord({
-    required this.text,
-    required this.start,
-    required this.end,
-  });
+  const YrcWord({required this.text, required this.start, required this.end});
 
   final String text;
   final Duration start;
@@ -84,21 +80,27 @@ List<YrcLine> parseYrc(String raw) {
       final int ws = int.parse(m.group(1)!);
       final int wd = int.parse(m.group(2)!);
       // 中文弯引号 '' → ASCII '（需求：与 LRC 解析同规则归一化）
-      final String text =
-          (m.group(3) ?? '').replaceAll(RegExp('[\u2018\u2019]'), "'");
+      final String text = (m.group(3) ?? '').replaceAll(
+        RegExp('[\u2018\u2019]'),
+        "'",
+      );
       if (text.isEmpty) continue;
-      words.add(YrcWord(
-        text: text,
-        start: Duration(milliseconds: ws),
-        end: Duration(milliseconds: ws + wd),
-      ));
+      words.add(
+        YrcWord(
+          text: text,
+          start: Duration(milliseconds: ws),
+          end: Duration(milliseconds: ws + wd),
+        ),
+      );
     }
     if (words.isEmpty && durMs <= 0) continue; // 纯噪声行
-    lines.add(YrcLine(
-      start: Duration(milliseconds: startMs),
-      end: Duration(milliseconds: endMs),
-      words: words,
-    ));
+    lines.add(
+      YrcLine(
+        start: Duration(milliseconds: startMs),
+        end: Duration(milliseconds: endMs),
+        words: words,
+      ),
+    );
   }
   lines.sort((YrcLine a, YrcLine b) => a.start.compareTo(b.start));
   return lines;
@@ -118,11 +120,13 @@ YrcLine? _parseMetadataLine(String line) {
         final String? tx = item['tx'] as String?;
         if (tx == null || tx.isEmpty) continue;
         // 元数据行逐字无独立时长：整行共用行时间
-        words.add(YrcWord(
-          text: tx,
-          start: Duration(milliseconds: tMs),
-          end: Duration(milliseconds: tMs + 1),
-        ));
+        words.add(
+          YrcWord(
+            text: tx,
+            start: Duration(milliseconds: tMs),
+            end: Duration(milliseconds: tMs + 1),
+          ),
+        );
       }
     }
     if (words.isEmpty) return null;
@@ -161,8 +165,9 @@ int activeYrcIndex(List<YrcLine> lines, Duration position) {
 /// 用 [lineEnd]（下一行起始与音频时长的较小值）钳制词尾时间，行唱完
 /// 时擦除动画必定走满。
 double yrcWordProgress(YrcWord w, Duration position, Duration? lineEnd) {
-  final Duration effectiveEnd =
-      (lineEnd != null && lineEnd < w.end) ? lineEnd : w.end;
+  final Duration effectiveEnd = (lineEnd != null && lineEnd < w.end)
+      ? lineEnd
+      : w.end;
   final int total = effectiveEnd.inMilliseconds - w.start.inMilliseconds;
   if (total <= 0) return position >= effectiveEnd ? 1.0 : 0.0;
   final int elapsed = position.inMilliseconds - w.start.inMilliseconds;
@@ -177,6 +182,28 @@ Duration? yrcAllSungAt(List<YrcWord> words, Duration? lineEnd) {
   for (final YrcWord w in words) {
     final Duration end = (lineEnd != null && lineEnd < w.end) ? lineEnd : w.end;
     if (end > latest) latest = end;
+  }
+  return latest;
+}
+
+/// 行的「自然结束时刻」（词尾感知版，第十八批修复）：
+///
+/// 旧实现给末行固定 `start + 8s` 的合成地平线 —— 英文歌末行（乃至任何
+/// 演唱超过 8 秒的末行）词尾远超 8 秒，行尾钳制把全部词尾截到 start+8s：
+/// 唱到 start+8s 时后续词全部瞬时跳满（擦除动画被砍成跳变），观感即
+/// 「最后一个字没有擦除动画」。本函数：
+///  - 有下一行 → 下一行起始（行间真实地平线，保持第十六批钳制语义）；
+///  - 末行 → max(start + 8s, 全部词尾) —— 词尾是末行真实结束，
+///    音频末尾兜底由调用方按音频时长再钳一次。
+int yrcLineNaturalEndMs(List<YrcLine> lines, int index) {
+  final YrcLine line = lines[index];
+  if (index + 1 < lines.length) {
+    return lines[index + 1].start.inMilliseconds;
+  }
+  int latest = line.start.inMilliseconds + 8000;
+  for (final YrcWord w in line.words) {
+    final int endMs = w.end.inMilliseconds;
+    if (endMs > latest) latest = endMs;
   }
   return latest;
 }

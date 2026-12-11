@@ -45,6 +45,26 @@ class MarqueeText extends StatefulWidget {
   State<MarqueeText> createState() => _MarqueeTextState();
 }
 
+/// 乒乓位移分数：0 = 起点，1 = 尽头。
+/// [sScroll] = 单程滚动段占比，[sPause] = 单个停留段占比（两段滚动 +
+/// 两段停留恰好转满一圈：2·sScroll + 2·sPause = 1）：
+///  [0, sScroll)                     0→1 向尽头滚；
+///  [sScroll, sScroll+sPause)        1   尽头停留；
+///  [sScroll+sPause, 2·sScroll+sPause) 1→0 滚回起点；
+///  其余                              0   起点停留（循环回 0 前恒为 0）。
+/// 第十八批修复：旧实现只传滚动占比并假定四段等长（s=0.25 才能转满一圈），
+/// 滚动段比停留段短时回程段恰好在 t=1.0 收尾 —— 起点停留被整段吞掉，
+/// 观感「只在末尾停顿、首部不停顿」。
+@visibleForTesting
+double marqueePong(double t, double sScroll, double sPause) {
+  if (t < sScroll) return t / sScroll;
+  if (t < sScroll + sPause) return 1;
+  if (t < 2 * sScroll + sPause) {
+    return 1 - (t - sScroll - sPause) / sScroll;
+  }
+  return 0;
+}
+
 class _MarqueeTextState extends State<MarqueeText>
     with SingleTickerProviderStateMixin {
   late final AnimationController _ctrl = AnimationController(vsync: this);
@@ -99,8 +119,7 @@ class _MarqueeTextState extends State<MarqueeText>
       setState(() => _overflow = overflow);
 
       if (overflow > 0) {
-        // 乒乓总时长 = 去 + 停 + 回 + 停；滚动段占每半程
-        // scroll/total 比例（去程 0→s，回程 2s→3s）
+        // 乒乓总时长 = 去 + 停 + 回 + 停（2·scroll + 2·pause，恰好转满一圈）
         final Duration half = _scrollDuration(overflow) + widget.endPause;
         _ctrl.duration = half * 2;
         if (!_ctrl.isAnimating) _ctrl.repeat();
@@ -109,19 +128,6 @@ class _MarqueeTextState extends State<MarqueeText>
         _ctrl.value = 0;
       }
     });
-  }
-
-  /// 乒乓位移分数：0 = 起点，1 = 尽头。
-  /// 半程占比 s = scroll/total：
-  ///  [0, s)      0→1 向尽头滚；
-  ///  [s, 2s)     1   尽头停留；
-  ///  [2s, 3s)    1→0 滚回起点；
-  ///  [3s, 4s)    0   起点停留（repeat 后循环）。
-  double _pong(double t, double s) {
-    if (t < s) return t / s;
-    if (t < 2 * s) return 1;
-    if (t < 3 * s) return 1 - (t - 2 * s) / s;
-    return 0;
   }
 
   @override
@@ -146,10 +152,12 @@ class _MarqueeTextState extends State<MarqueeText>
         animation: _ctrl,
         builder: (BuildContext ctx, Widget? child) {
           final Duration total = _ctrl.duration ?? const Duration(seconds: 8);
-          final double scrollFraction =
-              (scroll(total).inMilliseconds / total.inMilliseconds)
-                  .clamp(0.01, 0.49);
-          final double p = _pong(_ctrl.value, scrollFraction);
+          final double totalMs = total.inMilliseconds
+              .clamp(1, 1 << 31)
+              .toDouble();
+          final double sScroll = scroll(total).inMilliseconds / totalMs;
+          final double sPause = widget.endPause.inMilliseconds / totalMs;
+          final double p = marqueePong(_ctrl.value, sScroll, sPause);
           return Transform.translate(
             offset: Offset(-_overflow * p, 0),
             child: child,

@@ -38,7 +38,13 @@ import '../../../core/utils/karaoke_scroll.dart'
         unionTextBoxes;
 import '../../../core/utils/lyrics.dart' show LyricLine, activeLyricIndex;
 import '../../../core/utils/yrc_lyrics.dart'
-    show YrcLine, YrcWord, activeYrcIndex, yrcAllSungAt, yrcWordProgress;
+    show
+        YrcLine,
+        YrcWord,
+        activeYrcIndex,
+        yrcAllSungAt,
+        yrcLineNaturalEndMs,
+        yrcWordProgress;
 import '../../../core/widgets/cover_image.dart'
     show CoverImage, CoverSize, fetchBytes;
 import '../../../core/widgets/marquee_text.dart';
@@ -55,7 +61,8 @@ import '../providers/lyrics_providers.dart'
 import '../providers/np_settings_providers.dart';
 import '../providers/player_providers.dart';
 import 'player_more_sheet.dart';
-import 'widgets/cover_art_view.dart' show CoverArtView, kSquareCoverRadiusRatio;
+import 'widgets/cover_art_view.dart'
+    show CoverArtView, kCoverScale, kSquareCoverRadiusRatio;
 import 'widgets/cover_viewer.dart';
 import 'widgets/karaoke_lyrics_view.dart';
 import 'widgets/player_background.dart';
@@ -102,9 +109,9 @@ class _FullPlayerPageState extends ConsumerState<FullPlayerPage> {
   void dispose() {
     // 无论开关状态如何，离开播放页必须恢复自动熄屏 + 全局竖屏
     unawaited(PlatformActions.keepScreenOn(false));
-    SystemChrome.setPreferredOrientations(
-      <DeviceOrientation>[DeviceOrientation.portraitUp],
-    );
+    SystemChrome.setPreferredOrientations(<DeviceOrientation>[
+      DeviceOrientation.portraitUp,
+    ]);
     super.dispose();
   }
 
@@ -147,10 +154,12 @@ class _FullPlayerPageState extends ConsumerState<FullPlayerPage> {
     final NpPlayerSettings cfg = ref.watch(npSettingsProvider);
     final Size mqSize = MediaQuery.sizeOf(context);
     final bool isWide = mqSize.width >= AppConstants.wideBreakpoint;
-    // 需求（第十六批）：横屏播放 —— 横屏（宽 > 高）时统一用双列布局
-    //（手机横屏也双列，封面/歌词列宽按手机/平板比例自适应）。
+    // 需求（第十六批）：横屏播放 —— 横屏（宽 > 高）时适配播放布局；
+    // 需求（第十八批）：手机横屏改用图中 Apple Music 样式
+    //（左封面右信息，点击歌词键进入歌词页），平板保持双列。
     final bool landscape = mqSize.width > mqSize.height;
-    final bool useTabletLayout = isWide || landscape;
+    final bool landscapePhone = landscape && !isWide;
+    final bool useTabletLayout = isWide;
 
     // 播放错误提示（监听而非 watch，避免 rebuild 风暴）
     ref.listen<String?>(playerProvider.select((PlayerState s) => s.error), (
@@ -163,12 +172,38 @@ class _FullPlayerPageState extends ConsumerState<FullPlayerPage> {
       }
     });
 
+    // 手机横屏（第十八批）：双列按图重排，歌词页切换为列内局部状态
+    //（与手机竖屏的 _paneOverride 分离，避免旋转时互相残留）
+    if (landscapePhone) {
+      return Scaffold(
+        backgroundColor: Colors.transparent,
+        body: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onVerticalDragUpdate: _onVerticalDragUpdate,
+          onVerticalDragEnd: _onVerticalDragEnd,
+          child: Stack(
+            fit: StackFit.expand,
+            children: <Widget>[
+              TweenAnimationBuilder<double>(
+                tween: Tween<double>(begin: 0.0, end: 1.0),
+                duration: const Duration(milliseconds: 480),
+                curve: Curves.easeOutCubic,
+                builder: (BuildContext ctx, double t, Widget? child) =>
+                    PlayerBackground(blurFactor: t, dimFactor: t),
+              ),
+              SafeArea(child: _LandscapePhoneBody(mode: cfg.displayMode)),
+            ],
+          ),
+        ),
+      );
+    }
+
     final bool switchable;
     final bool showLyrics;
     switch (cfg.displayMode) {
       case NpDisplayMode.both:
-        // 手机竖屏：单列可切换（默认封面）；平板/横屏：双列
-        switchable = !(isWide || landscape);
+        // 手机竖屏：单列可切换（默认封面）；平板：双列
+        switchable = !isWide;
         showLyrics = _paneOverride ?? false;
       case NpDisplayMode.cover:
         switchable = false;
@@ -240,7 +275,84 @@ class _PhoneBodyState extends ConsumerState<_PhoneBody> {
   double _coverSize(BuildContext context) {
     final double h = MediaQuery.sizeOf(context).height;
     final double w = MediaQuery.sizeOf(context).width;
-    return (h * (widget.showLyrics ? 0.36 : 0.42)).clamp(200.0, w * 0.88);
+    // 需求（第十八批）：信息区上移后封面显示更大 —— 封面模式基准
+    // 高度占比 0.42 → 0.48（叠加封面 110% 缩放）。
+    return (h * (widget.showLyrics ? 0.36 : 0.48)).clamp(200.0, w * 0.92);
+  }
+
+  // ---- 封面⇄歌词 Hero 飞行动画（第十八批需求）----
+
+  /// 封面页大封面（常态渲染块）与歌词页顶部小封面的定位锚点
+  final GlobalKey _bigCoverKey = GlobalKey();
+  final GlobalKey _headerCoverKey = GlobalKey();
+
+  /// 飞行动画进行中（期间忽略再次切换，防抖）
+  bool _flightActive = false;
+
+  Rect? _rectOf(GlobalKey key) {
+    final BuildContext? ctx = key.currentContext;
+    final RenderObject? ro = ctx?.findRenderObject();
+    if (ro is RenderBox && ro.hasSize) {
+      return ro.localToGlobal(Offset.zero) & ro.size;
+    }
+    return null;
+  }
+
+  void _handleToggleLyrics() {
+    if (!widget.switchable || _flightActive) return;
+    final bool toLyrics = !widget.showLyrics;
+    final Track? track = ref.read(playerProvider).currentTrack;
+    final String? coverUrl = track?.cover;
+    // 起点矩形：切换前捕获（目标锚点此刻尚未挂树）
+    final Rect? fromRect = _rectOf(toLyrics ? _bigCoverKey : _headerCoverKey);
+    widget.onToggleLyrics?.call();
+    if (coverUrl == null || fromRect == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final Rect? toRect = _rectOf(toLyrics ? _headerCoverKey : _bigCoverKey);
+      if (toRect == null) return;
+      _runCoverFlight(from: fromRect, to: toRect, cover: coverUrl);
+    });
+  }
+
+  /// 封面移动 Hero 飞行（第十八批需求：封面页⇄歌词页切换时封面平滑
+  /// 移动到新位置）：Overlay 内 RectTween 驱动一枚封面图从起点矩形
+  /// 飞向终点矩形，圆角随尺寸收敛；落地即移除（真实封面已就位）。
+  void _runCoverFlight({
+    required Rect from,
+    required Rect to,
+    required String cover,
+  }) {
+    _flightActive = true;
+    final OverlayEntry entry = OverlayEntry(
+      builder: (BuildContext ctx) => TweenAnimationBuilder<Rect>(
+        tween: Tween<Rect>(begin: from, end: to),
+        duration: const Duration(milliseconds: 420),
+        curve: Curves.easeOutCubic,
+        builder: (BuildContext ctx, Rect? rect, _) {
+          if (rect == null) return const SizedBox.shrink();
+          final double side = rect.shortestSide;
+          final double radius =
+              side * (side > 80 ? kSquareCoverRadiusRatio : 0.175);
+          return Positioned.fromRect(
+            rect: rect,
+            child: IgnorePointer(
+              child: CoverImage(
+                src: cover,
+                size: side,
+                radius: radius.clamp(0.0, side / 2),
+                coverSize: CoverSize.large,
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    Overlay.of(context, rootOverlay: true).insert(entry);
+    Future<void>.delayed(const Duration(milliseconds: 440), () {
+      if (entry.mounted) entry.remove();
+      _flightActive = false;
+    });
   }
 
   @override
@@ -251,15 +363,14 @@ class _PhoneBodyState extends ConsumerState<_PhoneBody> {
     //  歌词视图铺满整个可视区，歌名/进度/控制区以透明浮层压在其上，
     //  歌词滚动时从歌名区域背后穿过；封面模式保持原有上下排布，
     //  仅把封面区向上避让浮层高度。
-    // 需求（第十六批）：歌词模式下底部浮层顶部改为歌词设置面板
-    //（内联播放页自定义歌词项 + 翻译开关，非直接跳转）；歌名/歌手/封面
-    // 移到顶栏来源下方（紧凑头部行）。封面模式保持 _InfoSection。
+    // 需求（第十八批）：封面页信息区（歌名/歌手/喜欢/评论）移到顶部
+    //（Apple Music 观感，封面更大），底部浮层只留 进度/控制/音量；
+    // 歌词模式底部浮层 = 歌词设置行（设置键 + 翻译开关 + 喜欢/评论，
+    // 设置键点击展开内联设置面板）。
     final Widget bottomOverlay = Column(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        widget.showLyrics
-            ? const _LyricsSettingsPanel()
-            : _InfoSection(),
+        if (widget.showLyrics) const _LyricsModeBottomBar(),
         const _ProgressSection(),
         const _ControlBar(),
         // 需求（第三十六批）：底部功能区整条移除，只保留音量条
@@ -272,22 +383,218 @@ class _PhoneBodyState extends ConsumerState<_PhoneBody> {
       children: <Widget>[
         // 需求（第十六批）：顶栏恒显示歌曲来源（歌词模式不再变歌手名）
         const _TopBar(),
-        // 需求（第十六批）：歌词样式时歌名/歌手/封面显示在来源下方
-        //（紧凑头部行，点击回到封面视图）
+        // 需求（第十八批）：封面页歌曲信息移至顶部；歌词页为紧凑歌曲头部行
         if (widget.showLyrics)
           _LyricsModeHeader(
-            onToggleLyrics: widget.onToggleLyrics,
-          ),
+            onToggleLyrics: widget.switchable ? _handleToggleLyrics : null,
+            coverKey: _headerCoverKey,
+          )
+        else
+          _InfoSection(),
         Expanded(
           child: _PlayerStackLayout(
             showLyrics: widget.showLyrics,
             cfg: cfg,
             coverSize: _coverSize(context),
-            onToggleLyrics: widget.onToggleLyrics,
+            onToggleLyrics: widget.switchable ? _handleToggleLyrics : null,
             bottomOverlay: bottomOverlay,
+            bigCoverKey: _bigCoverKey,
           ),
         ),
       ],
+    );
+  }
+}
+
+/// 手机横屏 Apple Music 布局（第十八批需求，参考图样式）：
+///  - 左列：大封面（占屏高 ~62%，支持左右滑动切歌/长按查看）；
+///  - 右列：歌名（跑马灯）+ 喜欢/评论 → 歌手 → 进度条（时间/音质居中）
+///    → 上一首/播放/下一首 → 音量条 → 底部三键（歌词/隔空播放/列表）；
+///  - 需求「点击即可进入歌词页」：底部歌词键（引用气泡）点击切换到
+///    歌词页（右列整列替换为歌词视图，头部可点回封面）；点封面同效。
+class _LandscapePhoneBody extends ConsumerStatefulWidget {
+  const _LandscapePhoneBody({required this.mode});
+
+  final NpDisplayMode mode;
+
+  @override
+  ConsumerState<_LandscapePhoneBody> createState() =>
+      _LandscapePhoneBodyState();
+}
+
+class _LandscapePhoneBodyState extends ConsumerState<_LandscapePhoneBody> {
+  /// 列内封面/歌词切换（null = 跟随显示模式，both 默认封面）
+  bool? _paneOverride;
+
+  /// 横屏大封面锚点（State 级持有，避免每次 build 重建 GlobalKey）
+  final GlobalKey _landscapeCoverKey = GlobalKey();
+
+  @override
+  Widget build(BuildContext context) {
+    final NpPlayerSettings cfg = ref.watch(npSettingsProvider);
+    final Track? track = ref.watch(
+      playerProvider.select((PlayerState s) => s.currentTrack),
+    );
+    final Size mq = MediaQuery.sizeOf(context);
+    // 横屏封面随高度收敛（参考图：封面占据左列大部分高度）
+    final double coverSize = (mq.height * 0.62).clamp(180.0, 340.0);
+    final bool showLyrics =
+        _paneOverride ?? (widget.mode == NpDisplayMode.lyrics);
+    final Color tint = Colors.white.withValues(alpha: 0.78);
+
+    final Widget coverPane = Center(
+      child: _CoverSwipeArea(
+        cfg: cfg,
+        size: coverSize,
+        onToggleLyrics: () => setState(() => _paneOverride = !showLyrics),
+        coverKey: _landscapeCoverKey,
+      ),
+    );
+
+    // 需求：底部三键（参考图底行）—— 歌词（进入歌词页）/ 隔空播放
+    //（更多操作菜单）/ 播放列表
+    final Widget bottomKeys = Row(
+      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      children: <Widget>[
+        _PlayerIconButton(
+          tooltip: showLyrics ? '回封面' : '歌词',
+          onTap: () => setState(() => _paneOverride = !showLyrics),
+          child: Icon(
+            Icons.format_quote_rounded,
+            size: 22,
+            color: showLyrics ? AppConstants.brandColor : tint,
+          ),
+        ),
+        _PlayerIconButton(
+          tooltip: '更多操作',
+          onTap: () => showPlayerMoreSheet(context),
+          child: Icon(Icons.airplay_rounded, size: 22, color: tint),
+        ),
+        _PlayerIconButton(
+          tooltip: '播放列表',
+          onTap: () => showQueueSheet(context),
+          child: Icon(Icons.queue_music_rounded, size: 22, color: tint),
+        ),
+      ],
+    );
+
+    final Widget rightColumn = showLyrics
+        ? Column(
+            children: <Widget>[
+              _LyricsModeHeader(
+                onToggleLyrics: () =>
+                    setState(() => _paneOverride = !showLyrics),
+              ),
+              Expanded(child: const KaraokeLyricsView()),
+              SizedBox(height: 34, child: bottomKeys),
+              const SizedBox(height: 8),
+            ],
+          )
+        : Padding(
+            padding: const EdgeInsets.fromLTRB(20, 2, 24, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                // 歌名 + 喜欢/评论（参考图右上：星标 + 更多 → 本实现
+                // 保留喜欢/评论语义，更多入口在底行与菜单键）
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: MarqueeText(
+                        track?.title ?? '未在播放',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 21,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    _LikeCommentActions(track: track, tint: tint),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  track?.artist ?? '',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.66),
+                    fontSize: 14,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                const _ProgressSection(),
+                // 参考图：横屏控制行仅 上一首/播放暂停/下一首 三键
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: <Widget>[
+                      _PlayerIconButton(
+                        tooltip: '上一首',
+                        onTap: () =>
+                            ref.read(playerProvider.notifier).previous(),
+                        child: const Icon(
+                          Icons.skip_previous_rounded,
+                          size: 34,
+                          color: Colors.white,
+                        ),
+                      ),
+                      _LandscapePlayButton(),
+                      _PlayerIconButton(
+                        tooltip: '下一首',
+                        onTap: () => ref.read(playerProvider.notifier).next(),
+                        child: const Icon(
+                          Icons.skip_next_rounded,
+                          size: 34,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const _VolumeStrip(),
+                SizedBox(height: 34, child: bottomKeys),
+              ],
+            ),
+          );
+
+    return Column(
+      children: <Widget>[
+        // 顶栏（收起键 + 居中来源标题 + 菜单键）
+        const _TopBar(),
+        Expanded(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: <Widget>[
+              Expanded(flex: 5, child: coverPane),
+              Expanded(flex: 6, child: rightColumn),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// 横屏播放/暂停键（复用 _RingPlayButton 的播放/暂停/busy 逻辑）
+class _LandscapePlayButton extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bool playing = ref.watch(
+      playerProvider.select((PlayerState s) => s.playing),
+    );
+    final bool busy = ref.watch(
+      playerProvider.select(
+        (PlayerState s) =>
+            s.processing == AppProcessingState.loading ||
+            s.processing == AppProcessingState.buffering,
+      ),
+    );
+    return _RingPlayButton(
+      playing: playing,
+      busy: busy,
+      onTap: () => ref.read(playerProvider.notifier).playPause(),
     );
   }
 }
@@ -301,6 +608,7 @@ class _PlayerStackLayout extends ConsumerStatefulWidget {
     required this.coverSize,
     required this.onToggleLyrics,
     required this.bottomOverlay,
+    required this.bigCoverKey,
   });
 
   final bool showLyrics;
@@ -308,6 +616,9 @@ class _PlayerStackLayout extends ConsumerStatefulWidget {
   final double coverSize;
   final VoidCallback? onToggleLyrics;
   final Widget bottomOverlay;
+
+  /// 封面页大封面锚点（第十八批：封面⇄歌词 Hero 飞行动画起点）
+  final GlobalKey bigCoverKey;
 
   @override
   ConsumerState<_PlayerStackLayout> createState() => _PlayerStackLayoutState();
@@ -372,13 +683,17 @@ class _PlayerStackLayoutState extends ConsumerState<_PlayerStackLayout> {
                         };
                         final double maxCover = (cons.maxHeight - reserve)
                             .clamp(0.0, cons.maxHeight);
+                        // 第十八批：size 为预缩放基准，实际渲染 = size ×
+                        // kCoverScale × 0.92 ≈ 1.012·size —— 钳制值按渲染
+                        // 系数收敛，保证 110% 封面也不越过可视高度。
                         final double size = widget.coverSize
-                            .clamp(0.0, maxCover)
+                            .clamp(0.0, maxCover / (kCoverScale * 0.92))
                             .toDouble();
                         return _CoverSwipeArea(
                           cfg: widget.cfg,
                           size: size,
                           onToggleLyrics: widget.onToggleLyrics,
+                          coverKey: widget.bigCoverKey,
                         );
                       },
                     ),
@@ -412,11 +727,15 @@ class _CoverSwipeArea extends ConsumerStatefulWidget {
     required this.cfg,
     required this.size,
     required this.onToggleLyrics,
+    required this.coverKey,
   });
 
   final NpPlayerSettings cfg;
   final double size;
   final VoidCallback? onToggleLyrics;
+
+  /// 常态大封面锚点（第十八批：Hero 飞行动画定位）
+  final GlobalKey coverKey;
 
   @override
   ConsumerState<_CoverSwipeArea> createState() => _CoverSwipeAreaState();
@@ -454,6 +773,11 @@ class _CoverSwipeAreaState extends ConsumerState<_CoverSwipeArea>
 
   /// 松手时的拖动偏移（滑出动画起点）
   double _releaseDx = 0;
+
+  /// 松手时刻的按压缩小系数（1 - 0.04p，第十八批抖动修复）：
+  /// 跟手态常态封面按 1-0.04p 缩小，松手切换到冻结封面若回满尺寸
+  /// 会瞬间变大又回缩（抖动）；收尾动画全程保持松手时刻的缩小系数。
+  double _releaseP = 0;
 
   bool get _transitioning => _outgoingCover != null;
 
@@ -504,6 +828,7 @@ class _CoverSwipeAreaState extends ConsumerState<_CoverSwipeArea>
       _switching = false;
       _dir = from > 0 ? 1 : -1;
       _releaseDx = from;
+      _releaseP = (from.abs() / _triggerDistance).clamp(0.0, 1.0);
       // ⚠️ 必须重置拖动偏移：回弹结束后常规态按 _dragDx 平移渲染，
       // 残留偏移会让封面永久停在松手位置（「未切歌封面卡住」根因）
       _dragDx = 0;
@@ -525,6 +850,7 @@ class _CoverSwipeAreaState extends ConsumerState<_CoverSwipeArea>
       _switching = true;
       _dir = dx > 0 ? 1 : -1;
       _releaseDx = dx;
+      _releaseP = (dx.abs() / _triggerDistance).clamp(0.0, 1.0);
       _dragDx = 0;
     });
     _slide.forward(from: 0);
@@ -544,6 +870,7 @@ class _CoverSwipeAreaState extends ConsumerState<_CoverSwipeArea>
       _incomingCover = null;
       _switching = false;
       _releaseDx = 0;
+      _releaseP = 0;
       _dragDx = 0; // 双保险：任何路径残留的拖动偏移一并归零
     });
   }
@@ -578,7 +905,13 @@ class _CoverSwipeAreaState extends ConsumerState<_CoverSwipeArea>
     // 可选一行/两行，默认一行；占位高度在封面尺寸计算时预留，避免溢出。
     final bool showPreview = widget.cfg.coverLyrics != NpCoverLyricsMode.none;
 
-    final double side = widget.size + 48; // 完全滑出屏幕所需距离
+    // 第十八批：封面 110% 后实际渲染边长（ CoverArtView 内部
+    // size × kCoverScale × 0.92）—— 渲染盒随之放大，否则 SizedBox
+    // 的紧约束会把 110% 钳回 100%（缩放失效根因）；
+    // 完全滑出屏幕所需距离按渲染边长重算。
+    final double rendered = widget.size * kCoverScale * 0.92;
+    final double boxSide = math.max(widget.size, rendered);
+    final double side = rendered + 48;
 
     return Center(
       child: GestureDetector(
@@ -590,8 +923,8 @@ class _CoverSwipeAreaState extends ConsumerState<_CoverSwipeArea>
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             SizedBox(
-              width: widget.size,
-              height: widget.size,
+              width: boxSide,
+              height: boxSide,
               child: AnimatedBuilder(
                 animation: _slide,
                 builder: (BuildContext ctx, Widget? _) {
@@ -601,11 +934,15 @@ class _CoverSwipeAreaState extends ConsumerState<_CoverSwipeArea>
                   // ---- 收尾态：切歌（旧滑出+新滑入）/ 回弹（旧回中心+新退屏外）
                   if (_outgoingCover != null) {
                     // 需求修复（暂停滑动封面短暂变大再变小）：过渡态冻结封面
-                    // 必须与常态 CoverArtView 同尺寸 —— 常态 = size*coverScale*0.92
+                    // 必须与常态 CoverArtView 同尺寸 —— 常态 = size*kCoverScale*0.92
                     // 再乘暂停缩小 0.90，旧实现冻结封面恒全尺寸 1:1，暂停时
                     // 松手回弹瞬间封面突然变大、回弹结束又缩回 0.90。
+                    // 第十八批抖动修复：跟手态常态封面还有按压缩小（1-0.04p），
+                    // 松手瞬间冻结封面若回满尺寸同样突变 —— 收尾动画全程
+                    // 保持松手时刻的缩小系数，松手↔收尾完全无跳变。
                     final double frozenFactor =
-                        widget.cfg.coverScale *
+                        kCoverScale *
+                        (1 - 0.04 * _releaseP) *
                         (ps.playing ? 1.0 : 0.90) *
                         0.92;
                     // 收尾终点：切歌 = 沿方向滑出屏幕；回弹 = 回到中心。
@@ -656,6 +993,7 @@ class _CoverSwipeAreaState extends ConsumerState<_CoverSwipeArea>
                   final double inOffset =
                       _dragDx - (_dragDx > 0 ? 1 : -1) * side;
                   return Stack(
+                    key: widget.coverKey,
                     alignment: Alignment.center,
                     children: <Widget>[
                       Transform.translate(
@@ -667,8 +1005,6 @@ class _CoverSwipeAreaState extends ConsumerState<_CoverSwipeArea>
                             cover: track?.cover,
                             playing: ps.playing,
                             size: widget.size,
-                            scale: widget.cfg.coverScale,
-                            shadow: widget.cfg.coverShadow,
                             onLongPress: track?.cover == null
                                 ? null
                                 : () => showCoverViewer(
@@ -686,7 +1022,8 @@ class _CoverSwipeAreaState extends ConsumerState<_CoverSwipeArea>
                             cover: neighbor,
                             size:
                                 widget.size *
-                                widget.cfg.coverScale *
+                                kCoverScale *
+                                (1 - 0.04 * p) *
                                 (ps.playing ? 1.0 : 0.90) *
                                 0.92,
                             style: widget.cfg.coverStyle,
@@ -702,7 +1039,7 @@ class _CoverSwipeAreaState extends ConsumerState<_CoverSwipeArea>
               const SizedBox(height: 12),
               _CoverLyricsPreview(
                 mode: widget.cfg.coverLyrics,
-                width: widget.size,
+                width: rendered,
               ),
             ],
           ],
@@ -798,8 +1135,6 @@ class _TabletBody extends ConsumerWidget {
               cover: track?.cover,
               playing: playing,
               size: coverSize,
-              scale: cfg.coverScale,
-              shadow: cfg.coverShadow,
               onLongPress: track?.cover == null
                   ? null
                   : () => showCoverViewer(
@@ -960,44 +1295,6 @@ class _InfoSection extends ConsumerStatefulWidget {
 }
 
 class _InfoSectionState extends ConsumerState<_InfoSection> {
-  int _lastSongId = 0;
-  DateTime _lastLikeRefresh = DateTime.fromMillisecondsSinceEpoch(0);
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _ensureLikeFresh();
-  }
-
-  /// 需求：播放喜欢歌曲时红心需点亮 —— 切歌时节流刷新喜欢列表，
-  /// 防止「喜欢列表尚未加载/加载失败导致红心未点亮」。
-  void _ensureLikeFresh() {
-    final Track? track = ref.read(playerProvider).currentTrack;
-    final int? songId = track?.neteaseId;
-    if (songId == null || songId <= 0) return;
-    if (songId == _lastSongId) return;
-    final AuthState auth = ref.read(authProvider);
-    if (!auth.loggedIn) return;
-    _lastSongId = songId;
-    final DateTime now = DateTime.now();
-    if (now.difference(_lastLikeRefresh).inSeconds < 15) return;
-    _lastLikeRefresh = now;
-    ref.read(authProvider.notifier).refreshLikeList();
-  }
-
-  Future<void> _toggleLike(Track track) async {
-    final int songId = track.neteaseId ?? 0;
-    if (songId <= 0) return;
-    // 第十五批需求：红心动效已移除，仅保留喜欢切换（乐观更新）
-    final String? error = await ref
-        .read(authProvider.notifier)
-        .toggleLikeSong(songId);
-    if (!mounted) return;
-    if (error != null) {
-      AppNotify.show(error);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final Track? track = ref.watch(
@@ -1006,22 +1303,10 @@ class _InfoSectionState extends ConsumerState<_InfoSection> {
     final bool vip = track?.isVipOnly ?? false;
     final TextTheme theme = Theme.of(context).textTheme;
     final Color tint = Colors.white.withValues(alpha: 0.78);
-    // 需求（第三十六批）：移除红心/评论键上方数量角标 ——
-    // songRedCountProvider / songCommentCountProvider 不再被播放页消费，
-    // 仅保留喜欢状态点亮（乐观更新）。
-    final int? songId = track?.neteaseId;
-    final bool liked =
-        (songId ?? 0) > 0 &&
-        ref.watch(
-          authProvider.select((AuthState s) => s.likedIds.contains(songId)),
-        );
 
     return Padding(
-      // 第十四批需求：「控件区上移」= 仅进度条以上的信息区上移，
-      // 进度条位置不动 —— 回退 v13 整层抬升（底边距 38→28）后，把
-      // 抬升量转移到信息区与进度条之间（下边距 2 → 12，信息块整体
-      // 抬高 10px，进度条及以下各层位置不变）
-      padding: const EdgeInsets.fromLTRB(24, 3, 12, 12),
+      // 需求（第十八批）：信息区上移至顶部（Apple Music 观感，封面更大）
+      padding: const EdgeInsets.fromLTRB(24, 2, 12, 4),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[
@@ -1097,29 +1382,9 @@ class _InfoSectionState extends ConsumerState<_InfoSection> {
             ),
           ),
           const SizedBox(width: 10),
-          // 喜欢（服务器红心，乐观更新；hover/按压反馈）
-          // 需求（第三十六批）：移除红心键上方的数量角标，仅保留红心本身。
-          _PlayerIconButton(
-            tooltip: liked ? '取消喜欢' : '喜欢',
-            onTap: track == null ? null : () => _toggleLike(track),
-            child: Icon(
-              liked
-                  ? Icons.favorite_rounded
-                  : Icons.favorite_border_rounded,
-              size: 22,
-              color: liked ? AppConstants.brandColor : tint,
-            ),
-          ),
-          const SizedBox(width: 10),
-          // 评论（hover/按压反馈）
-          // 需求（第三十六批）：移除评论键上方的数量角标，仅保留图标本身。
-          _PlayerIconButton(
-            tooltip: '评论',
-            onTap: track == null
-                ? null
-                : () => context.push('/comments', extra: track),
-            child: Icon(Icons.mode_comment_outlined, size: 21, color: tint),
-          ),
+          // 喜欢 + 评论（第十八批：共用 _LikeCommentActions，
+          // 歌词页设置行同款组件；服务器红心乐观更新，切歌节流刷新）
+          _LikeCommentActions(track: track, tint: tint),
           const SizedBox(width: 8),
         ],
       ),
@@ -1127,72 +1392,410 @@ class _InfoSectionState extends ConsumerState<_InfoSection> {
   }
 }
 
-/// 歌词模式紧凑歌曲头部（需求第十六批）：显示在顶栏来源下方 ——
-/// 小封面 + 歌名/歌手；点击头部回到封面视图（与点歌词区同效）。
-class _LyricsModeHeader extends ConsumerWidget {
-  const _LyricsModeHeader({this.onToggleLyrics});
+/// 喜欢 + 评论键（第十八批从 _InfoSection 提取共用）：
+///  - 喜欢：服务器红心乐观更新；切歌时节流刷新喜欢列表保障红心点亮；
+///  - 评论：跳转评论页；
+///  - 需求（第三十六批）：移除数量角标，仅保留图标本身（Apple Music 裸键）。
+class _LikeCommentActions extends ConsumerStatefulWidget {
+  const _LikeCommentActions({required this.track, required this.tint});
+
+  final Track? track;
+  final Color tint;
+
+  @override
+  ConsumerState<_LikeCommentActions> createState() =>
+      _LikeCommentActionsState();
+}
+
+class _LikeCommentActionsState extends ConsumerState<_LikeCommentActions> {
+  int _lastSongId = 0;
+  DateTime _lastLikeRefresh = DateTime.fromMillisecondsSinceEpoch(0);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _ensureLikeFresh();
+  }
+
+  /// 需求：播放喜欢歌曲时红心需点亮 —— 切歌时节流刷新喜欢列表，
+  /// 防止「喜欢列表尚未加载/加载失败导致红心未点亮」。
+  void _ensureLikeFresh() {
+    final Track? track = ref.read(playerProvider).currentTrack;
+    final int? songId = track?.neteaseId;
+    if (songId == null || songId <= 0) return;
+    if (songId == _lastSongId) return;
+    final AuthState auth = ref.read(authProvider);
+    if (!auth.loggedIn) return;
+    _lastSongId = songId;
+    final DateTime now = DateTime.now();
+    if (now.difference(_lastLikeRefresh).inSeconds < 15) return;
+    _lastLikeRefresh = now;
+    ref.read(authProvider.notifier).refreshLikeList();
+  }
+
+  Future<void> _toggleLike(Track track) async {
+    final int songId = track.neteaseId ?? 0;
+    if (songId <= 0) return;
+    // 第十五批需求：红心动效已移除，仅保留喜欢切换（乐观更新）
+    final String? error = await ref
+        .read(authProvider.notifier)
+        .toggleLikeSong(songId);
+    if (!mounted) return;
+    if (error != null) {
+      AppNotify.show(error);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Track? track = widget.track;
+    final Color tint = widget.tint;
+    // 需求（第三十六批）：移除红心/评论键上方数量角标，
+    // 仅保留喜欢状态点亮（乐观更新）。
+    final int? songId = track?.neteaseId;
+    final bool liked =
+        (songId ?? 0) > 0 &&
+        ref.watch(
+          authProvider.select((AuthState s) => s.likedIds.contains(songId)),
+        );
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        _PlayerIconButton(
+          tooltip: liked ? '取消喜欢' : '喜欢',
+          onTap: track == null ? null : () => _toggleLike(track),
+          child: Icon(
+            liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+            size: 22,
+            color: liked ? AppConstants.brandColor : tint,
+          ),
+        ),
+        const SizedBox(width: 10),
+        _PlayerIconButton(
+          tooltip: '评论',
+          onTap: track == null
+              ? null
+              : () => context.push('/comments', extra: track),
+          child: Icon(Icons.mode_comment_outlined, size: 21, color: tint),
+        ),
+      ],
+    );
+  }
+}
+
+/// 歌词模式紧凑歌曲头部（需求第十六批，第十八批增强）：
+///  - 小封面（40 → 56px，需求「顶部信息位置封面显示更大」）+ 歌名/歌手，
+///    歌名与封面页同款跑马灯滚动；
+///  - 点击头部回到封面视图（与点歌词区同效）；
+///  - 第十八批需求：左右滑动切换歌曲封面 —— 拖动期间当前头部内容跟手
+///    平移、邻曲封面从滑动方向反方向跟手露脸；松手过阈值（56px 或
+///    800px/s）滑出切歌，未过阈值平滑弹回。
+class _LyricsModeHeader extends ConsumerStatefulWidget {
+  const _LyricsModeHeader({this.onToggleLyrics, this.coverKey});
 
   final VoidCallback? onToggleLyrics;
 
+  /// 小封面锚点（第十八批：封面⇄歌词 Hero 飞行动画终点）
+  final GlobalKey? coverKey;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_LyricsModeHeader> createState() => _LyricsModeHeaderState();
+}
+
+class _LyricsModeHeaderState extends ConsumerState<_LyricsModeHeader>
+    with SingleTickerProviderStateMixin {
+  static const double _triggerDistance = 56;
+
+  late final AnimationController _anim =
+      AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 200),
+        value: 1,
+      )..addStatusListener((AnimationStatus st) {
+        if (st == AnimationStatus.completed) _onSettleDone();
+      });
+
+  double _dx = 0;
+  bool _switching = false;
+  int _dir = 1;
+  double _releaseDx = 0;
+
+  /// 邻曲封面（右滑 = 上一首，左滑 = 下一首）；无队列/单曲返回 null
+  String? _neighborCover(double dx) {
+    final PlayerState ps = ref.read(playerProvider);
+    if (!ps.hasQueue || ps.queue.length <= 1) return null;
+    final int len = ps.queue.length;
+    final bool backward = dx > 0;
+    final int neighborIndex = backward
+        ? (ps.index - 1 + len) % len
+        : (ps.index + 1) % len;
+    return ps.queue[neighborIndex].cover;
+  }
+
+  void _onDragUpdate(DragUpdateDetails d) {
+    if (_anim.isAnimating) return;
+    setState(() => _dx += d.delta.dx);
+  }
+
+  void _onDragEnd(DragEndDetails d) {
+    if (_anim.isAnimating) return;
+    final double dx = _dx;
+    final double vx = d.velocity.pixelsPerSecond.dx;
+    final bool pass = dx.abs() > _triggerDistance || vx.abs() > 800;
+    if (!pass) {
+      // 未过阈值：平滑弹回
+      setState(() {
+        _switching = false;
+        _dir = dx > 0 ? 1 : -1;
+        _releaseDx = dx;
+        _dx = 0;
+      });
+      _anim.forward(from: 0);
+      return;
+    }
+    final PlayerState ps = ref.read(playerProvider);
+    if (!ps.hasQueue || ps.queue.length <= 1) {
+      // 无邻曲：按未过阈值弹回（防头部卡在偏移位）
+      setState(() {
+        _switching = false;
+        _dir = dx > 0 ? 1 : -1;
+        _releaseDx = dx;
+        _dx = 0;
+      });
+      _anim.forward(from: 0);
+      return;
+    }
+    setState(() {
+      _switching = true;
+      _dir = dx > 0 ? 1 : -1;
+      _releaseDx = dx;
+      _dx = 0;
+    });
+    _anim.forward(from: 0);
+  }
+
+  void _onSettleDone() {
+    if (!mounted) return;
+    if (_switching) {
+      final PlayerNotifier notifier = ref.read(playerProvider.notifier);
+      if (_dir > 0) {
+        unawaited(notifier.previous());
+      } else {
+        unawaited(notifier.next());
+      }
+    }
+    setState(() {
+      _switching = false;
+      _releaseDx = 0;
+      _dx = 0;
+    });
+  }
+
+  @override
+  void dispose() {
+    _anim.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final Track? track = ref.watch(
       playerProvider.select((PlayerState s) => s.currentTrack),
     );
+    final bool settling = _anim.isAnimating;
+    // 收尾态（松手后）：偏移从松手位滑向终点（切歌 = 沿方向滑出头部；
+    // 回弹 = 归零）；跟手态 = 拖动偏移原样渲染。
+    final double dx = settling
+        ? ui.lerpDouble(
+            _releaseDx,
+            _switching ? -_dir * 76.0 : 0.0,
+            Curves.easeOutCubic.transform(_anim.value),
+          )!
+        : _dx;
+
+    final String? neighbor = (!settling && dx.abs() > 2)
+        ? _neighborCover(dx)
+        : null;
+
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: onToggleLyrics,
+      onTap: widget.onToggleLyrics,
+      onHorizontalDragUpdate: settling ? null : _onDragUpdate,
+      onHorizontalDragEnd: settling ? null : _onDragEnd,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(24, 2, 24, 4),
-        child: Row(
-          children: <Widget>[
-            ClipRRect(
-              borderRadius: BorderRadius.circular(7),
-              child: CoverImage(
-                src: track?.cover,
-                size: 40,
-                radius: 7,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  MarqueeText(
-                    track?.title ?? '未在播放',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 15.5,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 1),
-                  Text(
-                    track?.artist ?? '',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.60),
-                      fontSize: 11.5,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+        child: _HeaderContent(
+          track: track,
+          coverKey: widget.coverKey,
+          neighborCover: neighbor,
+          // 邻曲封面从滑动方向的反方向跟入：起点紧贴封面槽外侧（56px 槽
+          // + 8px 间距），随拖动同步滑入（拖满阈值时露出约半个封面）
+          neighborOffset: dx - (dx > 0 ? 1 : -1) * 64,
+          dx: dx,
         ),
       ),
     );
   }
 }
 
-/// 歌词设置面板（需求第十六批）：歌词模式下替换原信息区 ——
+/// 头部内容行（封面 + 歌名/歌手），供拖动/收尾两态复用：
+/// [neighborCover] 非空时封面槽内渲染邻曲封面从 [neighborOffset] 跟入。
+class _HeaderContent extends StatelessWidget {
+  const _HeaderContent({
+    required this.track,
+    required this.coverKey,
+    required this.neighborCover,
+    required this.neighborOffset,
+    this.dx = 0,
+  });
+
+  final Track? track;
+  final GlobalKey? coverKey;
+  final String? neighborCover;
+  final double neighborOffset;
+  final double dx;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: <Widget>[
+        SizedBox(
+          width: 56,
+          height: 56,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: <Widget>[
+              Transform.translate(
+                offset: Offset(dx, 0),
+                child: KeyedSubtree(
+                  key: coverKey,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: CoverImage(src: track?.cover, size: 56, radius: 10),
+                  ),
+                ),
+              ),
+              if (neighborCover != null)
+                Transform.translate(
+                  offset: Offset(neighborOffset, 0),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: CoverImage(src: neighborCover, size: 56, radius: 10),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Transform.translate(
+            offset: Offset(dx, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                MarqueeText(
+                  track?.title ?? '未在播放',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 1),
+                Text(
+                  track?.artist ?? '',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.60),
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// 歌词页底部行（需求第十八批 ③④⑤）：歌词模式下替代原内联设置面板 ——
+///  - 左：歌词设置键（点击展开/收起内联歌词设置面板）；
+///  - 右侧紧随：翻译开关按键（点击开/关显示翻译副行）；
+///  - 行最右：喜欢 + 评论（与封面页信息区同款 _LikeCommentActions）。
+class _LyricsModeBottomBar extends ConsumerStatefulWidget {
+  const _LyricsModeBottomBar();
+
+  @override
+  ConsumerState<_LyricsModeBottomBar> createState() =>
+      _LyricsModeBottomBarState();
+}
+
+class _LyricsModeBottomBarState extends ConsumerState<_LyricsModeBottomBar> {
+  bool _showSettings = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final NpPlayerSettings cfg = ref.watch(npSettingsProvider);
+    final NpSettingsNotifier notifier = ref.read(npSettingsProvider.notifier);
+    final Track? track = ref.watch(
+      playerProvider.select((PlayerState s) => s.currentTrack),
+    );
+    final Color tint = Colors.white.withValues(alpha: 0.78);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 2, 12, 0),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          // 需求③：进入歌词页默认不显示设置项，仅显示设置按键；
+          // 点击设置键展开内联面板，再次点击收起
+          if (_showSettings)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: _LyricsSettingsPanel(),
+            ),
+          SizedBox(
+            height: 44,
+            child: Row(
+              children: <Widget>[
+                // 需求③：歌词设置按键（展开时高亮品牌色）
+                _PlayerIconButton(
+                  tooltip: _showSettings ? '收起歌词设置' : '歌词设置',
+                  onTap: () => setState(() => _showSettings = !_showSettings),
+                  child: Icon(
+                    Icons.tune_rounded,
+                    size: 21,
+                    color: _showSettings ? AppConstants.brandColor : tint,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                // 需求④：翻译开关按键（设置键右侧，点击开/关）
+                _MiniSwitch(
+                  label: '翻译',
+                  value: cfg.showTranslation,
+                  onChanged: notifier.setShowTranslation,
+                ),
+                const Spacer(),
+                // 需求⑤：行最右侧 = 喜欢 + 评论
+                _LikeCommentActions(track: track, tint: tint),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 歌词设置面板（需求第十六批内联化，第十八批改为设置键点击展开）：
 /// 内联「播放页自定义 → 歌词」的排版/效果设置项（非直接跳转）：
 ///  - 字号 / 行间距 / 非活跃行淡出 滑杆；
 ///  - 对齐方式（左对齐/居中）chips；
-///  - 显示翻译副行 / 时刻保持居中 / 高亮已播放歌词 紧凑开关；
-/// 布局三行紧凑排布，避免挤压歌词可视区。
+///  - 时刻保持居中 / 高亮已播放歌词 紧凑开关；
+/// （翻译开关第十八批上移至设置行，面板内不再重复）
 class _LyricsSettingsPanel extends ConsumerWidget {
   const _LyricsSettingsPanel();
 
@@ -1213,8 +1816,7 @@ class _LyricsSettingsPanel extends ConsumerWidget {
                 label: '字号',
                 value: (cfg.lyricFontSize - 12) / 28,
                 display: '${cfg.lyricFontSize.round()}px',
-                onChanged: (double v) =>
-                    notifier.setLyricFontSize(12 + v * 28),
+                onChanged: (double v) => notifier.setLyricFontSize(12 + v * 28),
               ),
               const SizedBox(width: 14),
               _MiniSlider(
@@ -1226,7 +1828,7 @@ class _LyricsSettingsPanel extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 2),
-          // 行 2：淡出滑杆 + 对齐 + 翻译开关
+          // 行 2：淡出滑杆 + 对齐（翻译开关第十八批上移至歌词设置行）
           Row(
             children: <Widget>[
               _MiniSlider(
@@ -1243,12 +1845,6 @@ class _LyricsSettingsPanel extends ConsumerWidget {
                 ],
                 value: cfg.lyricAlign,
                 onChanged: notifier.setLyricAlign,
-              ),
-              const SizedBox(width: 8),
-              _MiniSwitch(
-                label: '翻译',
-                value: cfg.showTranslation,
-                onChanged: notifier.setShowTranslation,
               ),
             ],
           ),
@@ -1305,11 +1901,8 @@ class _MiniSlider extends StatelessWidget {
             child: SliderTheme(
               data: SliderTheme.of(context).copyWith(
                 trackHeight: 2.5,
-                overlayShape:
-                    const RoundSliderOverlayShape(overlayRadius: 11),
-                thumbShape: const RoundSliderThumbShape(
-                  enabledThumbRadius: 6,
-                ),
+                overlayShape: const RoundSliderOverlayShape(overlayRadius: 11),
+                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
               ),
               child: Slider(
                 value: value.clamp(0.0, 1.0),
@@ -1362,8 +1955,7 @@ class _MiniSegmented<T> extends StatelessWidget {
               behavior: HitTestBehavior.opaque,
               onTap: () => onChanged(v),
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(7),
                   color: v == value
@@ -1377,8 +1969,7 @@ class _MiniSegmented<T> extends StatelessWidget {
                         ? Colors.white
                         : Colors.white.withValues(alpha: 0.55),
                     fontSize: 11,
-                    fontWeight:
-                        v == value ? FontWeight.w700 : FontWeight.w400,
+                    fontWeight: v == value ? FontWeight.w700 : FontWeight.w400,
                   ),
                 ),
               ),
@@ -1550,8 +2141,14 @@ class _CoverLyricsPreview extends ConsumerWidget {
   ///    无翻译时显示下一非空行 —— 中文歌 = 两行原文；
   ///  - 原文（主行）有逐字歌词（yrc）时主行走逐字播放动画（[_KaraokeText]），
   ///    无逐字（LRC / 元数据行 / 空行）回退进度同步滚动（[_SyncScrollText]）。
-  ({YrcLine? karaoke, String main, String sub, int mainTime, int mainEnd,
-      int karaokeEnd})
+  ({
+    YrcLine? karaoke,
+    String main,
+    String sub,
+    int mainTime,
+    int mainEnd,
+    int karaokeEnd,
+  })
   _resolve(ParsedLyrics lyrics, Duration position, {int? durationMs}) {
     if (lyrics.hasYrc) {
       final int idx = activeYrcIndex(lyrics.yrcLines, position);
@@ -1594,11 +2191,16 @@ class _CoverLyricsPreview extends ConsumerWidget {
       final int end = (durationMs != null && durationMs > 0)
           ? math.min(endRaw, durationMs + 800)
           : endRaw;
-      // 第十六批：逐字词尾钳制用的行尾 —— 下一行起始与音频时长的较小值
-      //（比 mainEnd 的 +800ms 余量更紧，保证末词在行唱完时擦满）。
+      // 第十六批：逐字词尾钳制用的行尾 —— 行的自然结束与音频时长的
+      // 较小值，保证末词在行唱完时擦满。
+      // 第十八批修复：末行不再用 start+8s 合成地平线 —— 英文歌末行
+      // 常演唱超过 8 秒，词尾被截断后擦除动画被砍成瞬时跳变（观感
+      // 「最后一个字未完全擦除」）。改用 [yrcLineNaturalEndMs]：
+      // 有下一行取下一行起始，末行取 max(start+8s, 全部词尾)。
+      final int karaokeNatural = yrcLineNaturalEndMs(lyrics.yrcLines, idx);
       final int karaokeEnd = (durationMs != null && durationMs > 0)
-          ? math.min(endRaw, durationMs)
-          : endRaw;
+          ? math.min(karaokeNatural, durationMs)
+          : karaokeNatural;
       return (
         karaoke: cur.isMetadata || cur.words.isEmpty ? null : cur,
         main: cur.text,
@@ -1805,11 +2407,7 @@ Widget _rollTransition(Widget child, Animation<double> anim, Key currentKey) {
 /// 按「已唱像素宽度 / 整行宽度」映射（评估点 = 当前进度 +1s，即提前
 /// 1s 滚动），阅读窗口随演唱位置向右推进，已唱区域始终可见。
 class _KaraokeText extends ConsumerStatefulWidget {
-  const _KaraokeText({
-    required this.line,
-    required this.width,
-    this.lineEnd,
-  });
+  const _KaraokeText({required this.line, required this.width, this.lineEnd});
 
   final YrcLine line;
 
@@ -2216,31 +2814,31 @@ class _QualityButton extends ConsumerWidget {
     // 杜比档显示杜比双 D 标志（自绘），低阶档保留短名。
     final Widget content = switch (quality) {
       AudioQuality.lossless => const _QualityGlyphBadge(
-          text: 'FLAC',
-          italic: true,
-          letterSpacing: 1.2,
-        ),
+        text: 'FLAC',
+        italic: true,
+        letterSpacing: 1.2,
+      ),
       AudioQuality.hires => const _QualityGlyphBadge(
-          text: 'Hi-Res',
-          italic: true,
-          color: Color(0xFFC9A253),
-          letterSpacing: 0.6,
-        ),
+        text: 'Hi-Res',
+        italic: true,
+        color: Color(0xFFC9A253),
+        letterSpacing: 0.6,
+      ),
       AudioQuality.dolby => const _DolbyGlyphBadge(),
       AudioQuality.jyeffect => const _QualityGlyphBadge(text: '臻音'),
       AudioQuality.vivid => const _QualityGlyphBadge(text: '全景声'),
       AudioQuality.jymaster => const _QualityGlyphBadge(
-          text: '母带',
-          color: Color(0xFFC9A253),
-        ),
+        text: '母带',
+        color: Color(0xFFC9A253),
+      ),
       AudioQuality.sky => const _QualityGlyphBadge(text: '环绕声'),
       _ => Text(
-          quality.shortLabel,
-          style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.55),
-            fontSize: 11.5,
-          ),
+        quality.shortLabel,
+        style: TextStyle(
+          color: Colors.white.withValues(alpha: 0.55),
+          fontSize: 11.5,
         ),
+      ),
     };
 
     return Transform.translate(
@@ -2326,9 +2924,10 @@ class _DolbyMarkPainter extends CustomPainter {
       (size.width * 0.74, false),
     ]) {
       final Rect outerRect = Rect.fromCenter(
-          center: Offset(cx, cy),
-          width: glyphW,
-          height: glyphH);
+        center: Offset(cx, cy),
+        width: glyphW,
+        height: glyphH,
+      );
       final Rect innerRect = Rect.fromCenter(
         center: Offset(cx, cy),
         width: glyphW * 0.52,
@@ -2337,15 +2936,23 @@ class _DolbyMarkPainter extends CustomPainter {
       final Radius big = Radius.circular(glyphH / 2);
       final Radius small = Radius.circular(glyphH * 0.25);
       final RRect outer = mirror
-          ? RRect.fromRectAndCorners(outerRect,
-              topLeft: big, bottomLeft: big)
-          : RRect.fromRectAndCorners(outerRect,
-              topRight: big, bottomRight: big);
+          ? RRect.fromRectAndCorners(outerRect, topLeft: big, bottomLeft: big)
+          : RRect.fromRectAndCorners(
+              outerRect,
+              topRight: big,
+              bottomRight: big,
+            );
       final RRect inner = mirror
-          ? RRect.fromRectAndCorners(innerRect,
-              topLeft: small, bottomLeft: small)
-          : RRect.fromRectAndCorners(innerRect,
-              topRight: small, bottomRight: small);
+          ? RRect.fromRectAndCorners(
+              innerRect,
+              topLeft: small,
+              bottomLeft: small,
+            )
+          : RRect.fromRectAndCorners(
+              innerRect,
+              topRight: small,
+              bottomRight: small,
+            );
       canvas.drawPath(
         Path.combine(
           PathOperation.difference,

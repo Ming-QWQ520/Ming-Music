@@ -44,22 +44,40 @@ class PlayerBackground extends ConsumerWidget {
     final double bgDim = ref.watch(
       npSettingsProvider.select((NpPlayerSettings s) => s.bgDim),
     );
+    // 需求（第三十五批）：封面主色取色开关
+    final bool dominantOn = ref.watch(
+      npSettingsProvider.select((NpPlayerSettings s) => s.useDominantColor),
+    );
+    // 需求（第十八批）：开启主色取色时播放页背景 = 取色后的颜色背景
+    //（Apple Music 同款：背景即封面主色的纵向渐变，替代模糊封面/流体/图片），
+    // 进度条已播段仍同源主色。无主色/未开启时回落原三种背景。
+    final Color? dominant = dominantOn
+        ? ref.watch(dominantColorProvider).value
+        : null;
 
     final double f = blurFactor.clamp(0.0, 1.0);
     final double df = dimFactor.clamp(0.0, 1.0);
 
-    final Widget child = switch (config.type) {
-      BackgroundType.blurCover => _BlurCoverBackground(
-        cover: track?.cover,
-        blurSigma: (bgBlur * f).clamp(0, 40),
+    final Widget child;
+    if (dominant != null) {
+      child = _DominantColorBackground(
+        color: dominant,
         dim: (bgDim / 100) * df,
-      ),
-      BackgroundType.fluid => _FluidBackground(dim: (bgDim / 100) * df),
-      BackgroundType.image => _ImageBackground(
-        path: config.imagePath,
-        dim: (bgDim / 100) * df,
-      ),
-    };
+      );
+    } else {
+      child = switch (config.type) {
+        BackgroundType.blurCover => _BlurCoverBackground(
+          cover: track?.cover,
+          blurSigma: (bgBlur * f).clamp(0, 40),
+          dim: (bgDim / 100) * df,
+        ),
+        BackgroundType.fluid => _FluidBackground(dim: (bgDim / 100) * df),
+        BackgroundType.image => _ImageBackground(
+          path: config.imagePath,
+          dim: (bgDim / 100) * df,
+        ),
+      };
+    }
 
     return RepaintBoundary(
       child: Stack(
@@ -86,13 +104,20 @@ class PlayerBackground extends ConsumerWidget {
               // _BlurCoverBackground 内部 CoverImage keepOldWhileLoading
               // 无缝换图（旧图保留到新图就绪），背景类型/自定义图片变化仍走
               // AnimatedSwitcher 平滑过渡。
-              key: ValueKey<Object>(config.identityKey),
+              // 第十八批：主色背景按颜色值做 key —— 切歌主色变化时整体
+              // 交叉淡化到新颜色背景。
+              key: ValueKey<Object>(
+                dominant != null
+                    ? Object.hash('dominant', dominant)
+                    : config.identityKey,
+              ),
               color: const Color(0xFF0B0A14),
               child: child,
             ),
           ),
-          // 需求（第三十五批）：封面主色渐变叠层（随播放页入场动画同步渐入）
-          _DominantTintOverlay(dim: df),
+          // 需求（第三十五批）：封面主色渐变叠层（随播放页入场动画同步渐入）。
+          // 第十八批：主色已是背景本身时不再叠加（避免双重上色）。
+          if (dominant == null) _DominantTintOverlay(dim: df),
         ],
       ),
     );
@@ -132,6 +157,63 @@ class _DominantTintOverlay extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------- 主色背景
+
+/// 封面主色背景（第十八批需求：开启取色时播放页背景即主色颜色背景，
+/// Apple Music 同款观感 —— 参考图中整页棕色调来自专辑封面主色）：
+///  - 纵向三段渐变：上段亮化 +6%、中段主色、下段压暗 -22%；
+///  - 变暗纱罩（bgDim）保证白色前景可读性；
+///  - 零滤镜成本（纯渐变），切歌主色变化由外层 AnimatedSwitcher 交叉淡化。
+class _DominantColorBackground extends StatelessWidget {
+  const _DominantColorBackground({required this.color, required this.dim});
+
+  final Color color;
+
+  /// 变暗程度 0 - 1（与其它背景同源 bgDim）
+  final double dim;
+
+  @override
+  Widget build(BuildContext context) {
+    final double d = dim.clamp(0.0, 0.85);
+    final HSLColor hsl = HSLColor.fromColor(color);
+    final Color top = hsl
+        .withLightness((hsl.lightness + 0.06).clamp(0.0, 1.0))
+        .toColor();
+    final Color bottom = hsl
+        .withLightness((hsl.lightness - 0.22).clamp(0.0, 1.0))
+        .toColor();
+    return Stack(
+      fit: StackFit.expand,
+      children: <Widget>[
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: <Color>[top, color, bottom],
+              stops: const <double>[0.0, 0.42, 1.0],
+            ),
+          ),
+        ),
+        // 暗色纱罩保证前景可读性（强度可调，同其它背景）
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: <Color>[
+                Colors.black.withValues(alpha: d * 0.55),
+                Colors.black.withValues(alpha: d * 0.35),
+                Colors.black.withValues(alpha: (d * 0.85).clamp(0.0, 0.9)),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

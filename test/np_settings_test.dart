@@ -12,8 +12,6 @@ void main() {
 
       expect(restored.displayMode, s.displayMode);
       expect(restored.coverStyle, s.coverStyle);
-      expect(restored.coverScale, s.coverScale);
-      expect(restored.coverShadow, s.coverShadow);
       expect(restored.bgBlur, s.bgBlur);
       expect(restored.bgDim, s.bgDim);
       expect(restored.lyricFontSize, s.lyricFontSize);
@@ -33,14 +31,15 @@ void main() {
       expect(s.toMap().containsKey('heartEffect'), isFalse);
       // 第三十五批需求：miniStyle 字段已移除，旧档键不再出现在 toMap
       expect(s.toMap().containsKey('miniStyle'), isFalse);
+      // 第十八批需求：coverScale/coverShadow 已移除，旧档键不再出现在 toMap
+      expect(s.toMap().containsKey('coverScale'), isFalse);
+      expect(s.toMap().containsKey('coverShadow'), isFalse);
     });
 
     test('自定义值往返：全部非默认字段保全', () {
       const NpPlayerSettings s = NpPlayerSettings(
         displayMode: NpDisplayMode.lyrics,
         coverStyle: NpCoverStyle.square,
-        coverScale: 1.15,
-        coverShadow: false,
         bgBlur: 8,
         bgDim: 30,
         lyricFontSize: 24,
@@ -63,8 +62,6 @@ void main() {
       expect(restored.displayMode, NpDisplayMode.lyrics);
       // 需求迁移：封面只保留正方形/方形圆角；圆形等旧值一律回退方形圆角
       expect(restored.coverStyle, NpCoverStyle.square);
-      expect(restored.coverScale, closeTo(1.15, 1e-9));
-      expect(restored.coverShadow, isFalse);
       expect(restored.bgBlur, 8);
       expect(restored.bgDim, 30);
       expect(restored.lyricFontSize, 24);
@@ -103,7 +100,7 @@ void main() {
         <Object?, Object?>{
           'displayMode': 'not-a-mode',
           'coverStyle': '???',
-          'coverScale': 99, // 越界 → clamp 到 1.2
+          'coverScale': 99, // 已移除字段 → 旧键自然忽略
           'lyricFontSize': -5, // 越界 → clamp 到 12
           'yrcPlayed': 0xFF112233,
           'useDominantColor': 'nope', // 非布尔 → 回落默认开启
@@ -112,7 +109,8 @@ void main() {
       );
       expect(fromGarbage.displayMode, NpDisplayMode.both);
       expect(fromGarbage.coverStyle, NpCoverStyle.rounded);
-      expect(fromGarbage.coverScale, closeTo(1.2, 1e-9));
+      // 第十八批：coverScale 已移除 —— 旧键读取不报错、不参与解析
+      expect(fromGarbage.toMap().containsKey('coverScale'), isFalse);
       expect(fromGarbage.lyricFontSize, 12);
       expect(fromGarbage.yrcPlayed, const Color(0xFF112233));
       expect(fromGarbage.useDominantColor, isTrue);

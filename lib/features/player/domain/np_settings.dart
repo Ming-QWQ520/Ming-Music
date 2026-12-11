@@ -100,8 +100,6 @@ class NpPlayerSettings {
     this.displayMode = NpDisplayMode.both,
     // 需求：封面默认样式为方形圆角
     this.coverStyle = NpCoverStyle.rounded,
-    this.coverScale = 1.0,
-    this.coverShadow = true,
     this.bgBlur = 25,
     this.bgDim = 75,
     // 需求：歌词默认字号 20px
@@ -146,11 +144,9 @@ class NpPlayerSettings {
   /// 封面样式
   final NpCoverStyle coverStyle;
 
-  /// 封面缩放（0.70 - 1.20）
-  final double coverScale;
-
-  /// 封面投影
-  final bool coverShadow;
+  // 第十八批需求：自定义封面大小与封面投影设置项已移除 ——
+  // 封面固定 110%（kCoverScale，见 widgets/cover_art_view.dart）、
+  // 投影恒开；旧档存的 coverScale/coverShadow 键读取时自然忽略。
 
   // ---- 背景 ----
 
@@ -215,8 +211,6 @@ class NpPlayerSettings {
   NpPlayerSettings copyWith({
     NpDisplayMode? displayMode,
     NpCoverStyle? coverStyle,
-    double? coverScale,
-    bool? coverShadow,
     double? bgBlur,
     double? bgDim,
     double? lyricFontSize,
@@ -238,8 +232,6 @@ class NpPlayerSettings {
     return NpPlayerSettings(
       displayMode: displayMode ?? this.displayMode,
       coverStyle: coverStyle ?? this.coverStyle,
-      coverScale: coverScale ?? this.coverScale,
-      coverShadow: coverShadow ?? this.coverShadow,
       bgBlur: bgBlur ?? this.bgBlur,
       bgDim: bgDim ?? this.bgDim,
       lyricFontSize: lyricFontSize ?? this.lyricFontSize,
@@ -264,8 +256,6 @@ class NpPlayerSettings {
     '_v': version,
     'displayMode': displayMode.name,
     'coverStyle': coverStyle.name,
-    'coverScale': coverScale,
-    'coverShadow': coverShadow,
     'bgBlur': bgBlur,
     'bgDim': bgDim,
     'lyricFontSize': lyricFontSize,
@@ -329,16 +319,13 @@ class NpPlayerSettings {
         orElse: () => NpDisplayMode.both,
       ),
       // 版本迁移（需求：封面只保留正方形/方形圆角）——
-      // 历史 circle（圆形）/黑胶等旧值统一回退方形圆角
+      // 历史 circle（圆形）/黑胶等旧值统一回退方形圆角；
+      // 第十八批：coverScale/coverShadow 设置项移除，旧键自然忽略
       coverStyle: switch (map['coverStyle']) {
         'square' => NpCoverStyle.square,
         'rounded' => NpCoverStyle.rounded,
         _ => NpCoverStyle.rounded,
       },
-      coverScale: clampD(map['coverScale'], 0.70, 1.20, defaults.coverScale),
-      coverShadow: map['coverShadow'] is bool
-          ? map['coverShadow']! as bool
-          : defaults.coverShadow,
       bgBlur: clampD(map['bgBlur'], 0, 40, defaults.bgBlur),
       bgDim: clampD(map['bgDim'], 0, 100, defaults.bgDim),
       lyricFontSize: clampD(

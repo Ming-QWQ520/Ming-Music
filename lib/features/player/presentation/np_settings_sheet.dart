@@ -4,7 +4,8 @@
 /// 「标签 + 当前值 + >」，点击弹底部选择弹窗（_PickerRow）；
 /// 所有小注释字（hint）已按需求移除。
 ///  - 显示：布局 → Mini 播放条样式；
-///  - 封面：样式 → 封面歌词 → 大小 → 投影 → MV 标识；
+///  - 封面：样式 → 封面歌词 → MV 标识；
+///   （第十八批：封面大小/投影设置项已移除 —— 固定 110%/恒开）
 ///  - 背景：类型 → 自定义图 → 效果（模糊 → 变暗）；
 ///  - 歌词：排版（字号/行距/对齐/翻译/居中）→ 效果（淡出/模糊/高亮）
 ///    → 逐字颜色。
@@ -166,20 +167,8 @@ class _CoverPane extends ConsumerWidget {
           onChanged: (NpCoverLyricsMode v) =>
               ref.read(npSettingsProvider.notifier).setCoverLyrics(v),
         ),
-        _SliderRow(
-          label: '封面大小',
-          value: (cfg.coverScale - 0.7) / 0.5,
-          display: '${(cfg.coverScale * 100).round()}%',
-          onChanged: (double v) => ref
-              .read(npSettingsProvider.notifier)
-              .setCoverScale(0.7 + v * 0.5),
-        ),
-        _SwitchRow(
-          label: '封面投影',
-          value: cfg.coverShadow,
-          onChanged: (bool v) =>
-              ref.read(npSettingsProvider.notifier).setCoverShadow(v),
-        ),
+        // 第十八批需求：封面大小/封面投影设置项移除
+        //（封面固定 110%、投影恒开，旧档键自然忽略）
         // 需求：UI 排列优化 —— MV 标识是歌名旁徽标，归入本页末尾而非夹在封面属性中
         _SwitchRow(
           label: 'MV 标识',
@@ -272,7 +261,7 @@ class _BackgroundPane extends ConsumerWidget {
             ),
           ),
           subtitle: Text(
-            '主色用作背景颜色叠层与进度条颜色（关闭后回落白系）',
+            '开启后播放页背景即封面主色，进度条已播段同色（关闭后回落默认背景与白系）',
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.38),
               fontSize: 11.5,

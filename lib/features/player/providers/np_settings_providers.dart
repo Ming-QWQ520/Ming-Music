@@ -69,11 +69,8 @@ class NpSettingsNotifier extends Notifier<NpPlayerSettings> {
   void setCoverStyle(NpCoverStyle style) =>
       _commit(state.copyWith(coverStyle: style));
 
-  void setCoverScale(double scale) =>
-      _commit(state.copyWith(coverScale: scale.clamp(0.70, 1.20)));
-
-  void setCoverShadow(bool shadow) =>
-      _commit(state.copyWith(coverShadow: shadow));
+  // 第十八批需求：自定义封面大小/封面投影设置项移除 ——
+  // setCoverScale/setCoverShadow 删除，旧持久化 JSON 键由 fromMap 自然忽略。
 
   // 第三十五批需求：Mini 播放条样式设置已移除 —— 只保留经典条，
   // 历史 setMiniStyle 删除；旧持久化 JSON 中的 miniStyle 键由

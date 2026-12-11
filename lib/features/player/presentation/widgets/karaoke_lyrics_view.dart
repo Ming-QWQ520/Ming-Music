@@ -54,7 +54,8 @@ double _measureTextHeight(
   int maxLines = 8,
 }) {
   if (text.isEmpty) return 0;
-  final String key = '${text.hashCode}|${style.fontSize}|'
+  final String key =
+      '${text.hashCode}|${style.fontSize}|'
       '${style.fontWeight?.value}|${maxWidth.toStringAsFixed(1)}|'
       '${style.height}|$maxLines';
   final double? cached = _kTextHeightCache[key];
@@ -91,13 +92,17 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView> {
   DateTime _suppressUntil = DateTime.fromMillisecondsSinceEpoch(0);
   int _lastActive = -2;
 
-  /// 最近一次用户拖动时刻（第十六批：3s 归位计时基准）
+  /// 最近一次用户拖动时刻（第十六批：归位计时基准；第十八批：回归 2s）
   DateTime _lastUserScrollAt = DateTime.fromMillisecondsSinceEpoch(0);
 
   /// 是否有待执行的「手动滚动后归位」（拖动置位，归位执行后清除）
   bool _pendingReturn = false;
 
-  static const Duration _kReturnDelay = Duration(seconds: 3);
+  static const Duration _kReturnDelay = Duration(seconds: 2);
+
+  /// 用户正在拖动/惯性滚动中（第十八批需求：滑动期间右侧时间显示
+  /// 居中行的时间而非播放进度；ScrollEnd 后复位）
+  bool _userScrolling = false;
 
   /// 边缘扩散淡出的滚动偏移快照：滚动偏移变化超过阈值时触发重建，
   /// 重算各行距上下边界的接近度（第十五批需求）
@@ -123,30 +128,34 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView> {
     final DateTime now = DateTime.now();
     final bool lineChanged = active != _lastActive;
     // 需求（第十六批）：滑动歌词产生的移动归位 —— 无论有没有滚到下一行，
-    // 距最后一次拖动 3s 后一律归位当前行（拖动持续期间 _lastUserScrollAt
+    // 距最后一次拖动 2s 后一律归位当前行（拖动持续期间 _lastUserScrollAt
     // 不断刷新，不会与手势冲突；不依赖 suppression 窗口，归位准时）。
-    final bool returnDue = _pendingReturn &&
-        now.isAfter(_lastUserScrollAt.add(_kReturnDelay));
+    final bool returnDue =
+        _pendingReturn && now.isAfter(_lastUserScrollAt.add(_kReturnDelay));
     if (!lineChanged && !returnDue) return;
     final bool firstTime = !_initialJumpDone;
     _lastActive = active;
     _initialJumpDone = true;
     // 行变化跟随受 suppression 窗口约束（拖动/惯性期间不抢滚动）；
-    // 3s 归位不 consume suppression（拖动持续时 _lastUserScrollAt 一直在刷新）
+    // 归位不 consume suppression（拖动持续时 _lastUserScrollAt 一直在刷新）
     if (lineChanged && !returnDue && now.isBefore(_suppressUntil)) return;
     if (!_scroll.hasClients) return;
 
     // 需求（歌名区透明可见歌词）：自动滚动以「可视区」为中心 ——
     // 底部被信息区/控制栏覆盖的部分不参与居中计算
     final double viewport = _scroll.position.viewportDimension;
-    final double effVp =
-        (viewport - widget.bottomInset).clamp(viewport * 0.35, viewport);
+    final double effVp = (viewport - widget.bottomInset).clamp(
+      viewport * 0.35,
+      viewport,
+    );
     final double top = heights
         .sublist(0, active)
         .fold<double>(0, (double a, double h) => a + h);
     final double target =
-        (_edgeTopPadding + top - effVp / 2 + heights[active] / 2)
-            .clamp(0.0, _scroll.position.maxScrollExtent);
+        (_edgeTopPadding + top - effVp / 2 + heights[active] / 2).clamp(
+          0.0,
+          _scroll.position.maxScrollExtent,
+        );
 
     // 首次定位：jumpTo 无动画（封面⇄歌词切换直接显示当前播放歌词，固定行为）
     if (firstTime) {
@@ -218,16 +227,22 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView> {
           // /最后一行也能滚动到可视区中心；拖动仍自由，松手后恢复跟随。
           // 可视区 = 列表高度 - 底部覆盖（歌名/控制区透明背景下歌词从其后穿过）。
           final double viewportH = constraints.maxHeight;
-          final double effVp = (viewportH - widget.bottomInset)
-              .clamp(viewportH * 0.35, viewportH);
+          final double effVp = (viewportH - widget.bottomInset).clamp(
+            viewportH * 0.35,
+            viewportH,
+          );
           EdgeInsets listPadding;
           if (cfg.lyricAlwaysCenter && heights.isNotEmpty) {
-            final double pTop =
-                (effVp / 2 - heights.first / 2).clamp(0.0, double.infinity);
+            final double pTop = (effVp / 2 - heights.first / 2).clamp(
+              0.0,
+              double.infinity,
+            );
             // 底部填充使最后一行也可居中：vp+inset)/2 - hLast/2
             final double pBottom =
-                ((viewportH + widget.bottomInset) / 2 - heights.last / 2)
-                    .clamp(0.0, double.infinity);
+                ((viewportH + widget.bottomInset) / 2 - heights.last / 2).clamp(
+                  0.0,
+                  double.infinity,
+                );
             _edgeTopPadding = pTop;
             listPadding = EdgeInsets.only(top: pTop, bottom: pBottom);
           } else {
@@ -249,7 +264,9 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView> {
             }
             final double center = top + heights[index] / 2 - scrollOff;
             final double dist = math.min(
-                math.max(center, 0.0), math.max(viewportH - center, 0.0));
+              math.max(center, 0.0),
+              math.max(viewportH - center, 0.0),
+            );
             return (1 - dist / edgeZone).clamp(0.0, 1.0);
           }
 
@@ -271,25 +288,61 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView> {
             activeCenterY = top + heights[active] / 2 - scrollOff;
           }
 
+          // 需求（第十八批）：滑动歌词时，右侧时间显示「当前居中行」的
+          // 时间戳（x:xx，该行唱到几点几分），而非实时播放进度；松手/
+          // 归位后回到播放进度。居中行 = 行中心离视口中心最近的行。
+          int badgeRow = -1;
+          double? badgeRowCenterY;
+          int badgeTimeMs = -1;
+          if (_userScrolling) {
+            final double target = scrollOff + viewportH / 2;
+            double top = listPadding.top;
+            double bestDist = double.infinity;
+            for (int i = 0; i < heights.length; i++) {
+              final double center = top + heights[i] / 2;
+              final double dist = (center - target).abs();
+              if (dist < bestDist) {
+                bestDist = dist;
+                badgeRow = i;
+                badgeRowCenterY = center - scrollOff;
+              }
+              top += heights[i];
+            }
+            if (lyrics.hasYrc) {
+              if (badgeRow >= 0 && badgeRow < lyrics.yrcLines.length) {
+                badgeTimeMs = lyrics.yrcLines[badgeRow].start.inMilliseconds;
+              }
+            } else {
+              if (badgeRow >= 0 && badgeRow < lyrics.lrcLines.length) {
+                badgeTimeMs = lyrics.lrcLines[badgeRow].time.inMilliseconds;
+              }
+            }
+          } else if (activeCenterY != null) {
+            badgeRow = active;
+            badgeRowCenterY = activeCenterY;
+          }
+
           Widget list;
           if (lyrics.hasYrc) {
             final List<YrcLine> lines = lyrics.yrcLines;
-            // 第十六批：逐字词尾钳制用行尾（下一行起始与音频时长较小值）；
-            // 末词时间戳越过行尾时行唱完即擦满（英文歌实证）。
-            final int? durationMs =
-                ref.watch(durationProvider).value?.inMilliseconds;
+            // 第十六批：逐字词尾钳制用行尾（末词越过行尾时行唱完即擦满）。
+            // 第十八批修复：末行不再用 start+8s 合成地平线（英文歌末行
+            // 常演唱超过 8 秒，词尾被截断后擦除动画被砍成瞬时跳变）——
+            // 改用词尾感知的 yrcLineNaturalEndMs，音频时长再钳一次。
+            final int? durationMs = ref
+                .watch(durationProvider)
+                .value
+                ?.inMilliseconds;
             list = ListView.builder(
               controller: _scroll,
               padding: listPadding,
               itemCount: lines.length,
               itemBuilder: (BuildContext context, int index) {
                 final YrcLine line = lines[index];
-                final int nextStart = index + 1 < lines.length
-                    ? lines[index + 1].start.inMilliseconds
-                    : line.start.inMilliseconds + 8000;
+                final int naturalEndMs = yrcLineNaturalEndMs(lines, index);
                 final int lineEndMs = (durationMs != null && durationMs > 0)
-                    ? math.min(nextStart, durationMs)
-                    : nextStart;
+                    ? math.min(naturalEndMs, durationMs)
+                    : naturalEndMs;
                 return _YrcRow(
                   line: line,
                   position: position,
@@ -314,31 +367,36 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView> {
               padding: listPadding,
               itemCount: lines.length,
               itemBuilder: (BuildContext context, int index) => _LrcRow(
-              line: lines[index],
-              // 副行：翻译优先，无翻译用音译拼音（仿网易云粤语歌）
-              subLine: lyrics.subLineFor(lines[index].time.inMilliseconds),
-              active: index == active,
-              // 需求：修复「高亮已播放歌词」在逐行模式下无效果 ——
-              // 已唱行（时间已过且非当前行）以已唱色弱高亮
-              played: cfg.highlightPlayed &&
-                  index != active &&
-                  lines[index].time <= position,
-              showSubLine: cfg.showTranslation,
-              fontSize: cfg.lyricFontSize,
-              align: cfg.lyricAlign,
-              fade: cfg.lyricFade,
-              blur: cfg.lyricBlur,
-              gapV: _gapV(cfg),
-              edgeT: index == active ? 0 : edgeTOf(index),
-              onSeek: _seek,
-            ),
-          );
+                line: lines[index],
+                // 副行：翻译优先，无翻译用音译拼音（仿网易云粤语歌）
+                subLine: lyrics.subLineFor(lines[index].time.inMilliseconds),
+                active: index == active,
+                // 需求：修复「高亮已播放歌词」在逐行模式下无效果 ——
+                // 已唱行（时间已过且非当前行）以已唱色弱高亮
+                played:
+                    cfg.highlightPlayed &&
+                    index != active &&
+                    lines[index].time <= position,
+                showSubLine: cfg.showTranslation,
+                fontSize: cfg.lyricFontSize,
+                align: cfg.lyricAlign,
+                fade: cfg.lyricFade,
+                blur: cfg.lyricBlur,
+                gapV: _gapV(cfg),
+                edgeT: index == active ? 0 : edgeTOf(index),
+                onSeek: _seek,
+              ),
+            );
           } // 歌词形态 if/else 收口
 
           // 需求（第十六批）：右侧歌词时间显示（x:xx）—— 跟随当前行
           // 居中位置、随滚动同步移动（Apple Music 观感），纯展示不拦截手势。
-          if (activeCenterY == null) return list;
-          final double badgeY = (activeCenterY - 10)
+          // 需求（第十八批）：滑动时显示居中行的时间戳而非播放进度。
+          if (badgeRowCenterY == null || badgeRow < 0) return list;
+          final String badgeText = _userScrolling && badgeTimeMs >= 0
+              ? Duration(milliseconds: badgeTimeMs).clock
+              : position.clock;
+          final double badgeY = (badgeRowCenterY - 10)
               .clamp(8.0, math.max(8.0, viewportH - 30))
               .toDouble();
           return Stack(
@@ -358,7 +416,7 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView> {
                       borderRadius: BorderRadius.circular(9),
                     ),
                     child: Text(
-                      position.clock,
+                      badgeText,
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 11,
@@ -389,9 +447,18 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView> {
           // 用户拖动即判定为手动滚动，抑制自动跟随
           final bool dragged =
               (n is ScrollStartNotification && n.dragDetails != null) ||
-                  (n is ScrollUpdateNotification && n.dragDetails != null);
+              (n is ScrollUpdateNotification && n.dragDetails != null);
           if (dragged) {
             _onUserScroll();
+          }
+          // 需求（第十八批）：拖动/惯性期间右侧时间显示居中行时间戳，
+          // 滚动彻底结束（含惯性收尾）后回到播放进度
+          if (n is ScrollEndNotification && _userScrolling) {
+            _userScrolling = false;
+            setState(() {});
+          } else if (dragged && !_userScrolling) {
+            _userScrolling = true;
+            setState(() {});
           }
           // 第十五批需求：淡出 = 边界向当前行扩散的模糊感 —— 滚动时
           // 各行距边界距离变化，偏移量超过阈值后重建重算边缘强度
@@ -428,7 +495,10 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView> {
 
   /// 预测量所有行高（与行组件同一套样式参数，保证滚动偏移精确）
   List<double> _measureAll(
-      ParsedLyrics lyrics, NpPlayerSettings cfg, double width) {
+    ParsedLyrics lyrics,
+    NpPlayerSettings cfg,
+    double width,
+  ) {
     final TextAlign align = cfg.lyricAlign == NpLyricAlign.center
         ? TextAlign.center
         : TextAlign.left;
@@ -530,8 +600,10 @@ Widget _applyInactiveEffect(
       // 边界扩散模糊（淡出主体，滑杆唯一作用点）+ 统一额外模糊（设置项，
       // 默认 0）；需求：非活跃行模糊最高 1.5px，整体随动画值 t 渐入
       final double edgeSigma = edgeT.clamp(0.0, 1.0) * 1.5 * fadeV;
-      final double sigma =
-          ((blur.clamp(0.0, 1.5) + edgeSigma) * t).clamp(0.0, 1.5);
+      final double sigma = ((blur.clamp(0.0, 1.5) + edgeSigma) * t).clamp(
+        0.0,
+        1.5,
+      );
       Widget result = content;
       if (sigma > 0.02) {
         result = RepaintBoundary(
@@ -549,8 +621,10 @@ Widget _applyInactiveEffect(
       // 越贴边越透的边缘衰减保留；透明度随动画值 t 渐入渐出
       const double baseAlpha = 0.40;
       final double edgeAlpha = 1 - edgeT.clamp(0.0, 1.0) * 0.25 * fadeV;
-      final double alpha =
-          (1 - (1 - baseAlpha * edgeAlpha) * t).clamp(0.0, 1.0);
+      final double alpha = (1 - (1 - baseAlpha * edgeAlpha) * t).clamp(
+        0.0,
+        1.0,
+      );
       if (alpha < 0.999) {
         result = Opacity(opacity: alpha, child: result);
       }
@@ -656,18 +730,21 @@ class _YrcRowState extends ConsumerState<_YrcRow>
     final bool metadata = line.isMetadata;
     final NpLyricAlign align = cfg.lyricAlign;
 
-    final Color baseColor =
-        metadata ? Colors.white.withValues(alpha: 0.28) : cfg.yrcUnplayed;
-    final Color sungColor =
-        metadata ? Colors.white.withValues(alpha: 0.60) : cfg.yrcPlayed;
+    final Color baseColor = metadata
+        ? Colors.white.withValues(alpha: 0.28)
+        : cfg.yrcUnplayed;
+    final Color sungColor = metadata
+        ? Colors.white.withValues(alpha: 0.60)
+        : cfg.yrcPlayed;
     final double fontSize = metadata ? 13.5 : cfg.lyricFontSize;
     final TextStyle style = TextStyle(
       fontSize: fontSize,
       fontWeight: metadata ? FontWeight.w500 : FontWeight.w700,
       height: 1.35,
     );
-    final TextAlign textAlign =
-        align == NpLyricAlign.center ? TextAlign.center : TextAlign.left;
+    final TextAlign textAlign = align == NpLyricAlign.center
+        ? TextAlign.center
+        : TextAlign.left;
     // 行间隔：与测量一致（设置值 -4px）
     final double gapV = _gapV(cfg);
 
@@ -678,8 +755,10 @@ class _YrcRowState extends ConsumerState<_YrcRow>
     if (widget.active && !metadata && line.words.isNotEmpty) {
       // 活动行：Ticker 驱动的逐词擦除（对齐 Zephyr yrc-wipe）
       mainText = CustomPaint(
-        size: Size(widget.width,
-            _measureTextHeight(line.text, style, widget.width, textAlign)),
+        size: Size(
+          widget.width,
+          _measureTextHeight(line.text, style, widget.width, textAlign),
+        ),
         painter: _WipePainter(
           text: line.text,
           style: style,
@@ -700,16 +779,15 @@ class _YrcRowState extends ConsumerState<_YrcRow>
       final List<InlineSpan> spans = <InlineSpan>[];
       for (final YrcWord w in line.words) {
         final bool sung = widget.position >= w.end && cfg.highlightPlayed;
-        spans.add(TextSpan(
-          text: w.text,
-          style: style.copyWith(color: sung ? sungColor : baseColor),
-        ));
+        spans.add(
+          TextSpan(
+            text: w.text,
+            style: style.copyWith(color: sung ? sungColor : baseColor),
+          ),
+        );
       }
       if (spans.isEmpty) spans.add(TextSpan(text: ' ', style: style));
-      mainText = Text.rich(
-        TextSpan(children: spans),
-        textAlign: textAlign,
-      );
+      mainText = Text.rich(TextSpan(children: spans), textAlign: textAlign);
     }
 
     final CrossAxisAlignment cross = align == NpLyricAlign.center
@@ -754,8 +832,10 @@ class _YrcRowState extends ConsumerState<_YrcRow>
       behavior: HitTestBehavior.opaque,
       onDoubleTap: metadata ? null : () => widget.onSeek(line.start),
       child: Padding(
-        padding:
-            EdgeInsets.symmetric(horizontal: _kRowHPadding, vertical: gapV),
+        padding: EdgeInsets.symmetric(
+          horizontal: _kRowHPadding,
+          vertical: gapV,
+        ),
         child: rowContent,
       ),
     );
@@ -805,12 +885,18 @@ class _WipePainter extends CustomPainter {
     _dim?.dispose();
     _bright?.dispose();
     _dim = TextPainter(
-      text: TextSpan(text: text, style: style.copyWith(color: unplayedColor)),
+      text: TextSpan(
+        text: text,
+        style: style.copyWith(color: unplayedColor),
+      ),
       textDirection: TextDirection.ltr,
       textAlign: textAlign,
     )..layout(maxWidth: width);
     _bright = TextPainter(
-      text: TextSpan(text: text, style: style.copyWith(color: playedColor)),
+      text: TextSpan(
+        text: text,
+        style: style.copyWith(color: playedColor),
+      ),
       textDirection: TextDirection.ltr,
       textAlign: textAlign,
     )..layout(maxWidth: width);
@@ -825,13 +911,16 @@ class _WipePainter extends CustomPainter {
       offset = end;
       final List<TextBox> raw = _bright!.getBoxesForSelection(
         TextSelection(
-            baseOffset: start.clamp(0, text.length),
-            extentOffset: end.clamp(0, text.length)),
+          baseOffset: start.clamp(0, text.length),
+          extentOffset: end.clamp(0, text.length),
+        ),
         boxHeightStyle: ui.BoxHeightStyle.tight,
       );
-      boxes.add(raw
-          .map((TextBox b) => Rect.fromLTRB(b.left, b.top, b.right, b.bottom))
-          .toList(growable: false));
+      boxes.add(
+        raw
+            .map((TextBox b) => Rect.fromLTRB(b.left, b.top, b.right, b.bottom))
+            .toList(growable: false),
+      );
     }
     _wordBoxes = boxes;
   }
@@ -863,12 +952,9 @@ class _WipePainter extends CustomPainter {
         final double cut = box.width * frac;
         if (cut <= 0) continue;
         canvas.save();
-        canvas.clipRect(Rect.fromLTRB(
-          box.left,
-          box.top,
-          box.left + cut,
-          box.bottom,
-        ));
+        canvas.clipRect(
+          Rect.fromLTRB(box.left, box.top, box.left + cut, box.bottom),
+        );
         bright.paint(canvas, Offset.zero);
         canvas.restore();
       }
@@ -931,8 +1017,9 @@ class _LrcRow extends ConsumerStatefulWidget {
 class _LrcRowState extends ConsumerState<_LrcRow> {
   @override
   Widget build(BuildContext context) {
-    final TextAlign textAlign =
-        widget.align == NpLyricAlign.center ? TextAlign.center : TextAlign.left;
+    final TextAlign textAlign = widget.align == NpLyricAlign.center
+        ? TextAlign.center
+        : TextAlign.left;
     final CrossAxisAlignment cross = widget.align == NpLyricAlign.center
         ? CrossAxisAlignment.center
         : CrossAxisAlignment.start;
@@ -944,8 +1031,8 @@ class _LrcRowState extends ConsumerState<_LrcRow> {
     final Color mainColor = widget.active
         ? Colors.white
         : widget.played
-            ? Colors.white.withValues(alpha: 0.85)
-            : Colors.white;
+        ? Colors.white.withValues(alpha: 0.85)
+        : Colors.white;
 
     // 需求（第二十一批）：无逐字歌词不强制逐字 —— 活动行与其它行同用
     // 静态文本（此前活动行走伪逐字擦除，逐字颜色设置也误伤纯 LRC 歌曲）
@@ -1009,7 +1096,9 @@ class _LrcRowState extends ConsumerState<_LrcRow> {
       onDoubleTap: () => widget.onSeek(widget.line.time),
       child: Padding(
         padding: EdgeInsets.symmetric(
-            horizontal: _kRowHPadding, vertical: widget.gapV),
+          horizontal: _kRowHPadding,
+          vertical: widget.gapV,
+        ),
         child: rowContent,
       ),
     );

@@ -3,11 +3,12 @@
 ///  - rounded：正方形带圆角（**默认样式**）。
 ///（需求：圆形/黑胶等其它样式已全部移除）
 ///
-/// 附加自定义：缩放（coverScale）与投影（coverShadow）。
+/// 第十八批需求：自定义封面大小与封面投影设置项移除 ——
+/// 封面固定 110%（[kCoverScale]）、投影恒开。
 ///
-/// 方形样式动态（需求加大幅度）：
-///  - 播放时封面保持完整尺寸（scale 1.0）；
-///  - 暂停时明显缩小（AnimatedScale 平滑过渡）；
+/// 方形封面动态（需求加大幅度）：
+///  - 播放时封面保持尺寸（scale 1.0）；
+///  - 暂停时明显缩小（AnimatedScale 平滑过渡，950ms，第三十五批）；
 ///
 /// Hero（需求）：与 Mini 播放条同 tag —— 路由转场时封面从底部无缝放大。
 library;
@@ -21,6 +22,10 @@ import 'mini_player.dart' show heroTagOf;
 /// 方形封面圆角比例（与封面边长的比值，观感对齐 Apple Music）
 const double kSquareCoverRadiusRatio = 0.055;
 
+/// 封面尺寸比例（第十八批需求：封面大小固定 110%，自定义项已移除）。
+/// 乘 0.92 呼吸收窄后实际渲染 ≈ 1.01 × 基准尺寸（旧默认 100% 时为 0.92）。
+const double kCoverScale = 1.10;
+
 class CoverArtView extends StatelessWidget {
   const CoverArtView({
     super.key,
@@ -28,7 +33,7 @@ class CoverArtView extends StatelessWidget {
     required this.playing,
     required this.size,
     this.cover,
-    this.scale = 1.0,
+    this.scale = kCoverScale,
     this.shadow = true,
     this.onLongPress,
     this.hero = true,

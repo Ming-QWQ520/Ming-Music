@@ -158,6 +158,10 @@ class LiquidGlassStyle {
 
   factory LiquidGlassStyle.pill(ColorScheme colorScheme) {
     final dark = colorScheme.brightness == Brightness.dark;
+    // Ming-Music（第十八批需求）：hobo prism 磨砂同观感 —— 边角玻璃折射
+    // 质感。hobo 同源包在 standard 档会丢弃 dispersion（_standard 分支），
+    // 磨砂胶囊的边缘折射质感随之消失；keepDispersion=true 让 pill 在
+    // standard 档保留色散折射（材质其余参数与 hobo 逐字节一致）。
     return dark
         ? LiquidGlassStyle(
             tint: _darkGlassTint(colorScheme).withValues(alpha: 0.48),
@@ -167,6 +171,8 @@ class LiquidGlassStyle {
             hazeBlur: 15.6,
             saturation: 1.925,
             rim: 0.35,
+            dispersion: 5.0,
+            keepDispersion: true,
           )
         : const LiquidGlassStyle(
             tint: Color(0x93F4F4F4),
@@ -176,6 +182,8 @@ class LiquidGlassStyle {
             hazeBlur: 15.6,
             saturation: 2.1,
             hairline: 0.35,
+            dispersion: 5.0,
+            keepDispersion: true,
           );
   }
 
@@ -283,6 +291,10 @@ class LiquidGlassStyle {
 
   factory LiquidGlassStyle.lens(ColorScheme colorScheme) {
     final dark = colorScheme.brightness == Brightness.dark;
+    // Ming-Music（第十八批需求）：hobo prism 磨砂同观感 —— 选中玻璃
+    // 折射质感。lens 自带 dispersion 6.5，但 standard 档 _standard 分支
+    // 会丢弃（hobo 同源包行为），选中镜片只剩普通折射；keepDispersion=true
+    // 让选中态在 standard 档保留完整色散折射（其余参数与 hobo 一致）。
     return LiquidGlassStyle(
       tint: Colors.transparent,
       blur: 0,
@@ -296,6 +308,7 @@ class LiquidGlassStyle {
       dispersion: 6.5,
       rimBlur: 1.5,
       hairline: 0.42,
+      keepDispersion: true,
     );
   }
 
