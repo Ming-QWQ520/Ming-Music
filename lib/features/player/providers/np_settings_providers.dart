@@ -80,6 +80,11 @@ class NpSettingsNotifier extends Notifier<NpPlayerSettings> {
   void setUseDominantColor(bool on) =>
       _commit(state.copyWith(useDominantColor: on));
 
+  /// 取色时不修改播放页背景（第十九批需求）：默认开启 = 背景保持
+  /// 用户设置的模糊封面/流体/图片；关闭 = 背景即封面主色渐变
+  void setDominantColorKeepsBackground(bool on) =>
+      _commit(state.copyWith(dominantColorKeepsBackground: on));
+
   // 第十二批需求：Mini 条颜色/透明度设置项已移除（底板统一无色玻璃），
   // 历史 setMiniColor / setMiniTransparency 一并删除；旧持久化 JSON
   // 中的 miniColor / miniTransparency 键由 fromMap 自然忽略。

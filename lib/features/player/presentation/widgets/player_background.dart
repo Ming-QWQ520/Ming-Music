@@ -48,9 +48,18 @@ class PlayerBackground extends ConsumerWidget {
     final bool dominantOn = ref.watch(
       npSettingsProvider.select((NpPlayerSettings s) => s.useDominantColor),
     );
+    // 需求（第十九批）：取色时不修改播放页背景 —— 开启（默认）时背景
+    // 保持用户设置的模糊封面/流体/图片，主色仅用于叠层与进度条；
+    // 关闭时背景本身即主色纵向渐变（第十八批行为）。
+    final bool keepsBackground = ref.watch(
+      npSettingsProvider.select(
+        (NpPlayerSettings s) => s.dominantColorKeepsBackground,
+      ),
+    );
     // 需求（第十八批）：开启主色取色时播放页背景 = 取色后的颜色背景
     //（Apple Music 同款：背景即封面主色的纵向渐变，替代模糊封面/流体/图片），
-    // 进度条已播段仍同源主色。无主色/未开启时回落原三种背景。
+    // 进度条已播段仍同源主色。无主色/未开启/背景保持时回落原三种背景。
+    final bool colorAsBackground = dominantOn && !keepsBackground;
     final Color? dominant = dominantOn
         ? ref.watch(dominantColorProvider).value
         : null;
@@ -59,7 +68,7 @@ class PlayerBackground extends ConsumerWidget {
     final double df = dimFactor.clamp(0.0, 1.0);
 
     final Widget child;
-    if (dominant != null) {
+    if (dominant != null && colorAsBackground) {
       child = _DominantColorBackground(
         color: dominant,
         dim: (bgDim / 100) * df,
@@ -105,9 +114,9 @@ class PlayerBackground extends ConsumerWidget {
               // 无缝换图（旧图保留到新图就绪），背景类型/自定义图片变化仍走
               // AnimatedSwitcher 平滑过渡。
               // 第十八批：主色背景按颜色值做 key —— 切歌主色变化时整体
-              // 交叉淡化到新颜色背景。
+              // 交叉淡化到新颜色背景（背景保持模式不随主色重建）。
               key: ValueKey<Object>(
-                dominant != null
+                dominant != null && colorAsBackground
                     ? Object.hash('dominant', dominant)
                     : config.identityKey,
               ),
@@ -116,8 +125,10 @@ class PlayerBackground extends ConsumerWidget {
             ),
           ),
           // 需求（第三十五批）：封面主色渐变叠层（随播放页入场动画同步渐入）。
-          // 第十八批：主色已是背景本身时不再叠加（避免双重上色）。
-          if (dominant == null) _DominantTintOverlay(dim: df),
+          // 第十八批：主色已是背景本身时不再叠加（避免双重上色）；
+          // 第十九批：背景保持模式下主色叠层恢复生效（第三十五批观感）。
+          if (!(dominant != null && colorAsBackground))
+            _DominantTintOverlay(dim: df),
         ],
       ),
     );

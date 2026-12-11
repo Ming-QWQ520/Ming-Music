@@ -4,7 +4,7 @@
 ///（需求：圆形/黑胶等其它样式已全部移除）
 ///
 /// 第十八批需求：自定义封面大小与封面投影设置项移除 ——
-/// 封面固定 110%（[kCoverScale]）、投影恒开。
+/// 封面固定比例缩放（[kCoverScale]，第十九批定为 106%）、投影恒开。
 ///
 /// 方形封面动态（需求加大幅度）：
 ///  - 播放时封面保持尺寸（scale 1.0）；
@@ -22,9 +22,10 @@ import 'mini_player.dart' show heroTagOf;
 /// 方形封面圆角比例（与封面边长的比值，观感对齐 Apple Music）
 const double kSquareCoverRadiusRatio = 0.055;
 
-/// 封面尺寸比例（第十八批需求：封面大小固定 110%，自定义项已移除）。
-/// 乘 0.92 呼吸收窄后实际渲染 ≈ 1.01 × 基准尺寸（旧默认 100% 时为 0.92）。
-const double kCoverScale = 1.10;
+/// 封面尺寸比例（第十九批需求：封面大小固定 106%，自定义项已移除；
+/// 第十八批曾为 110%，按用户反馈回调）。乘 0.92 呼吸收窄后实际渲染
+/// ≈ 0.975 × 基准尺寸。
+const double kCoverScale = 1.06;
 
 class CoverArtView extends StatelessWidget {
   const CoverArtView({

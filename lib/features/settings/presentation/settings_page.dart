@@ -179,17 +179,38 @@ class SettingsPage extends ConsumerWidget {
                     .read(npSettingsProvider.notifier)
                     .setUseDominantColor(!np.useDominantColor),
                 child: MingRow(
-                  // 需求（第三十五批）：封面主色取色（背景主色叠层 +
-                  // 进度条主色），可在设置中开关
+                  // 需求（第三十五批）：封面主色取色（进度条主色 +
+                  // 主色叠层），可在设置中开关
                   title: '封面主色取色',
-                  subtitle: '从当前歌曲封面提取主色，用作播放页背景颜色与'
-                      '进度条颜色（默认开启）',
+                  subtitle: '从当前歌曲封面提取主色，用作进度条颜色与'
+                      '主色叠层（默认开启；背景是否跟随见下一行）',
                   leading: const Icon(Icons.palette_outlined, size: 22),
                   trailing: Switch(
                     value: np.useDominantColor,
                     onChanged: (bool v) => ref
                         .read(npSettingsProvider.notifier)
                         .setUseDominantColor(v),
+                  ),
+                ),
+              ),
+              // 需求（第十九批）：取色时不修改播放页背景 —— 开启（默认）
+              // 时背景保持模糊封面/流体/图片设置，主色仅用于进度条与叠层
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => ref
+                    .read(npSettingsProvider.notifier)
+                    .setDominantColorKeepsBackground(
+                        !np.dominantColorKeepsBackground),
+                child: MingRow(
+                  title: '取色时不修改播放页背景',
+                  subtitle: '开启后播放页背景保持原设置，主色仅用于进度条与'
+                      '叠层；关闭后背景为主色渐变（默认开启）',
+                  leading: const Icon(Icons.wallpaper_rounded, size: 22),
+                  trailing: Switch(
+                    value: np.dominantColorKeepsBackground,
+                    onChanged: (bool v) => ref
+                        .read(npSettingsProvider.notifier)
+                        .setDominantColorKeepsBackground(v),
                   ),
                 ),
               ),

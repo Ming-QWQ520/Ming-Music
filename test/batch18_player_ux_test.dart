@@ -185,11 +185,11 @@ void main() {
     });
   });
 
-  group('封面 110%（第十八批：kCoverScale）', () {
-    test('封面尺寸比例常量为 1.10，且在 CoverArtView 合法区间内', () {
-      expect(kCoverScale, 1.10);
-      // CoverArtView 内部 clamp(0.70, 1.20) 不截断 1.10
-      expect(kCoverScale.clamp(0.70, 1.20), 1.10);
+  group('封面 106%（第十九批：kCoverScale，第十八批 110% 回调）', () {
+    test('封面尺寸比例常量为 1.06，且在 CoverArtView 合法区间内', () {
+      expect(kCoverScale, 1.06);
+      // CoverArtView 内部 clamp(0.70, 1.20) 不截断 1.06
+      expect(kCoverScale.clamp(0.70, 1.20), 1.06);
     });
   });
 

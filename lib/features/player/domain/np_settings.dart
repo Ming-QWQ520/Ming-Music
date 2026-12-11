@@ -122,9 +122,12 @@ class NpPlayerSettings {
     this.showMvBadge = true,
     // 第十六批需求：播放页始终亮屏默认开启（旧档统一升为开启）
     this.playerKeepScreenOn = true,
-    // 第三十五批需求：封面主色取色 —— 主色用作播放页背景颜色叠层与
-    // 进度条已播颜色，默认开启，可在设置中关闭
+    // 第三十五批需求：封面主色取色 —— 主色用作进度条已播段颜色，
+    // 默认开启，可在设置中关闭
     this.useDominantColor = true,
+    // 第十九批需求：取色时不修改播放页背景 —— 默认开启 = 背景保持
+    // 用户设置的模糊封面/流体/图片；关闭 = 背景即封面主色渐变
+    this.dominantColorKeepsBackground = true,
     // 第三十五批需求：Mini 播放条样式设置已移除 —— 只保留经典条，
     // 悬浮导航坞上方（旧档 miniStyle 键读取时自然忽略）
     this.stripButtons = kStripButtonDefaults,
@@ -202,8 +205,15 @@ class NpPlayerSettings {
   final bool playerKeepScreenOn;
 
   /// 封面主色取色（第三十五批需求）：开启后从当前歌曲封面提取主色，
-  /// 用作播放页背景颜色叠层与进度条已播段颜色；关闭后回落白系
+  /// 用作进度条已播段颜色；背景是否跟随主色由
+  /// [dominantColorKeepsBackground] 决定；关闭后回落白系
   final bool useDominantColor;
+
+  /// 取色时不修改播放页背景（第十九批需求）：
+  ///  - 默认 true：播放页背景保持用户设置的模糊封面/流体/图片，
+  ///    主色仅用于进度条已播段与主色渐变叠层（第三十五批观感）；
+  ///  - false：背景本身即封面主色的纵向渐变（第十八批行为）。
+  final bool dominantColorKeepsBackground;
 
   /// 播放页底部功能条按钮（有序 id 列表，来自 kStripButtonIds）
   final List<String> stripButtons;
@@ -227,6 +237,7 @@ class NpPlayerSettings {
     bool? showMvBadge,
     bool? playerKeepScreenOn,
     bool? useDominantColor,
+    bool? dominantColorKeepsBackground,
     List<String>? stripButtons,
   }) {
     return NpPlayerSettings(
@@ -248,6 +259,8 @@ class NpPlayerSettings {
       showMvBadge: showMvBadge ?? this.showMvBadge,
       playerKeepScreenOn: playerKeepScreenOn ?? this.playerKeepScreenOn,
       useDominantColor: useDominantColor ?? this.useDominantColor,
+      dominantColorKeepsBackground:
+          dominantColorKeepsBackground ?? this.dominantColorKeepsBackground,
       stripButtons: stripButtons ?? this.stripButtons,
     );
   }
@@ -272,6 +285,7 @@ class NpPlayerSettings {
     'showMvBadge': showMvBadge,
     'playerKeepScreenOn': playerKeepScreenOn,
     'useDominantColor': useDominantColor,
+    'dominantColorKeepsBackground': dominantColorKeepsBackground,
     'stripButtons': stripButtons,
   };
 
@@ -370,6 +384,10 @@ class NpPlayerSettings {
       useDominantColor: map['useDominantColor'] is bool
           ? map['useDominantColor']! as bool
           : defaults.useDominantColor,
+      // 第十九批需求：取色时不修改播放页背景（默认开启 = 背景保持原设置）
+      dominantColorKeepsBackground: map['dominantColorKeepsBackground'] is bool
+          ? map['dominantColorKeepsBackground']! as bool
+          : defaults.dominantColorKeepsBackground,
       stripButtons: strip.isEmpty
           ? List<String>.of(kStripButtonDefaults)
           : strip,

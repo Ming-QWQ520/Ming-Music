@@ -247,8 +247,8 @@ class _BackgroundPane extends ConsumerWidget {
           onChanged: (double v) =>
               ref.read(npSettingsProvider.notifier).setBgDim(v * 100),
         ),
-        // 需求（第三十五批）：封面主色取色 —— 主色用作播放页背景颜色
-        // 叠层与进度条已播颜色，可在设置中开关
+        // 需求（第三十五批）：封面主色取色 —— 主色用作进度条已播颜色
+        // 与主色叠层，可在设置中开关
         SwitchListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: 4),
           value: cfg.useDominantColor,
@@ -261,7 +261,7 @@ class _BackgroundPane extends ConsumerWidget {
             ),
           ),
           subtitle: Text(
-            '开启后播放页背景即封面主色，进度条已播段同色（关闭后回落默认背景与白系）',
+            '开启后从封面提取主色，进度条已播段同色（关闭后回落默认背景与白系）',
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.38),
               fontSize: 11.5,
@@ -269,6 +269,30 @@ class _BackgroundPane extends ConsumerWidget {
           ),
           onChanged: (bool v) =>
               ref.read(npSettingsProvider.notifier).setUseDominantColor(v),
+        ),
+        // 需求（第十九批）：取色时不修改播放页背景 —— 开启（默认）时
+        // 背景保持本页设置的模糊封面/流体/图片，主色仅用于进度条与叠层
+        SwitchListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+          value: cfg.dominantColorKeepsBackground,
+          activeThumbColor: AppConstants.brandColor,
+          title: Text(
+            '取色时不修改播放页背景',
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.88),
+              fontSize: 14,
+            ),
+          ),
+          subtitle: Text(
+            '开启后播放页背景保持上方设置不变；关闭后背景为封面主色渐变',
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.38),
+              fontSize: 11.5,
+            ),
+          ),
+          onChanged: (bool v) => ref
+              .read(npSettingsProvider.notifier)
+              .setDominantColorKeepsBackground(v),
         ),
       ],
     );

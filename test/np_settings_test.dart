@@ -26,6 +26,8 @@ void main() {
       expect(restored.lyricAlwaysCenter, s.lyricAlwaysCenter);
       expect(restored.coverLyrics, s.coverLyrics);
       expect(restored.useDominantColor, s.useDominantColor);
+      // 第十九批需求：取色时不修改播放页背景（往返保全）
+      expect(restored.dominantColorKeepsBackground, s.dominantColorKeepsBackground);
       expect(restored.stripButtons, s.stripButtons);
       // 第十五批需求：heartEffect 字段已移除，旧档键不再出现在 toMap
       expect(s.toMap().containsKey('heartEffect'), isFalse);
@@ -54,6 +56,7 @@ void main() {
         lyricAlwaysCenter: true,
         coverLyrics: NpCoverLyricsMode.two,
         useDominantColor: false,
+        dominantColorKeepsBackground: false,
         stripButtons: <String>['wiki', 'comments'],
       );
       final NpPlayerSettings restored = NpPlayerSettings.fromMap(s.toMap());
@@ -78,6 +81,8 @@ void main() {
       expect(restored.coverLyrics, NpCoverLyricsMode.two);
       // 第三十五批需求：主色取色开关往返保全
       expect(restored.useDominantColor, isFalse);
+      // 第十九批需求：背景保持开关往返保全
+      expect(restored.dominantColorKeepsBackground, isFalse);
       // 第十六批：'output'（媒体输出）已移除 —— 存档含 output 被过滤丢弃
       expect(restored.stripButtons, <String>['wiki', 'comments']);
     });
@@ -94,6 +99,8 @@ void main() {
       expect(fromEmpty.lyricAlign, NpLyricAlign.left);
       // 第三十五批需求：主色取色默认开启
       expect(fromEmpty.useDominantColor, isTrue);
+      // 第十九批需求：取色时不修改播放页背景 —— 默认开启（背景保持原设置）
+      expect(fromEmpty.dominantColorKeepsBackground, isTrue);
       expect(fromEmpty.stripButtons, kStripButtonDefaults);
 
       final NpPlayerSettings fromGarbage = NpPlayerSettings.fromMap(
@@ -104,6 +111,7 @@ void main() {
           'lyricFontSize': -5, // 越界 → clamp 到 12
           'yrcPlayed': 0xFF112233,
           'useDominantColor': 'nope', // 非布尔 → 回落默认开启
+          'dominantColorKeepsBackground': 'nope', // 非布尔 → 回落默认开启
           'stripButtons': <String>['wiki', 'bogus-id', 'settings'],
         },
       );
@@ -114,6 +122,7 @@ void main() {
       expect(fromGarbage.lyricFontSize, 12);
       expect(fromGarbage.yrcPlayed, const Color(0xFF112233));
       expect(fromGarbage.useDominantColor, isTrue);
+      expect(fromGarbage.dominantColorKeepsBackground, isTrue);
       // 非法按钮 id 被过滤，合法项按传入顺序保留
       expect(fromGarbage.stripButtons, <String>['wiki', 'settings']);
     });
@@ -138,6 +147,24 @@ void main() {
       expect(updated.highlightPlayed, isTrue);
       expect(updated.displayMode, base.displayMode);
       expect(updated.lyricFontSize, base.lyricFontSize);
+    });
+
+    test('第十九批：取色背景保持开关 —— 默认开启，显式关闭后往返保留', () {
+      // 默认：取色开启且背景保持（第十八批背景跟随主色行为不再默认生效）
+      expect(NpPlayerSettings.defaults.dominantColorKeepsBackground, isTrue);
+      // 旧档（无该键）：回落默认开启 —— 更新后背景回退为原设置
+      final NpPlayerSettings legacy = NpPlayerSettings.fromMap(
+        <Object?, Object?>{'_v': NpPlayerSettings.version},
+      );
+      expect(legacy.dominantColorKeepsBackground, isTrue);
+      // 用户显式关闭（背景跟随主色）后往返保留
+      final NpPlayerSettings off = legacy.copyWith(
+        dominantColorKeepsBackground: false,
+      );
+      expect(
+        NpPlayerSettings.fromMap(off.toMap()).dominantColorKeepsBackground,
+        isFalse,
+      );
     });
 
     test('旧版本数据（含已废弃字段）向前兼容', () {
