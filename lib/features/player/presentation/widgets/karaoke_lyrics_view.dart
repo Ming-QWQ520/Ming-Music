@@ -28,6 +28,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart' show AudioPlayer;
 
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/utils/duration_utils.dart' show DurationX;
 import '../../../../core/utils/lyrics.dart';
 import '../../../../core/utils/yrc_lyrics.dart';
 import '../../domain/np_settings.dart';
@@ -90,6 +91,14 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView> {
   DateTime _suppressUntil = DateTime.fromMillisecondsSinceEpoch(0);
   int _lastActive = -2;
 
+  /// 最近一次用户拖动时刻（第十六批：3s 归位计时基准）
+  DateTime _lastUserScrollAt = DateTime.fromMillisecondsSinceEpoch(0);
+
+  /// 是否有待执行的「手动滚动后归位」（拖动置位，归位执行后清除）
+  bool _pendingReturn = false;
+
+  static const Duration _kReturnDelay = Duration(seconds: 3);
+
   /// 边缘扩散淡出的滚动偏移快照：滚动偏移变化超过阈值时触发重建，
   /// 重算各行距上下边界的接近度（第十五批需求）
   double _lastEdgeOffset = -1;
@@ -111,11 +120,20 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView> {
     // 无有效行（前奏/position 未就绪）不消费「首次定位」机会，
     // 保证 jumpTo 落在真正出现当前行的第一刻
     if (active < 0 || active >= heights.length) return;
-    if (active == _lastActive) return;
+    final DateTime now = DateTime.now();
+    final bool lineChanged = active != _lastActive;
+    // 需求（第十六批）：滑动歌词产生的移动归位 —— 无论有没有滚到下一行，
+    // 距最后一次拖动 3s 后一律归位当前行（拖动持续期间 _lastUserScrollAt
+    // 不断刷新，不会与手势冲突；不依赖 suppression 窗口，归位准时）。
+    final bool returnDue = _pendingReturn &&
+        now.isAfter(_lastUserScrollAt.add(_kReturnDelay));
+    if (!lineChanged && !returnDue) return;
     final bool firstTime = !_initialJumpDone;
     _lastActive = active;
     _initialJumpDone = true;
-    if (DateTime.now().isBefore(_suppressUntil)) return;
+    // 行变化跟随受 suppression 窗口约束（拖动/惯性期间不抢滚动）；
+    // 3s 归位不 consume suppression（拖动持续时 _lastUserScrollAt 一直在刷新）
+    if (lineChanged && !returnDue && now.isBefore(_suppressUntil)) return;
     if (!_scroll.hasClients) return;
 
     // 需求（歌名区透明可见歌词）：自动滚动以「可视区」为中心 ——
@@ -133,6 +151,7 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView> {
     // 首次定位：jumpTo 无动画（封面⇄歌词切换直接显示当前播放歌词，固定行为）
     if (firstTime) {
       _scroll.jumpTo(target);
+      _pendingReturn = false;
       return;
     }
     _scroll.animateTo(
@@ -140,6 +159,7 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView> {
       duration: const Duration(milliseconds: 340),
       curve: Curves.easeOutCubic,
     );
+    _pendingReturn = false;
   }
 
   /// 「时刻保持居中」模式的边缘填充量（build 内按可视区计算后暂存）
@@ -147,6 +167,8 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView> {
 
   void _onUserScroll() {
     _suppressUntil = DateTime.now().add(AppConstants.lyricScrollSuppression);
+    _lastUserScrollAt = DateTime.now();
+    _pendingReturn = true;
   }
 
   @override
@@ -231,24 +253,52 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView> {
             return (1 - dist / edgeZone).clamp(0.0, 1.0);
           }
 
+          // 当前活动行（两种歌词形态统一计算，供自动滚动/3s 归位/右侧时间共用）
+          final int active = lyrics.hasYrc
+              ? activeYrcIndex(lyrics.yrcLines, position)
+              : activeLyricIndex(lyrics.lrcLines, position);
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            _maybeAutoScroll(active, heights);
+          });
+
+          // 活动行中心的视口 y（第十六批：右侧时间标签跟随当前行）
+          double? activeCenterY;
+          if (active >= 0 && active < heights.length) {
+            double top = listPadding.top;
+            for (int i = 0; i < active; i++) {
+              top += heights[i];
+            }
+            activeCenterY = top + heights[active] / 2 - scrollOff;
+          }
+
+          Widget list;
           if (lyrics.hasYrc) {
             final List<YrcLine> lines = lyrics.yrcLines;
-            final int active = activeYrcIndex(lines, position);
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              _maybeAutoScroll(active, heights);
-            });
-            return ListView.builder(
+            // 第十六批：逐字词尾钳制用行尾（下一行起始与音频时长较小值）；
+            // 末词时间戳越过行尾时行唱完即擦满（英文歌实证）。
+            final int? durationMs =
+                ref.watch(durationProvider).value?.inMilliseconds;
+            list = ListView.builder(
               controller: _scroll,
               padding: listPadding,
               itemCount: lines.length,
               itemBuilder: (BuildContext context, int index) {
                 final YrcLine line = lines[index];
+                final int nextStart = index + 1 < lines.length
+                    ? lines[index + 1].start.inMilliseconds
+                    : line.start.inMilliseconds + 8000;
+                final int lineEndMs = (durationMs != null && durationMs > 0)
+                    ? math.min(nextStart, durationMs)
+                    : nextStart;
                 return _YrcRow(
                   line: line,
                   position: position,
                   active: index == active,
                   cfg: cfg,
                   width: innerWidth,
+                  lineEnd: lineEndMs > 0
+                      ? Duration(milliseconds: lineEndMs)
+                      : null,
                   subLine: line.isMetadata
                       ? ''
                       : lyrics.subLineFor(line.start.inMilliseconds),
@@ -257,18 +307,13 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView> {
                 );
               },
             );
-          }
-
-          final List<LyricLine> lines = lyrics.lrcLines;
-          final int active = activeLyricIndex(lines, position);
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            _maybeAutoScroll(active, heights);
-          });
-          return ListView.builder(
-            controller: _scroll,
-            padding: listPadding,
-            itemCount: lines.length,
-            itemBuilder: (BuildContext context, int index) => _LrcRow(
+          } else {
+            final List<LyricLine> lines = lyrics.lrcLines;
+            list = ListView.builder(
+              controller: _scroll,
+              padding: listPadding,
+              itemCount: lines.length,
+              itemBuilder: (BuildContext context, int index) => _LrcRow(
               line: lines[index],
               // 副行：翻译优先，无翻译用音译拼音（仿网易云粤语歌）
               subLine: lyrics.subLineFor(lines[index].time.inMilliseconds),
@@ -287,6 +332,46 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView> {
               edgeT: index == active ? 0 : edgeTOf(index),
               onSeek: _seek,
             ),
+          );
+          } // 歌词形态 if/else 收口
+
+          // 需求（第十六批）：右侧歌词时间显示（x:xx）—— 跟随当前行
+          // 居中位置、随滚动同步移动（Apple Music 观感），纯展示不拦截手势。
+          if (activeCenterY == null) return list;
+          final double badgeY = (activeCenterY - 10)
+              .clamp(8.0, math.max(8.0, viewportH - 30))
+              .toDouble();
+          return Stack(
+            children: <Widget>[
+              Positioned.fill(child: list),
+              Positioned(
+                right: 8,
+                top: badgeY,
+                child: IgnorePointer(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.28),
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: Text(
+                      position.clock,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontFeatures: <FontFeature>[
+                          FontFeature.tabularFigures(),
+                        ],
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           );
         },
       );
@@ -485,6 +570,7 @@ class _YrcRow extends ConsumerStatefulWidget {
     required this.active,
     required this.cfg,
     required this.width,
+    required this.lineEnd,
     required this.subLine,
     required this.edgeT,
     required this.onSeek,
@@ -495,6 +581,10 @@ class _YrcRow extends ConsumerStatefulWidget {
   final bool active;
   final NpPlayerSettings cfg;
   final double width;
+
+  /// 行尾钳制时刻（第十六批修复）：末词时间戳越过行尾时行唱完即擦满
+  final Duration? lineEnd;
+
   final String subLine;
 
   /// 行中心距视口边界的接近度（0 清晰 → 1 贴边，边界扩散模糊用）
@@ -594,6 +684,7 @@ class _YrcRowState extends ConsumerState<_YrcRow>
           text: line.text,
           style: style,
           words: line.words,
+          lineEnd: widget.lineEnd,
           playedColor: sungColor,
           unplayedColor: baseColor,
           textAlign: textAlign,
@@ -684,6 +775,7 @@ class _WipePainter extends CustomPainter {
     required this.text,
     required this.style,
     required this.words,
+    required this.lineEnd,
     required this.playedColor,
     required this.unplayedColor,
     required this.textAlign,
@@ -694,6 +786,10 @@ class _WipePainter extends CustomPainter {
   final String text;
   final TextStyle style;
   final List<YrcWord> words;
+
+  /// 行尾钳制（第十六批修复）：末词时间戳越过行尾时行唱完即擦满
+  final Duration? lineEnd;
+
   final Color playedColor;
   final Color unplayedColor;
   final TextAlign textAlign;
@@ -759,7 +855,8 @@ class _WipePainter extends CustomPainter {
 
     for (int i = 0; i < words.length && i < boxes.length; i++) {
       final YrcWord w = words[i];
-      final double prog = w.progress(t);
+      // 第十六批：词尾钳制（末词越过行尾时行唱完即擦满）
+      final double prog = yrcWordProgress(w, t, lineEnd);
       if (prog <= 0) continue;
       final double frac = prog.clamp(0.0, 1.0);
       for (final Rect box in boxes[i]) {

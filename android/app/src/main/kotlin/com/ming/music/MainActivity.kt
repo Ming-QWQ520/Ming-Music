@@ -4,11 +4,6 @@ import android.app.AlertDialog
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
-import android.media.AudioAttributes
-import android.media.AudioDeviceInfo
-import android.media.AudioManager
-import android.media.MediaRoute2Info
-import android.media.MediaRouter2
 import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
@@ -21,7 +16,6 @@ import android.util.Log
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.android.RenderMode
 import io.flutter.embedding.engine.FlutterEngine
-import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
@@ -241,23 +235,6 @@ class MainActivity : AudioServiceActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
-                    // 媒体输出弹窗：已连接的蓝牙音频设备（id+名称+类型）
-                    "getMediaDevices" -> result.success(mediaOutputDevices())
-                    // 「管理蓝牙设备」→ 系统蓝牙设置
-                    "openBluetoothSettings" -> {
-                        try {
-                            startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS))
-                            result.success(true)
-                        } catch (e: Exception) {
-                            result.success(false)
-                        }
-                    }
-                    // 输出路由：default=系统自动（蓝牙优先）/ speaker=强制扬声器 / bluetooth=强制蓝牙
-                    "setAudioOutput" -> {
-                        val mode = call.argument<String>("mode") ?: "default"
-                        val deviceId = call.argument<Int>("deviceId")
-                        result.success(setPreferredOutput(mode, deviceId))
-                    }
                     // 联网检测（无网跳过未缓存歌曲提示的判定条件）
                     "isNetworkAvailable" -> result.success(isNetworkAvailable())
                     // 普通系统通知（无网跳歌原因告知；与媒体通知互不干扰）
@@ -351,148 +328,6 @@ class MainActivity : AudioServiceActivity() {
                     else -> result.notImplemented()
                 }
             }
-    }
-
-    // ---------------------------------------------------------------- 输出路由
-
-    /**
-     * 输出设备切换（第三次修复：第三次报修「连蓝牙时仍两个都输出」）。
-     *
-     * logcat 实证旧实现三层全数失败：
-     *  - ExoPlayer 反射：`No field pluginMap`（新版 Flutter embedding 已移除
-     *    FlutterEngineConnectionRegistry.pluginMap 字段）；
-     *  - MediaRouter2：`target route not found`（旧匹配用
-     *    `route.id.contains(AudioDeviceInfo.id)` —— MediaRoute2Info.id 是
-     *    字符串路由标识，与 AudioDeviceInfo.id 数值毫无关联，必然不匹配）。
-     *
-     * 新策略（按可靠性排序，任一成功即返回 true，前两层并行都执行）：
-     *  ① 策略级路由（API 30+）：AudioManager.setPreferredDeviceForStrategy
-     *     直接把 MEDIA 策略的输出锁定到目标设备 —— 系统级、立即对现有
-     *     AudioTrack 生效、不依赖任何播放器实例，最可靠；device=null 清除。
-     *  ② 播放器级路由：官方 `FlutterEngine.plugins.get()` 定位
-     *     JustAudioPlugin（不再反射 pluginMap）→ 对象图搜索 ExoPlayer →
-     *     setPreferredAudioDevice。
-     *  ③ MediaRouter2 transferTo（API 31+，放宽匹配：类型匹配优先，
-     *    deviceId 仅作辅助 —— 不再作为必要条件）。
-     *  ④ API < 33 全局 A2DP 开关回落（保留旧行为）。
-     */
-    private fun setPreferredOutput(mode: String, deviceId: Int?): Boolean {
-        val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        // 目标 AudioDeviceInfo：null = 跟随系统自动（清除所有偏好）
-        val device: AudioDeviceInfo? = when {
-            mode == "speaker" -> am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
-                .firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
-            mode == "bluetooth" -> am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
-                .firstOrNull { isBluetoothType(it.type) && (deviceId == null || it.id == deviceId) }
-                ?: am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
-                    .firstOrNull { isBluetoothType(it.type) }
-            else -> null
-        }
-        var routed = false
-
-        // ① 策略级路由（主策略）：对 usage=MEDIA 的所有 AudioProductStrategy
-        //    设置偏好设备；策略偏好立即作用于该策略的全部音轨（含播放中的）。
-        //    ⚠️ 反射实现：AudioProductStrategy 在本项目 compileSdk(32) 的
-        //    android.jar 中不可直接引用（CI 实证 Unresolved reference），
-        //    反射绕开编译期依赖；运行时 API 29+ 设备均存在该类。
-        if (Build.VERSION.SDK_INT >= 30) {
-            try {
-                var ok = false
-                val apsClass = Class.forName("android.media.AudioProductStrategy")
-                val strategies = apsClass
-                    .getMethod("getAudioProductStrategies")
-                    .invoke(null) as List<*>
-                val setPreferred = AudioManager::class.java.getMethod(
-                    "setPreferredDeviceForStrategy",
-                    apsClass,
-                    AudioDeviceInfo::class.java,
-                )
-                val getAttrs = apsClass.getMethod("getAudioAttributes")
-                for (s in strategies) {
-                    if (s == null) continue
-                    val aa = try {
-                        getAttrs.invoke(s) as? AudioAttributes
-                    } catch (_: Throwable) {
-                        null
-                    }
-                    if (aa == null || aa.usage != AudioAttributes.USAGE_MEDIA) continue
-                    try {
-                        // device=null 清除偏好（交还系统自动路由）
-                        setPreferred.invoke(am, s, device)
-                        ok = true
-                    } catch (t: Throwable) {
-                        Log.w(TAG, "strategy routing failed: $t")
-                    }
-                }
-                if (ok) {
-                    Log.i(TAG, "setPreferredOutput via Strategy mode=$mode device=${device?.productName}")
-                    routed = true
-                }
-            } catch (t: Throwable) {
-                Log.w(TAG, "strategy routing failed: $t")
-            }
-        }
-
-        // ② 播放器级路由（官方 plugins.get 定位，不再反射 pluginMap）：
-        //    配合 Dart 侧切换后重建音频管线，新 AudioTrack 立即按偏好路由。
-        val exo = findExoPlayer()
-        if (exo != null) {
-            try {
-                val m = exo.javaClass.getMethod("setPreferredAudioDevice", AudioDeviceInfo::class.java)
-                m.invoke(exo, device)
-                Log.i(TAG, "setPreferredOutput via ExoPlayer mode=$mode device=${device?.productName}")
-                routed = true
-            } catch (t: Throwable) {
-                Log.w(TAG, "ExoPlayer routing failed: $t")
-            }
-        }
-
-        // ③ 系统级路由（MediaRouter2，API 31+）：放宽匹配 —— 类型匹配即可，
-        //    deviceId 仅用于精确命中（不再作为必要条件，旧匹配必失败）。
-        // isSystemRoute() 为 API 31+，守卫取 S
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            try {
-                val router = MediaRouter2.getInstance(this)
-                val routes = router.routes
-                val candidates = routes.filter { r ->
-                    r.isSystemRoute && when (mode) {
-                        "speaker" -> r.type == MediaRoute2Info.TYPE_BUILTIN_SPEAKER ||
-                                r.id.equals("DEFAULT_ROUTE", ignoreCase = true)
-                        "bluetooth" -> r.type == MediaRoute2Info.TYPE_BLUETOOTH_A2DP ||
-                                r.type == AudioDeviceInfo.TYPE_BLE_HEADSET ||
-                                r.type == AudioDeviceInfo.TYPE_BLE_SPEAKER
-                        else -> false // default 模式不走 transferTo（策略①已清除偏好）
-                    }
-                }
-                // 精确：route id 含 deviceId 数值；否则取第一个类型命中
-                val target = candidates.firstOrNull { r ->
-                    deviceId != null && r.id.contains(deviceId.toString())
-                } ?: candidates.firstOrNull()
-                if (target != null) {
-                    router.transferTo(target)
-                    Log.i(TAG, "setPreferredOutput via MediaRouter2 mode=$mode route=${target.name}")
-                    routed = true
-                } else if (mode != "default") {
-                    Log.w(TAG, "MediaRouter2 target route not found for mode=$mode (routes=${routes.map { it.type }})")
-                }
-            } catch (t: Throwable) {
-                Log.w(TAG, "MediaRouter2 routing failed: $t")
-            }
-        }
-
-        // ④ 全局 A2DP 开关回落（API < 33 且回落场景，保留旧行为）
-        if (!routed && Build.VERSION.SDK_INT < 33 && mode != "default") {
-            try {
-                @Suppress("DEPRECATION")
-                am.setBluetoothA2dpOn(mode == "bluetooth")
-                Log.i(TAG, "setPreferredOutput via A2DP mode=$mode")
-                routed = true
-            } catch (t: Throwable) {
-                Log.w(TAG, "A2DP routing failed: $t")
-            }
-        }
-        if (!routed) Log.w(TAG, "setPreferredOutput all strategies failed mode=$mode")
-        return routed
     }
 
     /** 联网检测：任一网络可用即视为在线（wifi/蜂窝/以太网） */
@@ -601,99 +436,6 @@ class MainActivity : AudioServiceActivity() {
         Log.w(TAG, "postStatusNotice failed: $e")
         false
     }
-
-    /** 定位 just_audio 内部的 ExoPlayer（见 [setPreferredOutput]）。
-     *
-     * 修复（logcat 实证 `No field pluginMap`）：新版 Flutter embedding 已
-     * 移除 FlutterEngineConnectionRegistry.pluginMap 反射入口，改用官方
-     * `FlutterEngine.plugins.get(Class)` API 定位 JustAudioPlugin，
-     * 之后在插件对象图内做有限深度遍历找 ExoPlayer 实例。
-     */
-    private fun findExoPlayer(): Any? {
-        // FlutterActivity.flutterEngine 为平台可空 getter：空则直接放弃路由
-        val engine = flutterEngine ?: return null
-        return try {
-            @Suppress("UNCHECKED_CAST")
-            val jaClass = Class.forName("com.ryanheise.just_audio.JustAudioPlugin")
-                as Class<FlutterPlugin>
-            val jaPlugin: FlutterPlugin = engine.plugins.get(jaClass) ?: return null
-            searchExoPlayer(jaPlugin, depth = 0)
-        } catch (t: Throwable) {
-            Log.w(TAG, "findExoPlayer failed: $t")
-            null
-        }
-    }
-
-    /** 在对象图中有限深度搜索 ExoPlayer 实例（字段名无关，版本鲁棒） */
-    private fun searchExoPlayer(obj: Any, depth: Int): Any? {
-        if (depth > 4) return null
-        if (isExoPlayerInstance(obj)) return obj
-        for (field in obj.javaClass.declaredFields) {
-            if (field.type.isPrimitive || field.type.name.startsWith("java.")) continue
-            try {
-                field.isAccessible = true
-                val v = field.get(obj) ?: continue
-                if (isExoPlayerInstance(v)) return v
-                // 遍历 Map / 集合容器（just_audio 的 players: Map<String, AudioPlayer>）
-                when (v) {
-                    is Map<*, *> -> for (item in v.values) {
-                        val hit = item?.let { searchExoPlayer(it, depth + 1) }
-                        if (hit != null) return hit
-                    }
-                    is Collection<*> -> for (item in v) {
-                        val hit = item?.let { searchExoPlayer(it, depth + 1) }
-                        if (hit != null) return hit
-                    }
-                    else -> {
-                        val hit = searchExoPlayer(v, depth + 1)
-                        if (hit != null) return hit
-                    }
-                }
-            } catch (_: Throwable) {
-                // 单个字段失败继续
-            }
-        }
-        return null
-    }
-
-    private fun isExoPlayerInstance(obj: Any): Boolean = try {
-        Class.forName("androidx.media3.exoplayer.ExoPlayer").isInstance(obj)
-    } catch (_: Throwable) {
-        false
-    }
-
-    /** 所有可用输出设备（蓝牙 + 本机扬声器），供媒体输出弹窗渲染 */
-    private fun mediaOutputDevices(): List<Map<String, Any>> {
-        val out = mutableListOf<Map<String, Any>>()
-        try {
-            val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-            for (d in am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
-                val isBt = isBluetoothType(d.type)
-                val isSpeaker = d.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
-                if (!isBt && !isSpeaker) continue
-                val name = d.productName?.toString()?.takeIf { it.isNotBlank() }
-                    ?: if (isSpeaker) "本机扬声器" else "蓝牙音频设备"
-                out.add(
-                    mapOf(
-                        "name" to name,
-                        "type" to d.type,
-                        "id" to d.id,
-                        "bluetooth" to isBt,
-                        "speaker" to isSpeaker,
-                    )
-                )
-            }
-        } catch (e: Exception) {
-            Log.w(TAG, "mediaOutputDevices failed: $e")
-        }
-        return out
-    }
-
-    private fun isBluetoothType(type: Int): Boolean =
-        type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
-            type == AudioDeviceInfo.TYPE_BLE_HEADSET ||
-            type == AudioDeviceInfo.TYPE_BLE_SPEAKER ||
-            type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
 
     // ---------------------------------------------------------------- 本地音乐
 

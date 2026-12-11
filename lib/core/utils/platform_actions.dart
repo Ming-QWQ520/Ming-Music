@@ -220,41 +220,6 @@ class PlatformActions {
     return out;
   }
 
-  /// 输出设备列表（蓝牙 + 本机扬声器：name/type/id/bluetooth/speaker）
-  static Future<List<Map<String, Object?>>> localOutputDevices() async {
-    try {
-      final Object? raw =
-          await _channel.invokeMethod<Object?>('getMediaDevices');
-      if (raw is! List<Object?>) return const <Map<String, Object?>>[];
-      return raw
-          .whereType<Map<Object?, Object?>>()
-          .map((Map<Object?, Object?> m) {
-        return <String, Object?>{
-          for (final MapEntry<Object?, Object?> e in m.entries)
-            '${e.key}': e.value,
-        };
-      }).toList(growable: false);
-    } catch (_) {
-      return const <Map<String, Object?>>[];
-    }
-  }
-
-  /// 输出设备切换：default=系统自动（蓝牙优先）/ speaker=扬声器 / bluetooth=蓝牙
-  static Future<bool> setAudioOutput({
-    required String mode,
-    int? deviceId,
-  }) async {
-    try {
-      return await _channel.invokeMethod<bool>(
-            'setAudioOutput',
-            <String, Object?>{'mode': mode, 'deviceId': deviceId},
-          ) ??
-          false;
-    } catch (_) {
-      return false;
-    }
-  }
-
   /// 当前是否有可用网络（ConnectivityManager 实时状态，离线跳歌提示用）
   static Future<bool> isNetworkAvailable() async {
     try {

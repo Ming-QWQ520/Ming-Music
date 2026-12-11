@@ -9,6 +9,8 @@
 ///  入窗）；音频末尾兜底直接滚满。
 library;
 
+import 'dart:ui' show Rect, TextBox;
+
 /// 擦除边缘在可视窗口内的锚点比例（0.42：已唱部分约占窗口 42%）
 const double kKaraokeAnchorRatio = 0.42;
 
@@ -36,4 +38,47 @@ double karaokeOverflowScrollX({
     0.0,
     overflow + kKaraokeTailRevealPad,
   );
+}
+
+/// 全部词唱完后，滚动窗口从锚定位在 [settleDuration] 内平滑推满到
+/// [maxScrollX]（第十六批需求「歌词滚动要完全滚动至最后一个字母可见」：
+/// 锚定算法满滚动只在音频末尾兜底触发，行间奏期间末字可能长时间停在
+/// 窗口边缘 —— 唱完后即推满，末字墨迹完整入窗）。
+///
+///  - [allSung]：本行全部词是否已唱完；
+///  - [position]：当前播放位置；[allSungAt]：全部词唱完的时刻。
+double karaokePostSingSettle({
+  required double anchorScrollX,
+  required double maxScrollX,
+  required bool allSung,
+  required Duration position,
+  required Duration? allSungAt,
+  Duration settleDuration = const Duration(milliseconds: 800),
+}) {
+  if (!allSung || allSungAt == null) return anchorScrollX;
+  if (maxScrollX <= anchorScrollX) return anchorScrollX;
+  final double t = ((position.inMilliseconds - allSungAt.inMilliseconds) /
+          settleDuration.inMilliseconds)
+      .clamp(0.0, 1.0)
+      .toDouble();
+  return anchorScrollX + (maxScrollX - anchorScrollX) * t;
+}
+
+/// 多段字形框并集（第十六批修复）：英文单词的字形 run 可能被 shaper 拆成
+/// 多段（连字/kerning），旧实现只取第一段 —— 词框右缘截断在中途，已唱
+/// 宽度永远到不了词尾（「英文歌曲经常发生」的第二个根因）。取全部段落的
+/// 最小左缘/最大右缘。空列表返回 null（无字形区间，如纯空格词）。
+Rect? unionTextBoxes(List<TextBox> boxes) {
+  if (boxes.isEmpty) return null;
+  double left = boxes.first.left;
+  double right = boxes.first.right;
+  double top = boxes.first.top;
+  double bottom = boxes.first.bottom;
+  for (final TextBox b in boxes.skip(1)) {
+    if (b.left < left) left = b.left;
+    if (b.right > right) right = b.right;
+    if (b.top < top) top = b.top;
+    if (b.bottom > bottom) bottom = b.bottom;
+  }
+  return Rect.fromLTRB(left, top, right, bottom);
 }

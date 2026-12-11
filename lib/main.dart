@@ -58,6 +58,16 @@ Future<void> main() async {
   }
   Diag.milestone('edgeToEdge done');
 
+  // 1.5) 全局默认竖屏（需求第十六批：横屏播放仅在全屏播放页开放 ——
+  // 进入播放页临时解锁全部方向，退出恢复竖屏；失败仅影响方向策略）
+  try {
+    await SystemChrome.setPreferredOrientations(
+      <DeviceOrientation>[DeviceOrientation.portraitUp],
+    );
+  } catch (e) {
+    Diag.log('竖屏锁定失败（忽略）: $e');
+  }
+
   // 2) 本地存储（同步注入，所有设置 Provider 在首帧即可读取）
   // 容错：存储引擎异常（插件被裁剪/磁盘故障/损坏数据）时降级为
   // 内存存储 —— 应用仍可启动播放，仅设置不跨启动持久；绝不灰屏。

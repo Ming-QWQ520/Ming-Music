@@ -265,14 +265,24 @@ class PlayerNotifier extends Notifier<PlayerState> {
 
   /// 当前曲目播放计次/听歌打卡（每秒 tick，有效播放计时）
   Timer? _playTickTimer;
+
+  /// 最近播放打卡延迟定时器（开播后 2.5s 触发 /scrobble，Zephyr
+  /// scheduleRecentScrobble 语义）
+  Timer? _recentScrobbleTimer;
+
+  /// 当前计统计曲目的队列身份（防同曲重复调度）
+  Object? _statTrackKey;
+  Track? _statTrack;
   int? _statSongId;
 
   /// 当前曲目已累计的有效播放秒数（暂停不计时）
   int _playedSeconds = 0;
 
-  /// 打卡状态：_scrobbleSent = 已触发（含补报）；_scrobbleDone = 上报完成
-  bool _scrobbleSent = false;
-  bool _scrobbleDone = false;
+  /// /scrobble（最近播放+听歌排行）是否已报（失败允许重试）
+  bool _recentScrobbleDone = false;
+
+  /// 当前曲是否自然播完（isAutoNext=true 的 /scrobble/v1 上报用）
+  bool _autoEnded = false;
 
   /// 首次 build() 返回前 Riverpod 禁止读写 this.state（抛
   /// "Tried to read the state of an uninitialized provider"）。
@@ -364,6 +374,12 @@ class PlayerNotifier extends Notifier<PlayerState> {
         .listen((int i) {
       if (!_ready || i < 0) return;
       state = state.copyWith(index: i);
+      // 需求（第十六批）：无缝自动切歌（内核顺序推进，不走 _jumpTo）
+      // 也进入上报调度 —— 同曲重复调度由幂等防抖拦截
+      final List<Track> q = state.queue;
+      if (i < q.length) {
+        _schedulePlayStat(q[i]);
+      }
       // 切歌后同步通知栏红心状态（需求：通知栏增加红心）
       _syncNotificationLike();
       // 需求第二十九批：按需模式下切歌瞬间校验新曲目直链新鲜度 ——
@@ -385,6 +401,11 @@ class PlayerNotifier extends Notifier<PlayerState> {
         .listen((AppProcessingState ps) {
       if (!_ready) return;
       state = state.copyWith(processing: ps);
+      // 需求（第十六批）：自然播完标记 —— /scrobble/v1 上报 isAutoNext=true
+      //（Zephyr onEnded 语义：播完上报完整时长，切歌上报实际时长）
+      if (ps == AppProcessingState.completed) {
+        _autoEnded = true;
+      }
     });
     // 需求：无网播放失败/中断 → 联网后自动接续。原生只在离线→在线
     // 转变时发一次事件，不打扰正常在线播放。
@@ -408,8 +429,11 @@ class PlayerNotifier extends Notifier<PlayerState> {
       _netSub?.cancel();
       _persistDebounce?.cancel();
       _playTickTimer?.cancel();
+      _recentScrobbleTimer?.cancel();
       _preloadTimer?.cancel();
       _freshnessTimer?.cancel();
+      // 需求（第十六批）：销毁前对上一曲补报实际听歌时长
+      _flushPlayReport();
     });
 
     // 需求：通知栏的上一首/下一首交给本 Notifier，保证洗牌/循环逻辑一致
@@ -756,67 +780,110 @@ class PlayerNotifier extends Notifier<PlayerState> {
 
   // ------------------------------------------------------------ 播放统计
 
-  /// 歌曲打卡与上报（需求：对齐 Zephyr-Music）：
-  ///  - 每秒 tick 累计**有效播放时长**（暂停不计时，切歌即中断）；
-  ///  - 10s：本机播放计次（听歌排行本地统计）；
-  ///  - ≥30s：听歌打卡上报 `/scrobble?id&sourceid&time=实际秒数`
-  ///   （登录后；每曲至多一次；旧实现固定传 30 且暂停也在计时，
-  ///    现改为真实有效时长，与网易云客户端行为一致）；
-  ///  - 切歌时若已达 30s 但尚未上报，立即补报。
+  /// 播放进度上报（需求第十六批：完全对齐 Zephyr-Music 上报机制，
+  /// 双端点双职责分离）：
+  ///  ① `/scrobble`（startplay→最近播放 + play→听歌排行计数）——
+  ///     新歌开播后 2.5s 触发（scheduleRecentScrobble 语义），每曲至多
+  ///     一次；每秒 tick 在累计 ≥1s 时兜底补报；失败允许下一秒重试；
+  ///     time = max(1, 已播秒数)；sourceid 回退歌曲 id（与 Zephyr
+  ///     `sourceid || neteaseId` 一致）；
+  ///  ② `/scrobble/v1`（NCBL clientlog PLV/PLD → 听歌足迹实际时长）——
+  ///     切歌/播完时对上一曲上报：手动切歌 time=累计有效秒数
+  ///     （isAutoNext=false），自然播完 time=完整时长（isAutoNext=true）；
+  ///     0 秒跳过（Zephyr reportTime<=0 skip）；
+  ///  ③ 每秒 tick 累计**有效播放时长**（暂停不计时，切歌即中断）；
+  ///     10s 本机播放计次（听歌排行本地统计，行为不变）。
   void _schedulePlayStat(Track track) {
-    final int? songId = track.neteaseId;
-    // 切歌：上一曲已达门槛未上报的立即补报
-    _flushScrobbleIfNeeded();
+    // 幂等防抖：同曲重复调度（显式 load/jump 路径 + 无缝自动切歌的
+    // sequenceState 订阅双触发）直接返回，不重置累计
+    final Object key = track.id;
+    if (_statTrackKey == key) return;
+    // 切歌：对上一曲上报实际听歌时长（/scrobble/v1）
+    _flushPlayReport();
     _playTickTimer?.cancel();
-    _statSongId = songId;
+    _recentScrobbleTimer?.cancel();
+    _statTrackKey = key;
+    _statTrack = track;
+    _statSongId = track.neteaseId;
     _playedSeconds = 0;
-    _scrobbleDone = false;
-    _scrobbleSent = false;
-    if (songId == null) return;
-    _playTickTimer = Timer.periodic(const Duration(seconds: 1), (_) async {
-      if (_statSongId != songId) return; // 已切歌
-      // 暂停不累计有效播放时长（对齐网易云/Zephyr 语义）
+    _recentScrobbleDone = false;
+    _autoEnded = false;
+    if (track.neteaseId == null || track.neteaseId! <= 0) return;
+    // ① 最近播放：开播后 2.5s 触发（让累计先到 ≥1s，确保 startplay 生效）
+    _recentScrobbleTimer = Timer(const Duration(milliseconds: 2500), () {
+      unawaited(_reportRecentScrobble());
+    });
+    _playTickTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (_statSongId != track.neteaseId) return; // 已切歌
+      // 暂停不累计有效播放时长（Zephyr stopTicking 语义）
       if (!_handler.player.playing) return;
       _playedSeconds++;
       if (_playedSeconds == kPlayCountThreshold) {
-        ref.read(playStatsProvider.notifier).increment(songId);
+        ref.read(playStatsProvider.notifier).increment(track.neteaseId!);
       }
-      if (_playedSeconds >= kScrobbleThreshold && !_scrobbleSent) {
-        _scrobbleSent = true;
-        await _scrobble(songId, _playedSeconds);
-      }
+      // ① tick 兜底：2.5s 定时器被打断（暂停/后台）时，一旦累计 ≥1s
+      //    立即补报最近播放（内部幂等：已报则跳过）
+      unawaited(_reportRecentScrobble());
     });
   }
 
   /// 本机计次门槛（秒）
   static const int kPlayCountThreshold = 10;
 
-  /// 听歌打卡门槛（秒，对齐网易云客户端/Zephyr）
-  static const int kScrobbleThreshold = 30;
-
-  /// 切歌/销毁前补报：已达门槛但 tick 尚未触发上报的场景
-  void _flushScrobbleIfNeeded() {
+  /// ① 最近播放/听歌排行打卡（/scrobble；登录后；失败静默且允许重试）
+  Future<void> _reportRecentScrobble() async {
     final int? songId = _statSongId;
-    if (songId == null || _scrobbleDone || _scrobbleSent) return;
-    if (_playedSeconds < kScrobbleThreshold) return;
-    _scrobbleSent = true;
-    unawaited(_scrobble(songId, _playedSeconds));
-  }
-
-  /// 听歌打卡上报（登录后才上报；失败静默不影响播放）
-  Future<void> _scrobble(int songId, int playedSeconds) async {
-    _scrobbleDone = true;
+    if (songId == null || songId <= 0) return;
+    if (_recentScrobbleDone) return;
+    if (_playedSeconds < 1) return; // 播放开始后尽快（Zephyr accumulated<1 skip）
+    final bool loggedIn = ref.read(authProvider).loggedIn;
+    if (!loggedIn) return;
+    _recentScrobbleDone = true;
+    final int reportTime = _playedSeconds < 1 ? 1 : _playedSeconds;
     try {
-      final bool loggedIn = ref.read(authProvider).loggedIn;
-      if (!loggedIn) return;
+      // Zephyr：sourceid = sourcePlaylistId || neteaseId
       await ref.read(neteaseRepositoryProvider).scrobble(
             songId,
-            0,
-            playedSeconds,
+            songId,
+            reportTime,
           );
     } catch (_) {
-      // 打卡失败静默：不影响播放
+      // 失败允许重试：下一秒 tick / 下次切歌曲前兜底再触发
+      _recentScrobbleDone = false;
     }
+  }
+
+  /// ② 切歌/销毁前上报实际听歌时长（/scrobble/v1，Zephyr doScrobble 语义）
+  void _flushPlayReport() {
+    final int? songId = _statSongId;
+    final Track? track = _statTrack;
+    if (songId == null || songId <= 0 || track == null) return;
+    final int secs = _playedSeconds;
+    if (secs <= 0) return; // Zephyr：刚切歌就切下一首（playTime=0）不上报
+    final bool loggedIn = ref.read(authProvider).loggedIn;
+    if (!loggedIn) return;
+    final bool auto = _autoEnded;
+    // 自然播完 → 上报完整时长；手动切歌 → 上报实际播放秒数
+    final int durationSec =
+        (track.durationMs ?? 0) > 0 ? track.durationMs! ~/ 1000 : 0;
+    final int reportTime = auto ? (durationSec > 0 ? durationSec : secs) : secs;
+    if (reportTime <= 0) return;
+    final int totalSec = durationSec > 0 ? durationSec : secs;
+    unawaited(() async {
+      try {
+        await ref.read(neteaseRepositoryProvider).scrobbleV1(
+              songId,
+              reportTime,
+              sourceId: songId,
+              song: track.title,
+              artist: track.artist,
+              total: totalSec,
+              isAutoNext: auto,
+            );
+      } catch (_) {
+        // 时长上报失败静默：不影响播放
+      }
+    }());
   }
 
   static AppProcessingState _mapProcessing(ProcessingState s) => switch (s) {

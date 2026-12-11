@@ -152,3 +152,31 @@ int activeYrcIndex(List<YrcLine> lines, Duration position) {
   }
   return ans;
 }
+
+/// 词内播放进度（行尾钳制版，第十六批修复）：
+///
+/// 英文歌实证：yrc 末词时间戳常越过行尾甚至下一行起始 —— 真实播放位置
+/// 在本行展示期间永远到不了 `w.end`，最后一个字永远差一截擦不满
+///（用户反馈「滚动至最后一个字时未完全擦除，英文歌曲经常发生」根因）。
+/// 用 [lineEnd]（下一行起始与音频时长的较小值）钳制词尾时间，行唱完
+/// 时擦除动画必定走满。
+double yrcWordProgress(YrcWord w, Duration position, Duration? lineEnd) {
+  final Duration effectiveEnd =
+      (lineEnd != null && lineEnd < w.end) ? lineEnd : w.end;
+  final int total = effectiveEnd.inMilliseconds - w.start.inMilliseconds;
+  if (total <= 0) return position >= effectiveEnd ? 1.0 : 0.0;
+  final int elapsed = position.inMilliseconds - w.start.inMilliseconds;
+  return (elapsed / total).clamp(0.0, 1.0).toDouble();
+}
+
+/// 全部词的「必定唱完时刻」（第十六批）：每词有效词尾（按 [lineEnd] 钳制）
+/// 的最大值，供滚动窗口在唱完后平滑推满使用。空词表返回 null。
+Duration? yrcAllSungAt(List<YrcWord> words, Duration? lineEnd) {
+  if (words.isEmpty) return null;
+  Duration latest = Duration.zero;
+  for (final YrcWord w in words) {
+    final Duration end = (lineEnd != null && lineEnd < w.end) ? lineEnd : w.end;
+    if (end > latest) latest = end;
+  }
+  return latest;
+}

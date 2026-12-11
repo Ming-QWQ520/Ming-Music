@@ -37,7 +37,6 @@ import '../providers/np_settings_providers.dart';
 import '../providers/player_providers.dart';
 import 'np_settings_sheet.dart';
 import 'share_to_friend_sheet.dart';
-import 'widgets/media_output_sheet.dart';
 import 'widgets/quality_sheet.dart';
 import '../../../core/widgets/sheet_host.dart' show GlassSheet, showMingSheet;
 
@@ -157,7 +156,9 @@ class _PlayerMoreSheetState extends ConsumerState<_PlayerMoreSheet> {
     // 低端机/关闭玻璃自动降级同为 50% 透明）
     return GlassSheet(
       borderRadius: 24,
-      maxHeight: MediaQuery.sizeOf(context).height * 0.86,
+      // 需求（第十六批）：菜单弹窗高度缩短至屏幕中间偏上一点点
+      //（约至居中播放的歌词行高度即可），不再占到大半屏
+      maxHeight: MediaQuery.sizeOf(context).height * 0.45,
       child: SafeArea(
         top: false,
         child: Column(
@@ -341,12 +342,6 @@ class _PlayerMoreSheetState extends ConsumerState<_PlayerMoreSheet> {
                       label: '分享给好友',
                       onTap: () => _popThen(
                           () => showShareToFriendSheet(context, track)),
-                    ),
-                  if (track != null)
-                    _MoreRow(
-                      icon: Icons.sensors_rounded,
-                      label: '媒体输出',
-                      onTap: () => _popThen(() => showMediaOutputSheet(context)),
                     ),
                   if (track != null) ...<Widget>[
                     _MoreRow(

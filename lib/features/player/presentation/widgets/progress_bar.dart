@@ -51,9 +51,11 @@ class _PlayerProgressBarState extends ConsumerState<PlayerProgressBar> {
   /// 当前曲目标识（切歌时复位预览态用）
   Object? _lastTrackKey;
 
-  /// 常规/拖动态的条高（Apple Music 观感：4 → 8）
-  static const double _kRestHeight = 4;
-  static const double _kDragHeight = 8;
+  /// 常规/拖动态的条高：
+  /// 需求（第十六批）：基准大小改为旧「拖动变大后」的 8px；拖动时再按
+  /// 旧变大倍率（4→8 的 2 倍）放大到 16px —— 整体加粗一档。
+  static const double _kRestHeight = 8;
+  static const double _kDragHeight = 16;
 
   /// 轨道两侧内收量：与时间标签行的水平 padding 一致，
   /// 需求「进度条不要超过 m:s 标签」

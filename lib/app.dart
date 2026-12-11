@@ -102,19 +102,30 @@ class MingMusicApp extends ConsumerWidget {
         final ThemeData materialTheme = dark
             ? AppTheme.dark(transparentScaffold: bgEnabled)
             : AppTheme.light(transparentScaffold: bgEnabled);
-        return pri_theme.Theme(
-          data: pri_theme.ThemeData(
-            colorScheme: asPriScheme(materialTheme.colorScheme),
-          ),
-          child: Theme(
-            data: materialTheme,
-            child: LiquidGlassScope(
-              enabled: glassOn,
-              // hobo 同款：固定 standard 档，不再随设置分级。
-              quality: LiquidGlassQuality.standard,
-              child: LiquidGlassHost(
+        return ViewScope(
+          // 需求（第十六批）：builder 层安装 ViewScope —— prism 组件
+          // （AppBar/Sidebar/sheet 等）依赖 ViewScope.isMobileOf/sizeOf，
+          // PrismApp 宿主自带，MaterialApp 宿主必须手动提供；缺祖先时
+          // AOT 包 assert 剥离后 prism 内部 `!` 直接空指针（实证：设置页
+          // AppBar.build 崩溃日志 ViewScope._of view_scope.dart:26）。
+          // isMobile 判定与 vendored prism_ui 回退阈值一致（shortestSide < 600）。
+          size: MediaQuery.sizeOf(context),
+          isMobile:
+              MediaQuery.sizeOf(context).shortestSide < kViewScopeMobileBreakpoint,
+          child: pri_theme.Theme(
+            data: pri_theme.ThemeData(
+              colorScheme: asPriScheme(materialTheme.colorScheme),
+            ),
+            child: Theme(
+              data: materialTheme,
+              child: LiquidGlassScope(
                 enabled: glassOn,
-                child: AppNotifyHost(child: _GlobalMiniBarHost(child: child)),
+                // hobo 同款：固定 standard 档，不再随设置分级。
+                quality: LiquidGlassQuality.standard,
+                child: LiquidGlassHost(
+                  enabled: glassOn,
+                  child: AppNotifyHost(child: _GlobalMiniBarHost(child: child)),
+                ),
               ),
             ),
           ),
@@ -234,8 +245,7 @@ class _GlobalMiniBarHostState extends ConsumerState<_GlobalMiniBarHost> {
         // 需求：显隐一致性 —— 只要队列存在且不在播放页就显示，出现/消失
         // 统一走 MiniBarSwitcher（上滑放大进场 / 下滑缩小退场）。
         // 需求（第三十六批）：撤 PriUltraGlassScope —— Mini 条由全局
-        // standard 档作用域驱动，与导航坞同配方（dockRecipeGlassStyle，
-        // crystal 档时 crystalBar 折射配方在标准档即完整生效）。
+        // 玻璃作用域（固定 standard 档）驱动，与 dock 同配方。
         Positioned(
           left: 12,
           right: 12,

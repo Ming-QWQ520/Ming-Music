@@ -772,12 +772,64 @@ class NeteaseRepository {
   }
 
   /// 听歌打卡（/scrobble）：登录后播放计次上报（对齐网易云听歌排行）
+  /// Zephyr-Music scrobbleToRecent 语义：startplay→最近播放 + play→听歌排行
   Future<void> scrobble(int id, int sourceId, int timeSec) async {
     await _api.get('/scrobble', <String, String>{
       'id': '$id',
       'sourceid': '$sourceId',
       'time': '$timeSec',
     });
+  }
+
+  /// 听歌时长上报（/scrobble/v1，第十六批对齐 Zephyr-Music scrobbleV1）：
+  /// NCBL 加密 clientlog（PLV/PLD）→ 网易云「听歌足迹」实际听歌时长。
+  ///  - [id] 歌曲 id，[timeSec] 本次上报的听歌秒数（手动切歌=实际秒数，
+  ///    自然播完=完整时长）；
+  ///  - [sourceId] 来源列表 id（Zephyr：sourceid || neteaseId 回退）；
+  ///  - [song]/[artist]/[total] 歌曲元数据；[isAutoNext] 是否自然播完。
+  Future<void> scrobbleV1(
+    int id,
+    int timeSec, {
+    int? sourceId,
+    String? song,
+    String? artist,
+    int? total,
+    bool isAutoNext = false,
+  }) async {
+    await _api.get(
+      '/scrobble/v1',
+      scrobbleV1Params(
+        id,
+        timeSec,
+        sourceId: sourceId,
+        song: song,
+        artist: artist,
+        total: total,
+        isAutoNext: isAutoNext,
+      ),
+    );
+  }
+
+  /// /scrobble/v1 查询参数拼装（纯函数，便于单测对齐 Zephyr 参数语义：
+  /// 0/空值字段全部省略，isAutoNext=true 才携带）
+  static Map<String, String> scrobbleV1Params(
+    int id,
+    int timeSec, {
+    int? sourceId,
+    String? song,
+    String? artist,
+    int? total,
+    bool isAutoNext = false,
+  }) {
+    return <String, String>{
+      'id': '$id',
+      'time': '$timeSec',
+      if (sourceId != null && sourceId > 0) 'sourceid': '$sourceId',
+      if (song != null && song.isNotEmpty) 'song': song,
+      if (artist != null && artist.isNotEmpty) 'artist': artist,
+      if (total != null && total > 0) 'total': '$total',
+      if (isAutoNext) 'isAutoNext': 'true',
+    };
   }
 
   /// 歌曲详情批量补全（搜索结果之外的 id 场景备用）

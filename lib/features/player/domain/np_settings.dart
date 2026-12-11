@@ -69,7 +69,8 @@ extension NpCoverLyricsModeX on NpCoverLyricsMode {
 /// 只保留音量条与设置键（音量条在设置键左侧，样式与进度条一致）。
 const List<String> kStripButtonIds = <String>[
   'volume', // 音量条（勾选后独占模式：音量条 + 设置）
-  'output', // 媒体输出
+  // 需求（第十六批）：媒体输出 'output' 整体移除 —— 历史存档含 'output'
+  // 的列表在反序列化时被 where 过滤丢弃。
   'similar', // 相似歌曲
   'wiki', // 歌词百科
   'download', // 下载
@@ -78,7 +79,6 @@ const List<String> kStripButtonIds = <String>[
 ];
 
 const List<String> kStripButtonDefaults = <String>[
-  'output',
   'similar',
   'wiki',
   'settings',
@@ -86,7 +86,7 @@ const List<String> kStripButtonDefaults = <String>[
 
 String stripButtonLabel(String id) => switch (id) {
   'volume' => '音量条',
-  'output' => '媒体输出',
+  // 需求（第十六批）：媒体输出 'output' 移除
   'similar' => '相似歌曲',
   'wiki' => '歌词百科',
   'download' => '下载',

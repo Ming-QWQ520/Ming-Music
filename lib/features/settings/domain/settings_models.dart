@@ -92,7 +92,10 @@ extension GlassModeX on GlassMode {
       case 'none':
         return GlassMode.none;
       default:
-        return GlassMode.none; // 默认关闭
+        // 需求（第十六批）：默认开启液态玻璃效果，使用 Prism 磨砂效果
+        //（hobo 化后渲染档固定 standard；此前默认关闭）。用户显式选择
+        // 「关闭」时存档为 'none'，不会被本默认覆盖。
+        return GlassMode.standard;
     }
   }
 }

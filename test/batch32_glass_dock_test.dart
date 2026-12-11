@@ -5,7 +5,8 @@
 ///
 /// 覆盖：
 ///  - GlassModeX.fromName 迁移：旧档 auto/on → 开启、off → 关闭，
-///    ultra 兼容读入归一为 standard，null/脏数据 → 默认关闭；
+///    ultra 兼容读入归一为 standard，null/脏数据 → 默认标准（第十六批
+///    需求：默认开启液态玻璃，Prism 磨砂效果）；
 ///  - GlassModeNotifier 持久化往返：setEnabled 写入 PrefsKeys.glassPref，
 ///    重建后读回同档；set(ultra) 兼容入口归一为 standard；
 ///  - glassEnabledProvider：非关闭档即开启玻璃（UI 只读此值）。
@@ -38,10 +39,10 @@ void main() {
       expect(GlassModeX.fromName('ultra'), GlassMode.standard);
     });
 
-    test('null/脏数据 → 默认关闭', () {
-      expect(GlassModeX.fromName(null), GlassMode.none);
-      expect(GlassModeX.fromName(''), GlassMode.none);
-      expect(GlassModeX.fromName('unknown'), GlassMode.none);
+    test('null/脏数据 → 默认标准（第十六批需求：默认开启 Prism 磨砂）', () {
+      expect(GlassModeX.fromName(null), GlassMode.standard);
+      expect(GlassModeX.fromName(''), GlassMode.standard);
+      expect(GlassModeX.fromName('unknown'), GlassMode.standard);
     });
 
     test('label（设置项文案）：关闭 / 开启（ultra 归一开启）', () {
@@ -63,9 +64,9 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      // 默认：关闭
-      expect(container.read(glassModeProvider), GlassMode.none);
-      expect(container.read(glassEnabledProvider), isFalse);
+      // 默认：标准（第十六批需求：默认开启 Prism 磨砂）
+      expect(container.read(glassModeProvider), GlassMode.standard);
+      expect(container.read(glassEnabledProvider), isTrue);
 
       // 开启 → 状态与持久化同步（hobo blurEffects 语义）
       container.read(glassModeProvider.notifier).setEnabled(true);

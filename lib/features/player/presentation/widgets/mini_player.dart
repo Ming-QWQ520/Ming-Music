@@ -29,7 +29,10 @@ import '../../../../core/widgets/cover_image.dart';
 import '../../../../core/widgets/liquid_glass_container.dart'
     show LiquidGlassBarPanel;
 import '../../../library/domain/track.dart';
+import '../../domain/np_settings.dart' show NpPlayerSettings;
+import '../../providers/np_settings_providers.dart' show npSettingsProvider;
 import '../../providers/player_providers.dart';
+import '../../services/dominant_color.dart' show dominantColorProvider;
 import 'queue_sheet.dart';
 
 class MiniPlayer extends ConsumerWidget {
@@ -50,6 +53,8 @@ String heroTagOf(String? cover) => cover ?? 'cover-placeholder';
 
 /// 播放键四周的圆环进度：顶部中心为起点，顺时针。
 /// RepaintBoundary 隔离，只订阅 position/duration 两个流。
+/// 需求（第十六批）：开启封面主色取色时进度弧同步变色（与全屏播放页
+/// 进度条同源 dominantColorProvider），关闭/无主色回退白系。
 class _MiniRingProgress extends ConsumerWidget {
   const _MiniRingProgress();
 
@@ -62,9 +67,21 @@ class _MiniRingProgress extends ConsumerWidget {
     final double progress = duration > 0
         ? (position / duration).clamp(0.0, 1.0)
         : 0.0;
+    // 需求（第十六批）：封面取色联动（与 PlayerProgressBar 同一开关/主色）
+    final bool useDominant = ref.watch(
+      npSettingsProvider.select((NpPlayerSettings s) => s.useDominantColor),
+    );
+    final Color? dominant = useDominant
+        ? ref.watch(dominantColorProvider).value
+        : null;
     return RepaintBoundary(
       child: CustomPaint(
-        painter: _RingPainter(progress, stroke: 2.2),
+        painter: _RingPainter(
+          progress,
+          stroke: 2.2,
+          progressColor:
+              dominant ?? Colors.white.withValues(alpha: 0.85),
+        ),
         size: const Size(44, 44),
       ),
     );
@@ -72,10 +89,16 @@ class _MiniRingProgress extends ConsumerWidget {
 }
 
 class _RingPainter extends CustomPainter {
-  const _RingPainter(this.progress, {required this.stroke});
+  const _RingPainter(this.progress, {
+    required this.stroke,
+    this.progressColor,
+  });
 
   final double progress;
   final double stroke;
+
+  /// 进度弧颜色（null = 白 85% 旧默认；封面取色开启时传主色）
+  final Color? progressColor;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -96,13 +119,15 @@ class _RingPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = stroke
       ..strokeCap = StrokeCap.round
-      ..color = Colors.white.withValues(alpha: 0.85);
+      ..color = progressColor ?? Colors.white.withValues(alpha: 0.85);
     canvas.drawArc(rect, -math.pi / 2, math.pi * 2 * progress, false, fg);
   }
 
   @override
   bool shouldRepaint(_RingPainter oldDelegate) =>
-      oldDelegate.progress != progress || oldDelegate.stroke != stroke;
+      oldDelegate.progress != progress ||
+      oldDelegate.stroke != stroke ||
+      oldDelegate.progressColor != progressColor;
 }
 
 // ---------------------------------------------------------------- 出入动画

@@ -4,7 +4,6 @@
 ///  - 我的页「私信」磁贴副标题读未读总数（keepAlive，应用启动即拉一次）。
 library;
 
-import 'dart:async' show unawaited;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -52,7 +51,12 @@ class ConversationsState {
 class ConversationsNotifier extends Notifier<ConversationsState> {
   @override
   ConversationsState build() {
-    unawaited(load());
+    // 需求修复（第十六批，实证崩溃日志）：build 内直接 unawaited(load())
+    // 时 load() 同步段读取 `state.loading` —— riverpod 在 build 返回前
+    // 状态尚未初始化，抛「Tried to read the state of an uninitialized
+    // provider」。改用微任务调度：build 先返回初始状态，load 在微任务
+    // 中安全读取/写入。
+    Future.microtask(load);
     return const ConversationsState();
   }
 

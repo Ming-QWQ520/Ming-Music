@@ -55,7 +55,7 @@ void main() {
         lyricAlwaysCenter: true,
         coverLyrics: NpCoverLyricsMode.two,
         useDominantColor: false,
-        stripButtons: <String>['wiki', 'output'],
+        stripButtons: <String>['wiki', 'comments'],
       );
       final NpPlayerSettings restored = NpPlayerSettings.fromMap(s.toMap());
 
@@ -81,7 +81,8 @@ void main() {
       expect(restored.coverLyrics, NpCoverLyricsMode.two);
       // 第三十五批需求：主色取色开关往返保全
       expect(restored.useDominantColor, isFalse);
-      expect(restored.stripButtons, <String>['wiki', 'output']);
+      // 第十六批：'output'（媒体输出）已移除 —— 存档含 output 被过滤丢弃
+      expect(restored.stripButtons, <String>['wiki', 'comments']);
     });
 
     test('脏数据回退默认值：空 map / 非法枚举 / 越界数值', () {
