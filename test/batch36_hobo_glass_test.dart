@@ -14,7 +14,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:prism_ui/prism_ui.dart' as pri;
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:ming_music/core/storage/prefs_keys.dart';
 import 'package:ming_music/features/settings/domain/settings_models.dart';
 import 'package:ming_music/features/settings/providers/settings_providers.dart';
 
@@ -54,7 +53,7 @@ void main() {
     test('crystal + 自定义磨砂/折射写入后重建读回同值', () async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       final SharedPreferences prefs = await SharedPreferences.getInstance();
-      ProviderContainer container = _container(prefs);
+      final ProviderContainer container = _container(prefs);
       container.read(dockGlassStyleProvider.notifier).set(
             pri.DockGlassPreset.crystal,
           );
