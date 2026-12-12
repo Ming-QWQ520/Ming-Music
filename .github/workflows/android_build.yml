@@ -40,8 +40,12 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Static analysis (must be clean)
-        run: flutter analyze
+      - name: Static analysis (errors/warnings must be clean)
+        run: |
+          # Flutter 3.50.1 起 flutter analyze 默认把 info 级计入退出码；
+          # 仓库口径维持 3.47 时期不变：info 容忍（当前 72 项均为
+          # Flutter 3.47+ material.dart 弃用波及），error/warning 阻断。
+          flutter analyze --no-fatal-infos
 
       - name: Run tests
         run: flutter test

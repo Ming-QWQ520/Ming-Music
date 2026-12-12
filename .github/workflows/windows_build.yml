@@ -41,15 +41,11 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      # 闸门：0 error / 0 warning（info 级别遵循主工程既有口径）
+      # 闸门：0 error / 0 warning。Flutter 3.50.1 起 flutter analyze 默认
+      # 把 info 级计入退出码（3.47 行为变更），--no-fatal-infos 恢复仓库口径
+      #（当前 72 项 info 均为 material.dart 弃用波及，error/warning 仍阻断）。
       - name: Static analysis (no errors, no warnings)
-        run: |
-          flutter analyze
-          ISSUES=$(flutter analyze | grep -cE '^\s+(error|warning) •' || true)
-          if [ "$ISSUES" -gt 0 ]; then
-            echo "::error::analyze reported $ISSUES error/warning issues"
-            exit 1
-          fi
+        run: flutter analyze --no-fatal-infos
 
       - name: Run tests
         run: flutter test
@@ -103,13 +99,7 @@ jobs:
 
       - name: Static analysis gate (no errors, no warnings)
         shell: bash
-        run: |
-          flutter analyze
-          ISSUES=$(flutter analyze | grep -cE '^\s+(error|warning) •' || true)
-          if [ "$ISSUES" -gt 0 ]; then
-            echo "::error::analyze reported $ISSUES error/warning issues"
-            exit 1
-          fi
+        run: flutter analyze --no-fatal-infos
 
       - name: Build Windows release
         run: flutter build windows --release
