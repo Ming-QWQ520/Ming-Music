@@ -29,12 +29,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Flutter ${{ env.YPM_FLUTTER_VERSION }}
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version: ${{ env.YPM_FLUTTER_VERSION }}
-          channel: stable
-          cache: true
+      # 注：subosito/flutter-action 在 windows-latest 下载 3.50.1 时依赖
+      # unzip（runner 镜像缺失，实证 exit 127），改用 git clone 安装 ——
+      # 与 YPM 上游 ci.yml 同为版本锁定的可复现环境。
+      - name: Set up Flutter ${{ env.YPM_FLUTTER_VERSION }} (git)
+        shell: bash
+        run: |
+          git clone --depth 1 -b "$YPM_FLUTTER_VERSION" \
+            https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          git config --global --add safe.directory "$RUNNER_TEMP/flutter"
 
       - name: Show Flutter version
         run: flutter --version
