@@ -30,6 +30,7 @@ import '../../../core/router.dart' show openFullPlayer;
 import '../../../core/storage/prefs_keys.dart';
 import '../../../core/widgets/app_glyphs.dart';
 import '../../discover/presentation/discover_page.dart';
+import '../../discover/presentation/search_page.dart';
 import '../../library/presentation/my_music_page.dart';
 import '../../player/presentation/widgets/desktop_play_bar.dart';
 import '../../player/presentation/widgets/mini_player.dart';
@@ -55,7 +56,13 @@ class TabNotifier extends Notifier<int> {
 class MainScaffold extends ConsumerStatefulWidget {
   const MainScaffold({super.key});
 
-  static const List<Widget> _pages = <Widget>[DiscoverPage(), MyMusicPage()];
+  /// 需求（第三十六批）：底部导航栏三页 —— 发现 / 搜索 / 我的
+  ///（搜索页从发现页右上角移入底部导航栏，顺序从左至右）
+  static const List<Widget> _pages = <Widget>[
+    DiscoverPage(),
+    SearchPage(embedded: true),
+    MyMusicPage(),
+  ];
 
   @override
   ConsumerState<MainScaffold> createState() => _MainScaffoldState();
@@ -259,8 +266,10 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
     //（tintSelection: blurEffects && dockGlassStyle == crystal）。
     final bool tintSelection = glassStyle?.isCrystal ?? false;
     return NavigationDock(
+      // 需求（第三十六批）：三页导航 —— 发现 / 搜索 / 我的
       destinations: const <NavigationDockDestination>[
         NavigationDockDestination(glyph: MingGlyphs.discover, label: '发现'),
+        NavigationDockDestination(glyph: MingGlyphs.search, label: '搜索'),
         NavigationDockDestination(glyph: MingGlyphs.profile, label: '我的'),
       ],
       selectedIndex: tab,
@@ -295,6 +304,12 @@ class _RailNav extends StatelessWidget {
           icon: Icon(Icons.explore_outlined),
           selectedIcon: Icon(Icons.explore_rounded),
           label: Text('发现'),
+        ),
+        // 需求（第三十六批）：平板侧栏同步三页导航
+        NavigationRailDestination(
+          icon: Icon(Icons.search_rounded),
+          selectedIcon: Icon(Icons.search_rounded),
+          label: Text('搜索'),
         ),
         NavigationRailDestination(
           icon: Icon(Icons.person_outline_rounded),

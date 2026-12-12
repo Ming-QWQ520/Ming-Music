@@ -1,0 +1,73 @@
+{
+  "id": "netease",
+  "name": "网易云音乐",
+  "version": "1.3.0",
+  "minAppVersion": "3.0.0",
+  "description": "网易云曲库、歌单、歌词、评论与扫码登录。播放遵循账号会员、地区和版权权限，不提供解锁或下载。",
+  "main": "index.js",
+  "icon": "icon.jpg",
+  "playback": "stream",
+  "permissions": {
+    "network": [
+      "interfacepc.music.163.com",
+      "music.163.com"
+    ]
+  },
+  "navigation": [
+    {
+      "title": "我的云盘",
+      "page": "cloud"
+    },
+    {
+      "builtin": "home"
+    },
+    {
+      "builtin": "liked"
+    },
+    {
+      "builtin": "savedAlbums"
+    },
+    {
+      "title": "排行榜",
+      "page": "charts"
+    }
+  ],
+  "settings": [
+    {
+      "key": "quality",
+      "label": "音质",
+      "type": "select",
+      "default": "",
+      "help": "优先使用所选音质，不可用时自动降低",
+      "options": [
+        {
+          "value": "",
+          "label": "跟随播放器"
+        },
+        {
+          "value": "standard",
+          "label": "标准"
+        },
+        {
+          "value": "high",
+          "label": "高音质"
+        },
+        {
+          "value": "lossless",
+          "label": "无损"
+        },
+        {
+          "value": "hires",
+          "label": "Hi-Res"
+        }
+      ]
+    },
+    {
+      "key": "hideLyricTranslation",
+      "label": "隐藏歌词翻译",
+      "type": "boolean",
+      "default": "",
+      "help": "只显示原文歌词；当前歌曲需切换到其他歌曲再切回生效"
+    }
+  ]
+}

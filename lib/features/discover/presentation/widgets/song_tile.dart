@@ -1,10 +1,12 @@
-/// 歌曲条目组件：封面/序号 + 标题 + 副标题（歌手 + VIP 徽章）。
-/// 需求：所有歌曲支持长按弹出统一操作菜单（onLongPress）；
+/// 歌曲条目组件：封面/序号 + 标题（VIP 徽章紧随歌名右侧）+ 副标题（歌手）。
+/// 需求修正：所有歌曲支持长按弹出统一操作菜单（onLongPress）；
 /// 需求修正「无缓存暗淡」：仅无网且未缓存时整行暗淡（歌名/歌手/VIP/封面），
 /// 有网一律正常；正在播放行保持红色高亮不受暗淡影响。
-/// 需求（第二十四批）：① VIP 徽章从歌名右侧移至歌手名称右侧
-/// （歌名下方副标题行尾）；② 可选爱心喜欢键（showLike），置于三点
+/// 需求（第二十四批）：可选爱心喜欢键（showLike），置于三点
 /// 菜单键左侧，红心态实时跟随 authProvider.likedIds。
+/// 需求（第三十六批）：① VIP 徽章放回**歌曲名称右侧**（歌名行内，
+/// 紧跟歌名文字之后）；② 歌曲卡片两行信息严格分层 —— 第一行歌名、
+/// 第二行歌手（不再拼接专辑，修复长文案与徽章挤压重叠）。
 library;
 
 import 'package:flutter/material.dart';
@@ -95,19 +97,16 @@ class SongTile extends ConsumerWidget {
     // 整行暗淡（歌名/歌手/VIP/封面 同规则 alpha 0.38）
     final Set<int> cachedIds =
         ref.watch(cachedSongIdsProvider).valueOrNull ?? const <int>{};
-    final bool online = ref.watch(
-      networkAvailableProvider.select(
-        (AsyncValue<bool> v) => v.valueOrNull ?? true,
-      ),
-    );
+    final bool online = ref.watch(networkAvailableProvider
+        .select((AsyncValue<bool> v) => v.valueOrNull ?? true));
     final int? songId = song.id > 0 ? song.id : null;
     final bool normal =
         playing || songId == null || online || cachedIds.contains(songId);
     final Color titleColor = playing
         ? AppConstants.brandColor
         : normal
-        ? theme.colorScheme.onSurface
-        : theme.colorScheme.onSurface.withValues(alpha: 0.38);
+            ? theme.colorScheme.onSurface
+            : theme.colorScheme.onSurface.withValues(alpha: 0.38);
     final Color subtitleColor = normal
         ? theme.colorScheme.onSurfaceVariant
         : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.38);
@@ -115,8 +114,7 @@ class SongTile extends ConsumerWidget {
         ? theme.colorScheme.onSurfaceVariant
         : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.38);
     final Widget cover = CoverImage(src: song.coverUrl, size: 48, radius: 8);
-    final Widget? endWidget =
-        trailing ??
+    final Widget? endWidget = trailing ??
         (onMore != null
             ? IconButton(
                 icon: Icon(
@@ -142,9 +140,8 @@ class SongTile extends ConsumerWidget {
         AppNotify.show('请先登录网易云音乐');
         return;
       }
-      final String? err = await ref
-          .read(authProvider.notifier)
-          .toggleLikeSong(song.id);
+      final String? err =
+          await ref.read(authProvider.notifier).toggleLikeSong(song.id);
       if (err != null && err.isNotEmpty) {
         AppNotify.error(err);
       }
@@ -193,53 +190,44 @@ class SongTile extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Row(
-                    children: <Widget>[
-                      Flexible(
-                        child: Text(
-                          song.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: titleColor,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w500,
-                          ),
+                // 需求（第三十六批）：VIP 徽章放回歌曲名称右侧 ——
+                // Flexible 让歌名收缩到文本实际宽度，短歌名时 VIP
+                // 直接跟在文字后面；超长歌名省略后 VIP 仍紧随其后。
+                Row(
+                  children: <Widget>[
+                    Flexible(
+                      child: Text(
+                        song.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: titleColor,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 3),
-                  // 需求（第二十四批）：VIP 徽章移至歌手名称右侧
-                  // （歌名下方副标题行尾；徽章不与超长歌手/专辑文案争宽）
-                  // 需求（第三十八批）：徽章紧贴歌手文案而非钉在中列最右——
-                  // Expanded 会把文案拉满整行，文案短时徽标悬在大空档另一端，
-                  // 听歌排行等页面观感即「VIP 字样排序错位」；Flexible 让
-                  // 文本按实际宽度收缩，徽标恒跟在文案后面（与播放页标题行同款）。
-                  Row(
-                    children: <Widget>[
-                      Flexible(
-                        child: Text(
-                          song.album.isEmpty
-                              ? song.artists
-                              : '${song.artists} · ${song.album}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: subtitleColor,
-                            fontSize: 12.5,
-                          ),
-                        ),
+                    ),
+                    if (song.isVipOnly) ...<Widget>[
+                      const SizedBox(width: 6),
+                      Opacity(
+                        opacity: normal ? 1 : 0.38,
+                        child: const VipBadge(),
                       ),
-                      if (song.isVipOnly) ...<Widget>[
-                        const SizedBox(width: 6),
-                        Opacity(
-                          opacity: normal ? 1 : 0.38,
-                          child: const VipBadge(),
-                        ),
-                      ],
                     ],
+                  ],
+                ),
+                const SizedBox(height: 3),
+                // 需求（第三十六批）：第二行只显示歌手名称 ——
+                // 不再拼接专辑（修复长文案与徽章挤压重叠）
+                Text(
+                  song.artists,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: subtitleColor,
+                    fontSize: 12.5,
                   ),
+                ),
                 ],
               ),
             ),

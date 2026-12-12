@@ -1153,8 +1153,8 @@ class _PlaylistSection extends StatelessWidget {
                 ),
               ),
               // 需求：新建歌单移至「创建的歌单」点击展开项右侧 —— 只显示
-              // 一个 + 号，与展开项同层级；收藏的歌单（无 onCreate）保留
-              // 「>」箭头
+              // 一个 + 号，与展开项同层级；需求（第三十六批）：收藏的
+              // 歌单分组头右侧「>」箭头移除
               if (onCreate != null)
                 SizedBox(
                   width: 34,
@@ -1169,12 +1169,6 @@ class _PlaylistSection extends StatelessWidget {
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
-                )
-              else
-                Icon(
-                  Icons.keyboard_arrow_right_rounded,
-                  size: 18,
-                  color: theme.colorScheme.onSurfaceVariant,
                 ),
             ],
           ),

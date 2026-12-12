@@ -1,6 +1,10 @@
 name: Windows Build
 
-# 与 Android Build 同口径：仅手动触发（workflow_dispatch），不随 push/PR 自动构建。
+# 需求（第三十六批）：Windows 端全部采用 YesPlayMusic 项目源码
+# （desktop/yesplaymusic，内嵌 QuickJS 插件引擎），并内置网易云源插件
+# （assets/bundled-plugins/netease，扫码登录后即为网易云插件样式）。
+# 本工作流构建 YesPlayMusic Windows 版本并上传安装产物；
+# 与 Android Build 同口径：仅手动触发（workflow_dispatch）。
 on:
   workflow_dispatch:
 
@@ -8,19 +12,27 @@ concurrency:
   group: windows-build-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # YesPlayMusic 上游锁定的 Flutter 版本（docs: fixes glBlitFramebuffer
+  # compositing；YPM pubspec 要求 Dart ^3.14）
+  YPM_FLUTTER_VERSION: "3.50.1"
+
 jobs:
   build:
-    name: Analyze & Build Windows
+    name: Analyze & Build YesPlayMusic (Windows)
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: desktop/yesplaymusic
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Flutter 3.47.5
+      - name: Set up Flutter ${{ env.YPM_FLUTTER_VERSION }}
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: 3.47.5
+          flutter-version: ${{ env.YPM_FLUTTER_VERSION }}
           channel: stable
           cache: true
 
@@ -36,32 +48,48 @@ jobs:
       - name: Run tests
         run: flutter test
 
-      # 桌面端播放内核回归闸门：media_kit 后端依赖（just_audio_media_kit）
-      # 必须随 Windows 构建正确打包 —— 校验构建产物中存在 media_kit 的
-      # libmpv 动态库（flutter_media_kit.dll），防止依赖被误删导致播放静默失效。
+      - name: Verify bundled netease plugin assets
+        shell: pwsh
+        working-directory: ${{ github.workspace }}
+        run: |
+          $required = @(
+            "assets/bundled-plugins/netease/plugin.json",
+            "assets/bundled-plugins/netease/index.js",
+            "assets/bundled-plugins/netease/client.js",
+            "assets/plugins/netease.png"
+          )
+          foreach ($f in $required) {
+            if (-not (Test-Path $f)) {
+              Write-Host "::error::bundled plugin file missing: $f"
+              exit 1
+            }
+          }
+          Write-Host "Bundled netease plugin assets OK"
+
       - name: Build Windows release
         run: flutter build windows --release
 
-      - name: Verify media_kit native library in output
+      # 产物校验：YesPlayMusic.exe + QuickJS 原生库（插件引擎）
+      - name: Verify build output
         shell: pwsh
+        working-directory: ${{ github.workspace }}
         run: |
-          $dir = "build/windows/x64/runner/Release"
-          if (-not (Test-Path "$dir/ming_music.exe")) {
-            Add-Content $env:GITHUB_OUTPUT "missing=exe"
-            Write-Host "::error::ming_music.exe not found in $dir"
+          $dir = "desktop/yesplaymusic/build/windows/x64/runner/Release"
+          if (-not (Test-Path "$dir/yesplaymusic.exe")) {
+            Write-Host "::error::yesplaymusic.exe not found in $dir"
             exit 1
           }
           $dlls = Get-ChildItem "$dir/*.dll" | Select-Object -ExpandProperty Name
           Write-Host "DLLs: $($dlls -join ', ')"
-          if (-not ($dlls | Where-Object { $_ -match "media_kit|mpv" })) {
-            Write-Host "::warning::media_kit/mpv native library not found — desktop playback may silently fail"
-          }
 
-      # 编译产物整目录打包上传：exe + 全部依赖 dll + data/（Flutter AOT 资产）
+      # 编译产物整目录打包 + 内置网易云插件源文件夹（可手动重装/更新）
       - name: Zip release bundle
         shell: pwsh
+        working-directory: ${{ github.workspace }}
         run: |
-          Compress-Archive -Path build/windows/x64/runner/Release/* `
+          Copy-Item -Recurse desktop/yesplaymusic/assets/bundled-plugins/netease `
+            desktop/yesplaymusic/build/windows/x64/runner/Release/netease-plugin
+          Compress-Archive -Path desktop/yesplaymusic/build/windows/x64/runner/Release/* `
             -DestinationPath ming-music-windows-x64.zip -Force
           Get-Item ming-music-windows-x64.zip | Select-Object Name, Length
 

@@ -130,6 +130,9 @@ class NpPlayerSettings {
     // 第十九批需求：取色时不修改播放页背景 —— 默认开启 = 背景保持
     // 用户设置的模糊封面/流体/图片；关闭 = 背景即封面主色渐变
     this.dominantColorKeepsBackground = true,
+    // 需求（第四十批）：Mini 播放条形状 —— 经典（圆角矩形）/ 椭圆（胶囊），
+    // 默认经典；旧档 miniStyle 键读取时自然忽略
+    this.miniBarEllipse = false,
     // 第三十五批需求：Mini 播放条样式设置已移除 —— 只保留经典条，
     // 悬浮导航坞上方（旧档 miniStyle 键读取时自然忽略）
     this.stripButtons = kStripButtonDefaults,
@@ -221,6 +224,10 @@ class NpPlayerSettings {
   ///  - false：背景本身即封面主色的纵向渐变（第十八批行为）。
   final bool dominantColorKeepsBackground;
 
+  /// Mini 播放条形状（需求第四十批）：false = 经典圆角矩形，
+  /// true = 椭圆胶囊（圆角 = 条高一半）
+  final bool miniBarEllipse;
+
   /// 播放页底部功能条按钮（有序 id 列表，来自 kStripButtonIds）
   final List<String> stripButtons;
 
@@ -245,6 +252,7 @@ class NpPlayerSettings {
     bool? playerKeepScreenOn,
     bool? useDominantColor,
     bool? dominantColorKeepsBackground,
+    bool? miniBarEllipse,
     List<String>? stripButtons,
   }) {
     return NpPlayerSettings(
@@ -269,6 +277,7 @@ class NpPlayerSettings {
       useDominantColor: useDominantColor ?? this.useDominantColor,
       dominantColorKeepsBackground:
           dominantColorKeepsBackground ?? this.dominantColorKeepsBackground,
+      miniBarEllipse: miniBarEllipse ?? this.miniBarEllipse,
       stripButtons: stripButtons ?? this.stripButtons,
     );
   }
@@ -294,6 +303,7 @@ class NpPlayerSettings {
     'showMvBadge': showMvBadge,
     'playerKeepScreenOn': playerKeepScreenOn,
     'useDominantColor': useDominantColor,
+    'miniBarEllipse': miniBarEllipse,
     'dominantColorKeepsBackground': dominantColorKeepsBackground,
     'stripButtons': stripButtons,
   };
@@ -380,6 +390,10 @@ class NpPlayerSettings {
       showLyricsHeader: map['showLyricsHeader'] is bool
           ? map['showLyricsHeader']! as bool
           : defaults.showLyricsHeader,
+      // 需求（第四十批）：播放条形状 —— 旧档缺省回落经典
+      miniBarEllipse: map['miniBarEllipse'] is bool
+          ? map['miniBarEllipse']! as bool
+          : defaults.miniBarEllipse,
       coverLyrics: migrateToV2
           ? NpCoverLyricsMode.two
           : NpCoverLyricsMode.values.firstWhere(

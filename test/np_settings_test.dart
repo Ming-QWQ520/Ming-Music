@@ -26,6 +26,9 @@ void main() {
       expect(restored.lyricAlwaysCenter, s.lyricAlwaysCenter);
       expect(restored.coverLyrics, s.coverLyrics);
       expect(restored.useDominantColor, s.useDominantColor);
+      expect(restored.miniBarEllipse, s.miniBarEllipse);
+      // 需求（第四十批）：播放条形状默认经典
+      expect(s.miniBarEllipse, isFalse);
       // 第十九批需求：取色时不修改播放页背景（往返保全）
       expect(
         restored.dominantColorKeepsBackground,
@@ -59,6 +62,7 @@ void main() {
         lyricAlwaysCenter: true,
         coverLyrics: NpCoverLyricsMode.two,
         useDominantColor: false,
+        miniBarEllipse: true,
         dominantColorKeepsBackground: false,
         stripButtons: <String>['wiki', 'comments'],
       );
@@ -84,6 +88,7 @@ void main() {
       expect(restored.coverLyrics, NpCoverLyricsMode.two);
       // 第三十五批需求：主色取色开关往返保全
       expect(restored.useDominantColor, isFalse);
+      expect(restored.miniBarEllipse, isTrue);
       // 第十九批需求：背景保持开关往返保全
       expect(restored.dominantColorKeepsBackground, isFalse);
       // 第十六批：'output'（媒体输出）已移除 —— 存档含 output 被过滤丢弃

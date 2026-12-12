@@ -26,7 +26,9 @@ import '../../../core/api/netease_models.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/platform_actions.dart';
 import '../../../core/widgets/cover_image.dart';
-import '../../auth/providers/auth_providers.dart';
+import '../../auth/data/netease_auth_repository.dart' show NeteaseUserPlaylist;
+import '../../auth/providers/auth_providers.dart'
+    show AuthState, authProvider, neteaseAuthRepositoryProvider;
 import '../../comments/providers/comments_providers.dart' show CommentsSubject;
 import '../../library/data/download_service.dart';
 import '../../library/domain/track.dart';
@@ -266,6 +268,38 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
   bool _subBusy = false;
   bool _downloading = false;
   int _downloaded = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // 需求（第三十六批）：收藏机制修复 —— 进入歌单时以登录用户的
+    // 歌单列表判定真实收藏态（/user/playlist 中存在同 id 且创建者
+    // 不是本人 → 已收藏）。旧实现 _subscribed 恒 false，刚收藏的/
+    // 很久前收藏的歌单进入都显示未收藏。
+    _restoreSubscribedState();
+  }
+
+  Future<void> _restoreSubscribedState() async {
+    final PlaylistMeta meta = widget.meta;
+    if (meta.id <= 0) return;
+    final AuthState auth = ref.read(authProvider);
+    if (!auth.loggedIn || auth.profile == null) return;
+    final int uid = auth.profile!.userId;
+    try {
+      final List<NeteaseUserPlaylist> playlists = await ref
+          .read(neteaseAuthRepositoryProvider)
+          .userPlaylists(uid);
+      final bool subscribed = playlists.any(
+        (NeteaseUserPlaylist p) =>
+            p.id == meta.id &&
+            (p.creatorUserId == 0 || p.creatorUserId != uid),
+      );
+      if (!mounted || subscribed == _subscribed) return;
+      setState(() => _subscribed = subscribed);
+    } catch (_) {
+      // 判定失败保持默认未收藏（可手动收藏，不阻塞页面）
+    }
+  }
 
   List<Song> get _visible {
     Iterable<Song> list = widget.tracks;

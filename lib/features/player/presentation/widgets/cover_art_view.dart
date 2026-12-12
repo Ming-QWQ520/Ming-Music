@@ -4,7 +4,8 @@
 ///（需求：圆形/黑胶等其它样式已全部移除）
 ///
 /// 第十八批需求：自定义封面大小与封面投影设置项移除 ——
-/// 封面固定比例缩放（[kCoverScale]，第十九批定为 106%）、投影恒开。
+/// 封面固定比例缩放（[kCoverScale]，第十九批定为 106%）。
+/// 需求（第四十批）：封面投影（阴影）整体移除 —— 组件渲染全清。
 ///
 /// 方形封面动态（需求加大幅度）：
 ///  - 播放时封面保持尺寸（scale 1.0）；
@@ -35,7 +36,6 @@ class CoverArtView extends StatelessWidget {
     required this.size,
     this.cover,
     this.scale = kCoverScale,
-    this.shadow = true,
     this.onLongPress,
     this.hero = true,
   });
@@ -45,7 +45,6 @@ class CoverArtView extends StatelessWidget {
   final double size;
   final String? cover;
   final double scale;
-  final bool shadow;
 
   /// 长按封面 → 全屏查看 + 保存（需求）
   final VoidCallback? onLongPress;
@@ -64,7 +63,6 @@ class CoverArtView extends StatelessWidget {
       radius: style == NpCoverStyle.rounded
           ? s * 0.92 * kSquareCoverRadiusRatio
           : 0,
-      shadow: shadow,
       shrinkOnPause: true,
       playing: playing,
     );
@@ -83,7 +81,6 @@ class _FlatCover extends StatelessWidget {
     required this.cover,
     required this.size,
     required this.radius,
-    required this.shadow,
     required this.playing,
     this.shrinkOnPause = false,
   });
@@ -91,7 +88,6 @@ class _FlatCover extends StatelessWidget {
   final String? cover;
   final double size;
   final double radius;
-  final bool shadow;
   final bool playing;
 
   /// 方形样式专属：暂停时缩小（需求：加大幅度 → scale 0.90）
@@ -101,20 +97,12 @@ class _FlatCover extends StatelessWidget {
   Widget build(BuildContext context) {
     final double effRadius = radius.clamp(0.0, size / 2);
 
+    // 需求（第三十六批）：封面投影移除 —— 不再包 boxShadow
     final Widget content = Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
         borderRadius: effRadius > 0 ? BorderRadius.circular(effRadius) : null,
-        boxShadow: shadow
-            ? <BoxShadow>[
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.45),
-                  blurRadius: 32,
-                  offset: const Offset(0, 12),
-                ),
-              ]
-            : null,
       ),
       child: ClipRRect(
         borderRadius: effRadius > 0

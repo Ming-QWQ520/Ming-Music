@@ -364,9 +364,11 @@ class _FloatClassicState extends ConsumerState<_FloatClassic>
       );
       return;
     }
-    // 需求：单次手势至多切一首 —— 偏移钳制在一个封面位内，邻曲封面
-    // 完全滑入后不再变化
-    setState(() => _dx = (_dx + d.delta.dx).clamp(-coverSide, coverSide));
+    // 需求：单次手势至多切一首 —— 偏移钳制在一个封面位内（贴合位
+    // = 封面宽度），邻曲封面完全滑入后不再变化
+    setState(
+      () => _dx = (_dx + d.delta.dx).clamp(-coverSide, coverSide),
+    );
     _prefetchNeighbors();
   }
 
@@ -418,11 +420,13 @@ class _FloatClassicState extends ConsumerState<_FloatClassic>
 
   // -------------------------------------------------------------- 封面槽
 
-  /// 封面滑动槽（圆形裁剪内 1:1 跟手 + 邻曲反方向跟手出现 + 收尾动画）。
-  /// 手势监听在外层整条 GestureDetector（触发区域 = 整个播放条），
-  /// 本槽只负责按 [_dx]/收尾状态渲染画面。
+  /// 封面滑动槽（圆形裁剪内 1:1 跟手 + 邻曲封面**贴合无缝**跟手出现 +
+  /// 收尾动画）。邻曲封面静止位 = 恰好一个封面宽度（size），两个封面
+  /// 边缘相接 —— 需求第三十六批：上/下一首封面与当前封面左右贴合
+  /// 无缝隙。手势监听在外层整条 GestureDetector（触发区域 = 整个
+  /// 播放条），本槽只负责按 [_dx]/收尾状态渲染画面。
   Widget _buildCoverSlot(Track? track, double size) {
-    final double side = size + 14; // 完全滑出圆形裁剪所需距离
+    final double side = size + 14; // 完全滑出圆形裁剪所需距离（滑出侧）
     final double radius = size / 2;
 
     return ClipRRect(
@@ -441,8 +445,9 @@ class _FloatClassicState extends ConsumerState<_FloatClassic>
             if (_animating) {
               final double outEnd = _switching ? _dir * side : 0.0;
               final double outX = lerpDouble(_releaseDx, outEnd, ease)!;
-              final double inRest = -_dir * side;
-              final double inStart = _releaseDx - _dir * side;
+              // 需求：邻曲封面贴合位 = 一个封面宽度（两封面边缘相接）
+              final double inRest = -_dir * size;
+              final double inStart = _releaseDx - _dir * size;
               final double inEnd = _switching ? 0.0 : inRest;
               return Stack(
                 children: <Widget>[
@@ -491,7 +496,9 @@ class _FloatClassicState extends ConsumerState<_FloatClassic>
                 if (neighbor != null && _dx.abs() > 2)
                   Positioned.fill(
                     child: Transform.translate(
-                      offset: Offset(_dx - (_dx > 0 ? 1 : -1) * side, 0),
+                      // 需求（第三十六批）：邻曲封面贴合位 = 一个封面宽度
+                      // → 与当前封面左右贴合无缝隙
+                      offset: Offset(_dx - (_dx > 0 ? 1 : -1) * size, 0),
                       child: CoverImage(
                         src: neighbor.cover,
                         size: size,
@@ -517,6 +524,11 @@ class _FloatClassicState extends ConsumerState<_FloatClassic>
     );
     final String? cover = track?.cover;
     const double coverSize = 38;
+    // 需求（第三十六批）：播放条形状 —— 经典（圆角矩形）/ 椭圆（胶囊，
+    // 圆角 = 条高一半），在播放页自定义面板中切换
+    final bool ellipse = ref.watch(
+      npSettingsProvider.select((NpPlayerSettings s) => s.miniBarEllipse),
+    );
 
     return Padding(
       // 第三十五批需求：向下移动紧贴导航坞（坞自带 8px 顶部阴影室 +
@@ -524,8 +536,8 @@ class _FloatClassicState extends ConsumerState<_FloatClassic>
       padding: const EdgeInsets.fromLTRB(21, 2, 21, 2),
       child: LayoutBuilder(
         builder: (BuildContext ctx, BoxConstraints cons) {
-          // 滑动钳制位：一个封面位（38 + 14 滑出距离）
-          const double coverSide = coverSize + 14;
+          // 滑动钳制位：贴合位 = 一个封面宽度（38px）
+          const double coverSide = coverSize;
           return GestureDetector(
             // 需求：切换歌曲的触发区域 = 整个播放条（手势包住整块玻璃底板）
             behavior: HitTestBehavior.opaque,
@@ -548,6 +560,8 @@ class _FloatClassicState extends ConsumerState<_FloatClassic>
               duration: const Duration(milliseconds: 120),
               curve: Curves.easeOut,
               child: LiquidGlassBarPanel(
+                // 需求（第三十六批）：椭圆样式 = 胶囊圆角（条高 50/2）
+                borderRadius: ellipse ? 25 : 29,
                 child: SizedBox(
                   height: 50,
                   child: Padding(

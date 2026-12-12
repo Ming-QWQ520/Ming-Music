@@ -129,7 +129,17 @@ class _DisplayPane extends ConsumerWidget {
           onChanged: (NpDisplayMode v) =>
               ref.read(npSettingsProvider.notifier).setDisplayMode(v),
         ),
-        // 需求（第三十五批）：Mini 播放条样式设置已移除 —— 只保留经典条
+        // 需求（第四十批）：播放条形状 —— 经典圆角矩形 / 椭圆胶囊
+        _PickerRow<bool>(
+          label: '播放条形状',
+          groups: const <(bool, String)>[
+            (false, '经典'),
+            (true, '椭圆'),
+          ],
+          value: cfg.miniBarEllipse,
+          onChanged: (bool v) =>
+              ref.read(npSettingsProvider.notifier).setMiniBarEllipse(v),
+        ),
       ],
     );
   }

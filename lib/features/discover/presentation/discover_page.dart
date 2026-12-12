@@ -42,14 +42,12 @@ class DiscoverPage extends ConsumerWidget {
               '发现',
               style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
             ),
-            actions: <Widget>[
-              IconButton(
-                icon: const Icon(Icons.search_rounded, size: 26),
-                onPressed: () => context.push('/search'),
-              ),
-              const SizedBox(width: 8),
-            ],
+            // 需求（第三十六批）：右上角搜索按键移除 —— 搜索页移入
+            // 底部导航栏（发现 / 搜索 / 我的），入口不再重复
           ),
+          // 需求（第三十六批）：YesPlayMusic 风格问候语头部 ——
+          // 日期行（12月12日 星期六）+ 时段问候与昵称（未登录回退）
+          const SliverToBoxAdapter(child: _GreetingHeader()),
           // 需求：顶部圆形快捷入口（Zephyr-Music 首页样式）
           const SliverToBoxAdapter(child: _QuickEntries()),
           const SliverToBoxAdapter(child: _PersonalizedSection()),
@@ -93,6 +91,60 @@ class _BottomSpacer extends StatelessWidget {
 ///  - 心动模式：玫红渐变 + 爱心图标；
 ///  - 雷达歌单：每日推荐列表中「雷达」歌单**封面**（回退首项/渐变）；
 ///  - 相似歌曲：琥珀橙渐变 + 闪光图标。
+/// YesPlayMusic 风格问候语头部（需求第三十六批）：
+///  - 第一行：今天日期「12月12日 星期六」；
+///  - 第二行：按时段问候 + 昵称「晚上好，日月明-M」（未登录回退
+///    「晚上好」；5-11 早上好 / 11-13 中午好 / 13-18 下午好 / 其余晚上好）。
+class _GreetingHeader extends ConsumerWidget {
+  const _GreetingHeader();
+
+  static const List<String> _weekdays = <String>[
+    '星期一', '星期二', '星期三', '星期四', '星期五', '星期六', '星期日',
+  ];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final DateTime now = DateTime.now();
+    final String dateText =
+        '${now.month}月${now.day}日 ${_weekdays[now.weekday - 1]}';
+    final int hour = now.hour;
+    final String slot = hour >= 5 && hour < 11
+        ? '早上好'
+        : hour >= 11 && hour < 13
+            ? '中午好'
+            : hour >= 13 && hour < 18
+                ? '下午好'
+                : '晚上好';
+    final AuthState auth = ref.watch(authProvider);
+    final String? nickname = auth.loggedIn ? auth.profile?.nickname : null;
+    final String greeting =
+        nickname == null || nickname.isEmpty ? slot : '$slot，$nickname';
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            dateText,
+            style: TextStyle(
+              fontSize: 12.5,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            greeting,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _QuickEntries extends ConsumerWidget {
   const _QuickEntries();
 

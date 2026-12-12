@@ -115,9 +115,14 @@ const List<(int, String)> kSearchTypes = <(int, String)>[
 // ---------------------------------------------------------------- 页面
 
 class SearchPage extends ConsumerStatefulWidget {
-  const SearchPage({super.key, this.initialKeyword});
+  const SearchPage({super.key, this.initialKeyword, this.embedded = false});
 
   final String? initialKeyword;
+
+  /// 需求（第三十六批）：搜索页作为底部导航栏中页嵌入（发现/搜索/我的）。
+  /// 嵌入模式：① 不自动弹出键盘（autofocus 关闭，避免启动即拉起输入法）；
+  /// ② 列表底部预留导航坞高度，内容不被玻璃坞遮挡。
+  final bool embedded;
 
   @override
   ConsumerState<SearchPage> createState() => _SearchPageState();
@@ -250,7 +255,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         title: TextField(
           controller: _controller,
           focusNode: _focus,
-          autofocus: widget.initialKeyword == null,
+          autofocus: widget.initialKeyword == null && !widget.embedded,
           onChanged: _onChanged,
           onSubmitted: (String v) => _doSearch(v.trim()),
           textInputAction: TextInputAction.search,
@@ -299,18 +304,29 @@ class _SearchPageState extends ConsumerState<SearchPage> {
               )
             : null,
       ),
-      body: !_showResults
-          ? (_suggest != null && !_suggest!.isEmpty
-                ? _SuggestList(
-                    suggest: _suggest!,
-                    onTap: (String kw) {
-                      _controller.text = kw;
-                      _doSearch(kw);
-                    },
-                  )
-                : _SearchHome(onWord: _doSearch))
-          : _buildResults(theme),
+      // 需求（第三十六批）：嵌入底部导航时列表底部预留导航坞高度
+      //（导航坞 + Mini 条悬浮在内容上方）
+      body: widget.embedded
+          ? Padding(
+              padding: const EdgeInsets.only(bottom: 92),
+              child: _searchBody(theme),
+            )
+          : _searchBody(theme),
     );
+  }
+
+  Widget _searchBody(ThemeData theme) {
+    return !_showResults
+        ? (_suggest != null && !_suggest!.isEmpty
+            ? _SuggestList(
+                suggest: _suggest!,
+                onTap: (String kw) {
+                  _controller.text = kw;
+                  _doSearch(kw);
+                },
+              )
+            : _SearchHome(onWord: _doSearch))
+        : _buildResults(theme);
   }
 
   Widget _buildResults(ThemeData theme) {

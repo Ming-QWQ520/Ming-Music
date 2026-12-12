@@ -24,4 +24,14 @@ abstract final class MingGlyphs {
     GlyphCircle(12, 8.2, 3.6),
     GlyphPath('M 4.9 20.2 c 0 -3.93 3.18 -7.1 7.1 -7.1 s 7.1 3.17 7.1 7.1'),
   ]);
+
+  /// 搜索：放大镜 —— 镜身圆 + 右下手柄（需求第三十六批：搜索页
+  /// 移入底部导航栏，与发现/我的同体系 24 网格 1.8 描边线稿）。
+  static const Glyph search = Glyph(<GlyphShape>[
+    GlyphCircle(10.6, 10.6, 5.8),
+    GlyphPolyline(<GlyphVertex>[
+      GlyphVertex(15.0, 15.0),
+      GlyphVertex(18.6, 18.6),
+    ], role: GlyphRole.detail),
+  ]);
 }

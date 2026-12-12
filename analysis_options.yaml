@@ -10,6 +10,10 @@ analyzer:
     - build/**
     - android/**
     - windows/**
+    # 需求（第三十六批）：Windows 端 = YesPlayMusic 独立 Flutter 工程
+    #（自带 pubspec/SDK 约束 Flutter 3.50.1，由 windows_build.yml 单独
+    # 分析与构建），不随主工程 analyze 扫描
+    - desktop/**
   language:
     strict-casts: true
     strict-inference: true
