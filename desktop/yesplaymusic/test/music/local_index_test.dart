@@ -3,8 +3,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:yesplaymusic/music/local/local_index.dart';
-import 'package:yesplaymusic/music/local/local_source.dart';
+import 'package:ming_music_desktop/music/local/local_index.dart';
+import 'package:ming_music_desktop/music/local/local_source.dart';
 
 LocalEntry _sample({
   String path = '/music/a.flac',

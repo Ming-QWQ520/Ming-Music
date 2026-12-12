@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yesplaymusic/music/models.dart';
-import 'package:yesplaymusic/music/replay_gain.dart';
+import 'package:ming_music_desktop/music/models.dart';
+import 'package:ming_music_desktop/music/replay_gain.dart';
 
 void main() {
   test('智能模式：按专辑顺序时用专辑增益，否则用单曲增益', () {

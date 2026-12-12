@@ -3,8 +3,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:yesplaymusic/cache/requests.dart';
-import 'package:yesplaymusic/state.dart';
+import 'package:ming_music_desktop/cache/requests.dart';
+import 'package:ming_music_desktop/state.dart';
 
 import '../plugin/fixture.dart';
 

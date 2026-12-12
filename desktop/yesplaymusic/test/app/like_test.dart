@@ -1,10 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yesplaymusic/data.dart';
-import 'package:yesplaymusic/music/models.dart' as m;
-import 'package:yesplaymusic/music/source.dart';
-import 'package:yesplaymusic/state.dart';
+import 'package:ming_music_desktop/data.dart';
+import 'package:ming_music_desktop/music/models.dart' as m;
+import 'package:ming_music_desktop/music/source.dart';
+import 'package:ming_music_desktop/state.dart';
 
 /// When like returns is decided by the test.
 class _LikeSource extends Source {

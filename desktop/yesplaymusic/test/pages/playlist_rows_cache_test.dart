@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yesplaymusic/pages/playlist.dart';
+import 'package:ming_music_desktop/pages/playlist.dart';
 
 typedef _Row = ({String title, String artist, String album});
 

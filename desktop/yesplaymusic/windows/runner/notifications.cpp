@@ -9,8 +9,8 @@
 
 namespace {
 
-constexpr wchar_t kAppUserModelId[] = L"0xTangerine.YesPlayMusic";
-constexpr wchar_t kToastGroup[] = L"yesplaymusic";
+constexpr wchar_t kAppUserModelId[] = L"Ming-QWQ520.MingMusic";
+constexpr wchar_t kToastGroup[] = L"ming_music";
 constexpr wchar_t kDefaultTag[] = L"track_change";
 
 std::wstring Utf16FromUtf8(const std::string& s) {
@@ -35,7 +35,7 @@ std::wstring ReadString(const flutter::EncodableMap& args, const char* key) {
 
 WindowsNotifications::WindowsNotifications(flutter::BinaryMessenger* messenger)
     : channel_(std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
-          messenger, "yesplaymusic/notifications",
+          messenger, "ming_music/notifications",
           &flutter::StandardMethodCodec::GetInstance())) {
   channel_->SetMethodCallHandler(
       [this](const flutter::MethodCall<flutter::EncodableValue>& call,

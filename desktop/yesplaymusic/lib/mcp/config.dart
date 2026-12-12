@@ -95,13 +95,13 @@ class McpConfig {
         'headers': {'Authorization': 'Bearer $token'},
     };
     return const JsonEncoder.withIndent('  ').convert({
-      'mcpServers': {'yesplaymusic': server},
+      'mcpServers': {'ming_music': server},
     });
   }
 
   /// stdio bridge client config snippet (for clients that only support stdio; can wake the app automatically).
   String stdioBridgeConfigJson({
-    String bridgeScript = 'bin/ypm_mcp_bridge.dart',
+    String bridgeScript = 'bin/ming_mcp_bridge.dart',
   }) {
     final args = <String>[
       'run',
@@ -112,7 +112,7 @@ class McpConfig {
     ];
     return const JsonEncoder.withIndent('  ').convert({
       'mcpServers': {
-        'yesplaymusic': {'command': 'dart', 'args': args},
+        'ming_music': {'command': 'dart', 'args': args},
       },
     });
   }

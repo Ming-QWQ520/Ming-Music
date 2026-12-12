@@ -534,7 +534,7 @@
   "toastPlaylistUnsaved": "Удалено из медиатеки",
 
   "pluginErrIdTaken": "id {id} уже занят",
-  "pluginErrMinAppVersion": "Требуется YesPlayMusic {required} или новее (текущая: {current})",
+  "pluginErrMinAppVersion": "Требуется MingMusic {required} или новее (текущая: {current})",
   "pluginErrEmptyLink": "Введите ссылку",
   "pluginErrInvalidLink": "Нераспознанная ссылка",
   "pluginErrDownloadNetwork": "Ошибка загрузки, проверьте сеть: {error}",
@@ -557,7 +557,7 @@
   "pluginErrManifestIcon": "icon «{file}» должен быть файлом png, jpg или webp в папке плагина",
   "pluginErrStopped": "{name} остановлен",
   "pluginErrNoManifestDir": "{dir}: отсутствует plugin.json",
-  "pluginErrMinVersionSimple": "{name} требует YesPlayMusic {version} или новее",
+  "pluginErrMinVersionSimple": "{name} требует MingMusic {version} или новее",
   "pluginErrProcessExited": "{name}: процесс плагина неожиданно завершился",
   "pluginErrNotObject": "{name}.{op} вернул не объект",
   "pluginErrNotArray": "{name}.{op} вернул не массив",

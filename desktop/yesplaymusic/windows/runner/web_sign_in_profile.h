@@ -9,7 +9,7 @@
 namespace ypm_web_sign_in_profile {
 
 constexpr wchar_t kUserDataDirPrefix[] = L"websignin-";
-constexpr wchar_t kOwnershipMarkerSuffix[] = L".yesplaymusic-signin";
+constexpr wchar_t kOwnershipMarkerSuffix[] = L".mingmusic-signin";
 
 inline bool IsHexDigit(wchar_t c) {
   return (c >= L'0' && c <= L'9') || (c >= L'a' && c <= L'f') ||

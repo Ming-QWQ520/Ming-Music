@@ -1,8 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yesplaymusic/global_shortcuts.dart';
-import 'package:yesplaymusic/shortcuts.dart';
-import 'package:yesplaymusic/state.dart';
+import 'package:ming_music_desktop/global_shortcuts.dart';
+import 'package:ming_music_desktop/shortcuts.dart';
+import 'package:ming_music_desktop/state.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -204,7 +204,7 @@ void main() {
     test(
       'GlobalShortcutService syncs registrations and handles native triggers',
       () async {
-        const channel = MethodChannel('yesplaymusic/hotkeys_test');
+        const channel = MethodChannel('ming_music/hotkeys_test');
         final calls = <MethodCall>[];
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(channel, (call) async {

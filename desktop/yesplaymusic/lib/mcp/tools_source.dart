@@ -980,7 +980,7 @@ List<McpTool> buildLazyTools() => [
     category: 'sources',
     readOnly: false,
     idempotent: true,
-    description: 'Switch the active music source in YesPlayMusic.',
+    description: 'Switch the active music source in MingMusic.',
     inputSchema: const {
       'type': 'object',
       'properties': {
@@ -1021,7 +1021,7 @@ List<McpTool> buildLazyTools() => [
     category: 'navigation',
     readOnly: false,
     idempotent: true,
-    description: 'Navigate the YesPlayMusic UI to a tab/route or open/close the Now Playing overlay.',
+    description: 'Navigate the MingMusic UI to a tab/route or open/close the Now Playing overlay.',
     inputSchema: const {
       'type': 'object',
       'properties': {

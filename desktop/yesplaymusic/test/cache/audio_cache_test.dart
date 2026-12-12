@@ -3,9 +3,9 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yesplaymusic/cache/audio_cache.dart';
-import 'package:yesplaymusic/music/models.dart';
-import 'package:yesplaymusic/plugin/cache_invalidation.dart';
+import 'package:ming_music_desktop/cache/audio_cache.dart';
+import 'package:ming_music_desktop/music/models.dart';
+import 'package:ming_music_desktop/plugin/cache_invalidation.dart';
 
 void main() {
   late Directory tmp;

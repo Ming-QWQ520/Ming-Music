@@ -673,7 +673,7 @@ HttpClient _client() {
   final proxy = systemProxy();
   final http = HttpClient()
     ..connectionTimeout = const Duration(seconds: 15)
-    ..userAgent = 'YesPlayMusic/$appVersion';
+    ..userAgent = 'MingMusic/$appVersion';
   if (proxy != null) http.findProxy = proxy.findProxy;
   return http;
 }

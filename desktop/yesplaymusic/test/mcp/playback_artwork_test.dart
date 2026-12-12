@@ -5,7 +5,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yesplaymusic/mcp/playback_artwork.dart';
+import 'package:ming_music_desktop/mcp/playback_artwork.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

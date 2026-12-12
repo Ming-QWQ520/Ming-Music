@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# 用 Developer ID 给 YesPlayMusic.app 签名（开启 Hardened Runtime），由里到外：
+# 用 Developer ID 给 MingMusic.app 签名（开启 Hardened Runtime），由里到外：
 # 先签 Sparkle 的各个组件和其他 framework，最后签整个 app。
 #
-# 用法：scripts/release/macos-sign.sh <YesPlayMusic.app> "<Developer ID Application: 名字 (TEAMID)>"
+# 用法：scripts/release/macos-sign.sh <MingMusic.app> "<Developer ID Application: 名字 (TEAMID)>"
 set -euo pipefail
 
 APP="$1"

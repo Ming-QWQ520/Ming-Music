@@ -3,18 +3,18 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:yesplaymusic/cache/requests.dart';
-import 'package:yesplaymusic/data.dart';
-import 'package:yesplaymusic/mcp/config.dart';
-import 'package:yesplaymusic/mcp/resources.dart';
-import 'package:yesplaymusic/mcp/tool_registry.dart';
-import 'package:yesplaymusic/mcp/tools_core.dart';
-import 'package:yesplaymusic/music/eq.dart';
-import 'package:yesplaymusic/music/models.dart' as m;
-import 'package:yesplaymusic/music/player.dart';
-import 'package:yesplaymusic/music/replay_gain.dart';
-import 'package:yesplaymusic/music/source.dart';
-import 'package:yesplaymusic/state.dart';
+import 'package:ming_music_desktop/cache/requests.dart';
+import 'package:ming_music_desktop/data.dart';
+import 'package:ming_music_desktop/mcp/config.dart';
+import 'package:ming_music_desktop/mcp/resources.dart';
+import 'package:ming_music_desktop/mcp/tool_registry.dart';
+import 'package:ming_music_desktop/mcp/tools_core.dart';
+import 'package:ming_music_desktop/music/eq.dart';
+import 'package:ming_music_desktop/music/models.dart' as m;
+import 'package:ming_music_desktop/music/player.dart';
+import 'package:ming_music_desktop/music/replay_gain.dart';
+import 'package:ming_music_desktop/music/source.dart';
+import 'package:ming_music_desktop/state.dart';
 
 import '../music/local_source_test.dart' show wav;
 

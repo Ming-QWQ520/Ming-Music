@@ -3,7 +3,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yesplaymusic/playback_artwork.dart';
+import 'package:ming_music_desktop/playback_artwork.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

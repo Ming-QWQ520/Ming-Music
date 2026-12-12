@@ -3,14 +3,14 @@
 // content below; long localizations shrink the comment count instead of overflowing the row.
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yesplaymusic/data.dart';
-import 'package:yesplaymusic/l10n/l10n.dart';
-import 'package:yesplaymusic/music/models.dart' as m;
-import 'package:yesplaymusic/music/source.dart';
-import 'package:yesplaymusic/pages/comments.dart';
-import 'package:yesplaymusic/state.dart';
-import 'package:yesplaymusic/theme.dart';
-import 'package:yesplaymusic/ui.dart';
+import 'package:ming_music_desktop/data.dart';
+import 'package:ming_music_desktop/l10n/l10n.dart';
+import 'package:ming_music_desktop/music/models.dart' as m;
+import 'package:ming_music_desktop/music/source.dart';
+import 'package:ming_music_desktop/pages/comments.dart';
+import 'package:ming_music_desktop/state.dart';
+import 'package:ming_music_desktop/theme.dart';
+import 'package:ming_music_desktop/ui.dart';
 
 import 'pages_smoke_test.dart' show appFor, prepareEnv;
 

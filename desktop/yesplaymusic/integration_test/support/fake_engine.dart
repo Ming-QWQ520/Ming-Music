@@ -4,9 +4,9 @@
 // tests drive playback state themselves by calling the emitted callbacks
 // (position/duration/playing/completed). Nothing happens on a timer, so tests
 // stay deterministic. Designed so test/ unit tests can converge on it later.
-import 'package:yesplaymusic/music/eq.dart';
-import 'package:yesplaymusic/music/models.dart' as m;
-import 'package:yesplaymusic/music/player.dart';
+import 'package:ming_music_desktop/music/eq.dart';
+import 'package:ming_music_desktop/music/models.dart' as m;
+import 'package:ming_music_desktop/music/player.dart';
 
 class FakePlaybackEngine implements PlaybackEngine {
   /// Every open() call: the track key and whether playback should start.

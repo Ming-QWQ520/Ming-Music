@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yesplaymusic/data.dart';
-import 'package:yesplaymusic/music/eq.dart';
-import 'package:yesplaymusic/music/models.dart' as m;
-import 'package:yesplaymusic/music/replay_gain.dart';
-import 'package:yesplaymusic/state.dart';
+import 'package:ming_music_desktop/data.dart';
+import 'package:ming_music_desktop/music/eq.dart';
+import 'package:ming_music_desktop/music/models.dart' as m;
+import 'package:ming_music_desktop/music/replay_gain.dart';
+import 'package:ming_music_desktop/state.dart';
 
 /// A track with no matching source: _sync fails to get a URL and never creates an engine.
 Track _t(String id) => Track.of(

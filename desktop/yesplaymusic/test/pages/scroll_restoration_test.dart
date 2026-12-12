@@ -1,13 +1,13 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yesplaymusic/data.dart';
-import 'package:yesplaymusic/music/models.dart' as m;
-import 'package:yesplaymusic/music/source.dart';
-import 'package:yesplaymusic/pages/common.dart' show LineTabs;
-import 'package:yesplaymusic/pages/search_results.dart' show resetSearchTab;
-import 'package:yesplaymusic/state.dart';
-import 'package:yesplaymusic/ui.dart';
+import 'package:ming_music_desktop/data.dart';
+import 'package:ming_music_desktop/music/models.dart' as m;
+import 'package:ming_music_desktop/music/source.dart';
+import 'package:ming_music_desktop/pages/common.dart' show LineTabs;
+import 'package:ming_music_desktop/pages/search_results.dart' show resetSearchTab;
+import 'package:ming_music_desktop/state.dart';
+import 'package:ming_music_desktop/ui.dart';
 
 import 'pages_smoke_test.dart' show appFor, prepareEnv;
 

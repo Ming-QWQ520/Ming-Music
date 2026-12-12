@@ -1765,7 +1765,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String pluginErrMinAppVersion(String required, String current) {
-    return 'YesPlayMusic $required veya üzeri gerekir (mevcut: $current)';
+    return 'MingMusic $required veya üzeri gerekir (mevcut: $current)';
   }
 
   @override
@@ -1866,7 +1866,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String pluginErrMinVersionSimple(String name, String version) {
-    return '$name, YesPlayMusic $version veya üzerini gerektirir';
+    return '$name, MingMusic $version veya üzerini gerektirir';
   }
 
   @override

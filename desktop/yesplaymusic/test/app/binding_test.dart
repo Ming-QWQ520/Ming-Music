@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yesplaymusic/binding.dart';
+import 'package:ming_music_desktop/binding.dart';
 
 class _Inner implements BinaryMessenger {
   final handlers = <String, MessageHandler>{};

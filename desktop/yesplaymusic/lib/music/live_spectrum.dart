@@ -306,54 +306,54 @@ double _dbToAmp(double db) => math.pow(10, db / 20).toDouble();
 
 @Native<Int32 Function()>(
   symbol: 'ypm_tap_install',
-  assetId: 'package:yesplaymusic/qjs',
+  assetId: 'package:ming_music_desktop/qjs',
 )
 external int _tapInstall();
 
 @Native<Void Function(Int32)>(
   symbol: 'ypm_tap_active',
-  assetId: 'package:yesplaymusic/qjs',
+  assetId: 'package:ming_music_desktop/qjs',
 )
 external void _tapActive(int on);
 
 @Native<Void Function(Double)>(
   symbol: 'ypm_tap_set_gain',
-  assetId: 'package:yesplaymusic/qjs',
+  assetId: 'package:ming_music_desktop/qjs',
   isLeaf: true,
 )
 external void _tapSetGain(double gain);
 
 @Native<Void Function()>(
   symbol: 'ypm_tap_clear',
-  assetId: 'package:yesplaymusic/qjs',
+  assetId: 'package:ming_music_desktop/qjs',
   isLeaf: true,
 )
 external void _tapClear();
 
 @Native<Void Function(Int32)>(
   symbol: 'ypm_tap_hold',
-  assetId: 'package:yesplaymusic/qjs',
+  assetId: 'package:ming_music_desktop/qjs',
   isLeaf: true,
 )
 external void _tapHold(int on);
 
 @Native<Int32 Function(Pointer<Double>)>(
   symbol: 'ypm_tap_bands',
-  assetId: 'package:yesplaymusic/qjs',
+  assetId: 'package:ming_music_desktop/qjs',
   isLeaf: true,
 )
 external int _tapBands(Pointer<Double> out);
 
 @Native<Int64 Function(Pointer<Float>, Int32)>(
   symbol: 'ypm_tap_read',
-  assetId: 'package:yesplaymusic/qjs',
+  assetId: 'package:ming_music_desktop/qjs',
   isLeaf: true,
 )
 external int _tapRead(Pointer<Float> out, int n);
 
 @Native<Double Function()>(
   symbol: 'ypm_tap_rate',
-  assetId: 'package:yesplaymusic/qjs',
+  assetId: 'package:ming_music_desktop/qjs',
   isLeaf: true,
 )
 external double _tapRate();

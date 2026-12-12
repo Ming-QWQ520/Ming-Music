@@ -539,7 +539,7 @@
   "toastPlaylistUnsaved": "ลบออกจากคลังเพลงแล้ว",
 
   "pluginErrIdTaken": "id {id} ถูกใช้งานแล้ว",
-  "pluginErrMinAppVersion": "ต้องใช้ YesPlayMusic {required} ขึ้นไป (ปัจจุบัน: {current})",
+  "pluginErrMinAppVersion": "ต้องใช้ MingMusic {required} ขึ้นไป (ปัจจุบัน: {current})",
   "pluginErrEmptyLink": "โปรดกรอกลิงก์",
   "pluginErrInvalidLink": "ไม่รู้จักลิงก์นี้",
   "pluginErrDownloadNetwork": "ดาวน์โหลดไม่สำเร็จ โปรดตรวจสอบเครือข่าย: {error}",
@@ -562,7 +562,7 @@
   "pluginErrManifestIcon": "icon \"{file}\" ต้องเป็นไฟล์ png, jpg หรือ webp ในโฟลเดอร์ปลั๊กอิน",
   "pluginErrStopped": "{name} หยุดทำงานแล้ว",
   "pluginErrNoManifestDir": "{dir}: ไม่พบ plugin.json",
-  "pluginErrMinVersionSimple": "{name} ต้องใช้ YesPlayMusic {version} ขึ้นไป",
+  "pluginErrMinVersionSimple": "{name} ต้องใช้ MingMusic {version} ขึ้นไป",
   "pluginErrProcessExited": "{name}: โปรเซสของปลั๊กอินปิดตัวลงโดยไม่คาดคิด",
   "pluginErrNotObject": "{name}.{op} ไม่ได้ส่งคืนอ็อบเจกต์",
   "pluginErrNotArray": "{name}.{op} ไม่ได้ส่งคืนอาร์เรย์",

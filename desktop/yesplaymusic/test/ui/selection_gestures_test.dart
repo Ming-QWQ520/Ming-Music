@@ -5,8 +5,8 @@
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yesplaymusic/theme.dart';
-import 'package:yesplaymusic/ui.dart';
+import 'package:ming_music_desktop/theme.dart';
+import 'package:ming_music_desktop/ui.dart';
 
 Widget _harness(Widget child) => WidgetsApp(
   color: const Color(0xFF0B0B0D),

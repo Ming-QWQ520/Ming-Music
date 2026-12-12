@@ -1,8 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yesplaymusic/mcp/config.dart';
-import 'package:yesplaymusic/mcp/json_rpc.dart';
+import 'package:ming_music_desktop/mcp/config.dart';
+import 'package:ming_music_desktop/mcp/json_rpc.dart';
 
 void main() {
   group('McpConfig', () {
@@ -61,23 +61,23 @@ void main() {
     test('客户端配置片段：仅在启用鉴权且有 token 时带上 token', () {
       const off = McpConfig(port: 20001);
       final http = jsonDecode(off.httpClientConfigJson()) as Map;
-      final srv = (http['mcpServers'] as Map)['yesplaymusic'] as Map;
+      final srv = (http['mcpServers'] as Map)['ming_music'] as Map;
       expect(srv['url'], 'http://127.0.0.1:20001/mcp');
       expect(srv.containsKey('headers'), isFalse);
 
       const on = McpConfig(port: 20001, requireAuth: true, token: 't0k');
       final http2 = jsonDecode(on.httpClientConfigJson()) as Map;
-      final srv2 = (http2['mcpServers'] as Map)['yesplaymusic'] as Map;
+      final srv2 = (http2['mcpServers'] as Map)['ming_music'] as Map;
       expect((srv2['headers'] as Map)['Authorization'], 'Bearer t0k');
 
       final stdio = jsonDecode(on.stdioBridgeConfigJson()) as Map;
       final args =
-          ((stdio['mcpServers'] as Map)['yesplaymusic'] as Map)['args'] as List;
+          ((stdio['mcpServers'] as Map)['ming_music'] as Map)['args'] as List;
       expect(args, containsAllInOrder(['--port', '20001', '--token', 't0k']));
 
       final stdioOff = jsonDecode(off.stdioBridgeConfigJson()) as Map;
       final argsOff =
-          ((stdioOff['mcpServers'] as Map)['yesplaymusic'] as Map)['args']
+          ((stdioOff['mcpServers'] as Map)['ming_music'] as Map)['args']
               as List;
       expect(argsOff, isNot(contains('--token')));
     });

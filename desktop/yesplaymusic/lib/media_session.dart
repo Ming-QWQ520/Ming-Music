@@ -26,7 +26,7 @@ class MediaSession {
   static bool get supportsMediaKeys =>
       Platform.isMacOS || Platform.isWindows || Platform.isLinux;
 
-  static const _defaultChannel = MethodChannel('yesplaymusic/media');
+  static const _defaultChannel = MethodChannel('ming_music/media');
   final MethodChannel _channel;
   final bool _isWindows;
   final bool _isMacOS;

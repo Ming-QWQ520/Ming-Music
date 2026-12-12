@@ -1,8 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yesplaymusic/plugin/plugin_source.dart';
-import 'package:yesplaymusic/state.dart';
+import 'package:ming_music_desktop/plugin/plugin_source.dart';
+import 'package:ming_music_desktop/state.dart';
 
 import '../plugin/fixture.dart';
 

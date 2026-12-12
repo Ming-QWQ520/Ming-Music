@@ -1009,7 +1009,7 @@ class _AboutTab extends StatelessWidget {
           children: [
             Image.asset('assets/app_icon.png', width: 96, height: 96),
             const SizedBox(height: 12),
-            tx('YesPlayMusic', 24, w: w800, f: F.wide),
+            tx('MingMusic', 24, w: w800, f: F.wide),
             const SizedBox(height: 40),
             const SizedBox(width: 512, child: _About()),
           ],
@@ -1527,7 +1527,7 @@ class _ClearCacheDialogBodyState extends State<_ClearCacheDialogBody> {
 // ───────────── Plugin settings page (Sketch final "v31 / 设置 · 插件（卡片）") ─────────────
 
 const _docsUrl =
-    'https://github.com/qier222/YesPlayMusic/blob/main/docs/plugins.md';
+    'https://github.com/Ming-QWQ520/Ming-Music/blob/main/desktop/yesplaymusic/docs/plugins.md';
 const _findPluginsUrl =
     'https://github.com/search?q=topic%3Ayesplaymusic-plugin&type=repositories';
 
@@ -2156,7 +2156,7 @@ class _LocalCard extends StatelessWidget {
         UiBadge(l.sourceBuiltIn),
         if (isCurrent) UiBadge(l.sourceInUse, accented: true),
       ],
-      author: 'YesPlayMusic',
+      author: 'MingMusic',
       description: l.sourceLocalDesc,
       status: (
         icon: 'folder',

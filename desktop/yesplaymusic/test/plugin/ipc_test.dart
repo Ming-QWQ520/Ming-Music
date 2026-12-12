@@ -5,10 +5,10 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:yesplaymusic/music/models.dart';
-import 'package:yesplaymusic/music/source.dart';
-import 'package:yesplaymusic/plugin/ipc.dart';
-import 'package:yesplaymusic/plugin/plugin_source.dart';
+import 'package:ming_music_desktop/music/models.dart';
+import 'package:ming_music_desktop/music/source.dart';
+import 'package:ming_music_desktop/plugin/ipc.dart';
+import 'package:ming_music_desktop/plugin/plugin_source.dart';
 
 const _js = r'''
 export async function talk({ name, text }) {

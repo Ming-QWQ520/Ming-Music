@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yesplaymusic/music/eq.dart';
+import 'package:ming_music_desktop/music/eq.dart';
 
 void main() {
   test('每个预设都是 10 段，范围在 ±12 dB 内', () {

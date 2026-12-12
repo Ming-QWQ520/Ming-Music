@@ -6,10 +6,10 @@ import 'shortcut_config.dart';
 import 'state.dart';
 
 /// Synchronizes global shortcuts with the platform runner over
-/// `yesplaymusic/hotkeys` and dispatches triggered hotkeys to [AppState].
+/// `ming_music/hotkeys` and dispatches triggered hotkeys to [AppState].
 class GlobalShortcutService {
   GlobalShortcutService(this.app, {MethodChannel? channel, bool? supported})
-    : _channel = channel ?? const MethodChannel('yesplaymusic/hotkeys'),
+    : _channel = channel ?? const MethodChannel('ming_music/hotkeys'),
       _supported =
           supported ??
           (Platform.isMacOS || Platform.isWindows || Platform.isLinux);

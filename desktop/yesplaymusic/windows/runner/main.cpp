@@ -12,8 +12,8 @@
 
 namespace {
 
-constexpr wchar_t kAppUserModelId[] = L"0xTangerine.YesPlayMusic";
-constexpr wchar_t kAppDisplayName[] = L"YesPlayMusic";
+constexpr wchar_t kAppUserModelId[] = L"Ming-QWQ520.MingMusic";
+constexpr wchar_t kAppDisplayName[] = L"MingMusic";
 
 std::wstring ExecutableDir() {
   std::wstring path(MAX_PATH, L'\0');
@@ -102,7 +102,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   // 界面按 1440 × 900 设计，最小尺寸见 FlutterWindow::MessageHandler。
   // Opens where it was last time, fitted to the monitors there are now
   // (window_frame.h); the window stays hidden until Flutter's first frame.
-  if (!window.Create(L"YesPlayMusic", InitialWindowFrame())) {
+  if (!window.Create(L"MingMusic", InitialWindowFrame())) {
     return EXIT_FAILURE;
   }
   window.SetQuitOnClose(true);

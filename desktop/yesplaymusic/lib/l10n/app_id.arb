@@ -539,7 +539,7 @@
   "toastPlaylistUnsaved": "Dihapus dari pustaka",
 
   "pluginErrIdTaken": "id {id} sudah digunakan",
-  "pluginErrMinAppVersion": "Memerlukan YesPlayMusic {required} atau lebih baru (saat ini: {current})",
+  "pluginErrMinAppVersion": "Memerlukan MingMusic {required} atau lebih baru (saat ini: {current})",
   "pluginErrEmptyLink": "Masukkan tautan",
   "pluginErrInvalidLink": "Tautan tidak dikenali",
   "pluginErrDownloadNetwork": "Unduhan gagal, periksa jaringan Anda: {error}",
@@ -562,7 +562,7 @@
   "pluginErrManifestIcon": "icon \"{file}\" harus berupa file png, jpg, atau webp di dalam folder plugin",
   "pluginErrStopped": "{name} berhenti",
   "pluginErrNoManifestDir": "{dir}: plugin.json tidak ditemukan",
-  "pluginErrMinVersionSimple": "{name} memerlukan YesPlayMusic {version} atau lebih baru",
+  "pluginErrMinVersionSimple": "{name} memerlukan MingMusic {version} atau lebih baru",
   "pluginErrProcessExited": "{name}: proses plugin berhenti secara tak terduga",
   "pluginErrNotObject": "{name}.{op} tidak mengembalikan objek",
   "pluginErrNotArray": "{name}.{op} tidak mengembalikan array",

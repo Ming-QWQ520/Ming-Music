@@ -383,7 +383,7 @@ class AppState extends ChangeNotifier {
   /// build mode (SWIFT_ACTIVE_COMPILATION_CONDITIONS in the Xcode project on
   /// macOS, `$<CONFIG:Debug|Profile>` in the Linux and Windows CMake).
   static String get _appDirName =>
-      kDebugMode || kProfileMode ? 'YesPlayMusic-dev' : 'YesPlayMusic';
+      kDebugMode || kProfileMode ? 'MingMusic-dev' : 'MingMusic';
 
   static String _cacheDir() {
     if (_testRoot case final t?) return p.join(t, 'cache');
@@ -724,7 +724,7 @@ class AppState extends ChangeNotifier {
   /// Plugins that failed to load: directory → reason.
   Map<String, String> pluginErrors = const {};
 
-  /// App data directory: ~/Library/Application Support/YesPlayMusic on macOS.
+  /// App data directory: ~/Library/Application Support/MingMusic on macOS.
   /// Debug/profile builds use the `-dev` suffixed [_appDirName] so dev and
   /// release data never mix; release behavior is unchanged.
   static String supportDir() {
@@ -5021,7 +5021,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Deletes only YesPlayMusic-managed cache subdirectories/files inside [root],
+  /// Deletes only MingMusic-managed cache subdirectories/files inside [root],
   /// never touching unrelated user files.
   static Future<void> clearManagedCacheDir(String root) async {
     for (final sub in const ['api', 'images', 'audio']) {

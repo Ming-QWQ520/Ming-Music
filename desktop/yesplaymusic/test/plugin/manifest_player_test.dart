@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yesplaymusic/plugin/manifest.dart';
+import 'package:ming_music_desktop/plugin/manifest.dart';
 
 void main() {
   String manifest(Object? player) => jsonEncode({

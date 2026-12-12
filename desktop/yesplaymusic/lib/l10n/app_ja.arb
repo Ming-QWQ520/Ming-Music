@@ -534,7 +534,7 @@
   "toastPlaylistUnsaved": "保存を解除しました",
 
   "pluginErrIdTaken": "id {id} は既に使用されています",
-  "pluginErrMinAppVersion": "YesPlayMusic {required} 以降が必要です（現在：{current}）",
+  "pluginErrMinAppVersion": "MingMusic {required} 以降が必要です（現在：{current}）",
   "pluginErrEmptyLink": "リンクを入力してください",
   "pluginErrInvalidLink": "リンクを認識できません",
   "pluginErrDownloadNetwork": "ダウンロード失敗。ネットワークを確認してください：{error}",
@@ -557,7 +557,7 @@
   "pluginErrManifestIcon": "icon \"{file}\" はプラグインフォルダ内の png / jpg / webp ファイルである必要があります",
   "pluginErrStopped": "{name} は停止しました",
   "pluginErrNoManifestDir": "{dir}：plugin.json がありません",
-  "pluginErrMinVersionSimple": "{name} には YesPlayMusic {version} 以降が必要です",
+  "pluginErrMinVersionSimple": "{name} には MingMusic {version} 以降が必要です",
   "pluginErrProcessExited": "{name}：プラグインプロセスが予期せず終了しました",
   "pluginErrNotObject": "{name}.{op} の戻り値がオブジェクトではありません",
   "pluginErrNotArray": "{name}.{op} の戻り値が配列ではありません",

@@ -3,9 +3,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:yesplaymusic/plugin/plugin_source.dart';
-import 'package:yesplaymusic/state.dart';
-import 'package:yesplaymusic/ui/misc.dart';
+import 'package:ming_music_desktop/plugin/plugin_source.dart';
+import 'package:ming_music_desktop/state.dart';
+import 'package:ming_music_desktop/ui/misc.dart';
 
 void _cleanSupport() {
   final support = Directory(AppState.supportDir());

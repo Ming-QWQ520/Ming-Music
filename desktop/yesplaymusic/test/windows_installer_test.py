@@ -77,7 +77,7 @@ def preprocess_installer(defines):
 class WindowsInstallerTest(unittest.TestCase):
     def test_x64_transformation_keeps_existing_architecture_behavior(self):
         text = preprocess_installer({"AppArch": "x64"})
-        self.assertIn("OutputBaseFilename=YesPlayMusic-0.0.0-windows-x64-setup", text)
+        self.assertIn("OutputBaseFilename=MingMusic-0.0.0-windows-x64-setup", text)
         self.assertIn("ArchitecturesAllowed=x64compatible", text)
         self.assertIn("ArchitecturesInstallIn64BitMode=x64compatible", text)
         self.assertIn('Source: "..\\..\\build\\windows\\x64\\runner\\Release\\*"', text)
@@ -85,7 +85,7 @@ class WindowsInstallerTest(unittest.TestCase):
 
     def test_arm64_transformation_uses_native_architecture(self):
         text = preprocess_installer({"AppArch": "arm64"})
-        self.assertIn("OutputBaseFilename=YesPlayMusic-0.0.0-windows-arm64-setup", text)
+        self.assertIn("OutputBaseFilename=MingMusic-0.0.0-windows-arm64-setup", text)
         self.assertIn("ArchitecturesAllowed=arm64", text)
         self.assertIn("ArchitecturesInstallIn64BitMode=arm64", text)
         self.assertIn('Source: "..\\..\\build\\windows\\arm64\\runner\\Release\\*"', text)
@@ -96,11 +96,11 @@ class WindowsInstallerTest(unittest.TestCase):
             {
                 "AppArch": "arm64",
                 "SourceDir": r"C:\build\Release",
-                "OutputBaseFilename": "YesPlayMusic-9.9.9-windows-arm64-setup",
+                "OutputBaseFilename": "MingMusic-9.9.9-windows-arm64-setup",
             }
         )
         self.assertIn('Source: "C:\\build\\Release\\*"', text)
-        self.assertIn("OutputBaseFilename=YesPlayMusic-9.9.9-windows-arm64-setup", text)
+        self.assertIn("OutputBaseFilename=MingMusic-9.9.9-windows-arm64-setup", text)
 
     def test_unknown_architecture_is_a_compile_time_error(self):
         with self.assertRaises(AssertionError):

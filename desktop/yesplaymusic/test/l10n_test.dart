@@ -1,7 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yesplaymusic/l10n/l10n.dart';
+import 'package:ming_music_desktop/l10n/l10n.dart';
 
 void main() {
   test('all 17 locales load cleanly with non-empty core strings', () {

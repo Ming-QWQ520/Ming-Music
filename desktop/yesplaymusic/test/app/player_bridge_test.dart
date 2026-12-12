@@ -4,13 +4,13 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:yesplaymusic/data.dart';
-import 'package:yesplaymusic/music/eq.dart';
-import 'package:yesplaymusic/music/models.dart' as m;
-import 'package:yesplaymusic/music/player.dart';
-import 'package:yesplaymusic/music/source.dart';
-import 'package:yesplaymusic/plugin/plugin_source.dart';
-import 'package:yesplaymusic/state.dart';
+import 'package:ming_music_desktop/data.dart';
+import 'package:ming_music_desktop/music/eq.dart';
+import 'package:ming_music_desktop/music/models.dart' as m;
+import 'package:ming_music_desktop/music/player.dart';
+import 'package:ming_music_desktop/music/source.dart';
+import 'package:ming_music_desktop/plugin/plugin_source.dart';
+import 'package:ming_music_desktop/state.dart';
 
 class _Music extends Source {
   @override

@@ -1,7 +1,7 @@
 // Screen readers: buttons, icon buttons and switches need names and states.
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yesplaymusic/ui.dart';
+import 'package:ming_music_desktop/ui.dart';
 
 Widget _wrap(Widget child) => Directionality(
   textDirection: TextDirection.ltr,

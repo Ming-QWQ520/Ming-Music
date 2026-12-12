@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yesplaymusic/music/lrc.dart';
-import 'package:yesplaymusic/music/models.dart';
+import 'package:ming_music_desktop/music/lrc.dart';
+import 'package:ming_music_desktop/music/models.dart';
 
 void main() {
   // Several timestamps on one line expand into several lines sorted by time; .5 is 500ms, not 5ms.

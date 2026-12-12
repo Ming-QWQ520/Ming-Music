@@ -5,7 +5,7 @@
 **高颜值 · 高可玩性的液态玻璃风格音乐播放器**
 
 Android 端：Flutter 3.47.5 · Material Design 3 · Riverpod · just_audio + audio_service
-Windows 端：**YesPlayMusic 3.1.1 源码构建**（QuickJS 插件引擎 + 网易云源插件）
+Windows 端：**YesPlayMusic 3.1.1 源码构建，品牌定制为 MingMusic**（QuickJS 插件引擎 + 网易云源插件）
 
 </div>
 
@@ -19,8 +19,9 @@ MingMusic 是一款跨端音乐播放器：
   发现推荐、歌单、云盘、本地音乐、逐字歌词与可深度自定义的沉浸式播放页，
   实现真后台播放（通知栏 / 锁屏媒体控制）。
 - **Windows 端**：**完整使用 [YesPlayMusic](https://github.com/qier222/YesPlayMusic)
-  项目源码**构建（源码随本仓库 `desktop/yesplaymusic/` 目录分发），通过其内置的
-  QuickJS 插件系统加载**网易云源插件**，扫码登录后即为网易云插件样式：
+  项目源码**构建（源码随本仓库 `desktop/yesplaymusic/` 目录分发），并已替换发行标识：
+  产物 `ming_music.exe`、显示名/图标为 MingMusic、数据目录 `%APPDATA%\MingMusic`；
+  通过其内置的 QuickJS 插件系统加载**网易云源插件**，扫码登录后即为网易云插件样式：
   云盘、歌单、排行榜、每日推荐、逐字歌词与音质切换一应俱全。
 
 > [!Warning]
@@ -48,29 +49,34 @@ YesPlayMusic 3.x 是一个以「应用本体不带任何在线音乐服务，音
 | 定制 | 位置 | 说明 |
 | --- | --- | --- |
 | 内置网易云源插件 | `desktop/yesplaymusic/assets/bundled-plugins/netease/` | 随应用分发的网易云源插件（扫码登录、云盘、歌单、榜单、歌词） |
-| 插件自动播种 | `lib/state.dart → seedBundledPlugins()` | 首次启动把 `assets/bundled-plugins/` 内的插件复制到用户插件目录（`%APPDATA%\YesPlayMusic\plugins\`），已存在同 id 目录不覆盖 |
+| 插件自动播种 | `lib/state.dart → seedBundledPlugins()` | 首次启动把 `assets/bundled-plugins/` 内的插件复制到用户插件目录（`%APPDATA%\MingMusic\plugins\`），已存在同 id 目录不覆盖 |
+| **MingMusic 品牌定制** | `desktop/yesplaymusic` 全域 | Dart 包名 `ming_music_desktop`、产物 `ming_music.exe`、方法通道前缀 `ming_music/*`、MCP 工具名 `ming_*`、数据目录 `%APPDATA%\MingMusic`、窗口/托盘/安装包显示名与图标 MingMusic；上游版权声明与许可证按 GPL-3.0 完整保留 |
+| 遥测与更新源中性化 | `lib/analytics.dart`、`lib/updater.dart` | 上游 GA4 匿名统计上报已停用（测量 id 置空）；「检查更新」指向本仓库 Releases |
 | 插件图标 | `assets/plugins/netease.png` | 设置 → 插件页显示未安装图标 |
-| Windows 打包流水线 | `.github/workflows/windows_build.yml` | analyze + test + `flutter build windows --release`，产物 zip 内附 `netease-plugin/` 源文件夹（可手动重装/更新） |
+| Windows 打包流水线 | `.github/workflows/windows_build.yml` | analyze + test + 品牌校验 + `flutter build windows --release`，产物 zip 内附 `netease-plugin/` 源文件夹（可手动重装/更新） |
 
 ### Windows 端使用流程
 
 1. 从 **Actions → Windows Build** 手动触发构建，下载
    `ming-music-windows-x64` 产物并解压；
-2. 运行 `yesplaymusic.exe`，首次启动已自动安装「网易云音乐」插件；
+2. 运行 `ming_music.exe`，首次启动已自动安装「网易云音乐」插件；
 3. 侧边栏底部头像切换音乐来源为 **NetEase Cloud Music**，点击 **Sign in** 用
    网易云音乐 App 扫码并在手机上确认登录；
 4. 在 设置 → 插件 → 网易易云音乐 → 设置 中选择音质（默认跟随播放器）。
 
-> 插件目录（Windows）：`%APPDATA%\YesPlayMusic\plugins\<id>\`
-> 插件数据（Windows）：`%APPDATA%\YesPlayMusic\plugin-data\<id>\`
+> 插件目录（Windows）：`%APPDATA%\MingMusic\plugins\<id>\`
+> 插件数据（Windows）：`%APPDATA%\MingMusic\plugin-data\<id>\`
 > 卸载/更新插件均可由 设置 → 插件 完成；产物包内附 `netease-plugin/`
 > 源文件夹，可通过「Install from Local Folder…」手动重装。
 
 ### 版权与致谢
 
 - `desktop/yesplaymusic/` 目录内容来自
-  [YesPlayMusic](https://github.com/qier222/YesPlayMusic)（MIT License），
-  版权声明见该目录 `LICENSE` 与 `THIRD_PARTY_NOTICES.md`；
+  [YesPlayMusic](https://github.com/qier222/YesPlayMusic)（**GPL-3.0 License**），
+  版权声明见该目录 `LICENSE` 与 `THIRD_PARTY_NOTICES.md`；本仓库仅替换发行标识
+  （包名 / 产物名 / 通道前缀 / 数据目录 / 显示名 / 图标），未删改其版权与许可声明。
+  GPLv3 代码可依其条款并入 AGPLv3 项目，本仓库根目录以 AGPL-3.0 发布；
+  `desktop/yesplaymusic/` 目录内的代码继续遵循其原 GPL-3.0 许可；
 - 内置网易云源插件来自社区插件
   `github.com/lymzzyh/ypm-plugin-netease`（随包附其 `LICENSE` 与
   `README.zh-CN.md`），仅作分发封装，遵循其原有许可；
@@ -101,7 +107,7 @@ YesPlayMusic 3.x 是一个以「应用本体不带任何在线音乐服务，音
 
 | 维度 | Android 端 | Windows 端 |
 | --- | --- | --- |
-| 框架 | Flutter 3.47.5 stable（Dart 3） | YesPlayMusic 3.1.1（Flutter 3.50.1，Dart ^3.14） |
+| 框架 | Flutter 3.47.5 stable（Dart 3） | YesPlayMusic 3.1.1 源码（Flutter 3.50.1，Dart ^3.14），品牌定制 MingMusic |
 | 状态管理 | flutter_riverpod 2.6.x | Riverpod + AppState |
 | 音频引擎 | just_audio ^0.10 + audio_service ^0.18 | media_kit（libmpv） |
 | 插件系统 | — | QuickJS 引擎（独立 Isolate） |
@@ -153,7 +159,7 @@ flutter pub get          # 需要 Flutter 3.50.1+（Dart ^3.14）
 flutter analyze
 flutter test
 flutter build windows --release
-# 产物：build/windows/x64/runner/Release/yesplaymusic.exe
+# 产物：build/windows/x64/runner/Release/ming_music.exe
 ```
 
 内置插件更新：替换 `desktop/yesplaymusic/assets/bundled-plugins/netease/`
@@ -161,6 +167,7 @@ flutter build windows --release
 
 ## 许可证
 
-- MingMusic Android 端源码：见仓库根 `LICENSE`；
-- `desktop/yesplaymusic/`：YesPlayMusic MIT License（见该目录 `LICENSE`）；
-- 内置网易云源插件：随包附其原仓库 `LICENSE`。
+- MingMusic Android 端源码：见仓库根 `LICENSE`（AGPL-3.0）；
+- `desktop/yesplaymusic/`：来自 YesPlayMusic，遵循其原 **GPL-3.0** 许可
+  （见该目录 `LICENSE` 与 `THIRD_PARTY_NOTICES.md`）；
+- 内置网易云源插件：随包附其原仓库 `LICENSE`（MIT）。

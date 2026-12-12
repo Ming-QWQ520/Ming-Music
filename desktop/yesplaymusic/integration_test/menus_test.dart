@@ -4,7 +4,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:yesplaymusic/data.dart';
+import 'package:ming_music_desktop/data.dart';
 
 import 'support/fixture_music.dart';
 import 'support/harness.dart';

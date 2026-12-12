@@ -5,8 +5,8 @@ import 'dart:isolate';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:yesplaymusic/music/models.dart' as m;
-import 'package:yesplaymusic/player_state_store.dart';
+import 'package:ming_music_desktop/music/models.dart' as m;
+import 'package:ming_music_desktop/player_state_store.dart';
 
 PlayerStateSnapshot _snapshot() => PlayerStateSnapshot(
   tracks: const [

@@ -3,10 +3,10 @@ import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yesplaymusic/music/live_spectrum.dart';
-import 'package:yesplaymusic/music/spectrum.dart';
-import 'package:yesplaymusic/pages/common.dart';
-import 'package:yesplaymusic/ui/frame_clock.dart';
+import 'package:ming_music_desktop/music/live_spectrum.dart';
+import 'package:ming_music_desktop/music/spectrum.dart';
+import 'package:ming_music_desktop/pages/common.dart';
+import 'package:ming_music_desktop/ui/frame_clock.dart';
 
 Float32List _sine(double hz, {double amp = 0.6, double rate = 48000}) =>
     Float32List.fromList([

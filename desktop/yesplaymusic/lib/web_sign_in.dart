@@ -6,7 +6,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
-const _channel = MethodChannel('yesplaymusic/websignin');
+const _channel = MethodChannel('ming_music/websignin');
 
 /// Opens the sign-in window and returns `{cookie}` once all the required cookies are present. Throws if the user closes the window.
 Future<Map<String, Object?>> webSignIn(Map<String, Object?> args) async {

@@ -4,13 +4,13 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:yesplaymusic/data.dart';
-import 'package:yesplaymusic/music/eq.dart';
-import 'package:yesplaymusic/music/models.dart' as m;
-import 'package:yesplaymusic/music/player.dart';
-import 'package:yesplaymusic/music/source.dart';
-import 'package:yesplaymusic/state.dart';
-import 'package:yesplaymusic/track_notification.dart';
+import 'package:ming_music_desktop/data.dart';
+import 'package:ming_music_desktop/music/eq.dart';
+import 'package:ming_music_desktop/music/models.dart' as m;
+import 'package:ming_music_desktop/music/player.dart';
+import 'package:ming_music_desktop/music/source.dart';
+import 'package:ming_music_desktop/state.dart';
+import 'package:ming_music_desktop/track_notification.dart';
 
 class _StubSource extends Source {
   @override
@@ -132,7 +132,7 @@ void main() {
     prevFactory = AppState.engineFactory;
     AppState.engineFactory = _StubEngine.new;
     calls = [];
-    channel = const MethodChannel('yesplaymusic/notifications_test');
+    channel = const MethodChannel('ming_music/notifications_test');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
           calls.add(call);

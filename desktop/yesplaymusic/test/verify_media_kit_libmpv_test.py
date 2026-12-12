@@ -31,7 +31,7 @@ class VerifyMediaKitLibmpvTest(unittest.TestCase):
     def test_hash_verification(self):
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / "archive"
-            payload = b"yesplaymusic"
+            payload = b"ming_music"
             path.write_bytes(payload)
             archive = module.Archive(
                 "archive",

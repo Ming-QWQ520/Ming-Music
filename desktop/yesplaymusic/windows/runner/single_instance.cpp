@@ -9,11 +9,11 @@ namespace {
 // same session anyway; cross-user single instance is neither possible (no
 // window to message) nor desirable on a multi-user machine.
 constexpr wchar_t kMutexName[] =
-    L"Local\\YesPlayMusic-0xTangerine-SingleInstance";
+    L"Local\\MingMusic-Ming-QWQ520-SingleInstance";
 constexpr wchar_t kMessageName[] =
-    L"YesPlayMusic-0xTangerine-ActivateInstance";
+    L"MingMusic-Ming-QWQ520-ActivateInstance";
 constexpr wchar_t kWindowPropertyName[] =
-    L"YesPlayMusic-0xTangerine-InstanceWindow";
+    L"MingMusic-Ming-QWQ520-InstanceWindow";
 
 // Time to wait for the primary instance's window to appear and answer. The
 // window only pumps messages once Flutter startup finishes, which can take
@@ -119,7 +119,7 @@ StartupDecision ResolveStartup() {
   // Without a mutex there is no safe way to detect a running instance.
   // Starting up is the lesser evil: a failure here means the object
   // namespace itself is broken, in which case the app could barely run
-  // anyway, and exiting would make YesPlayMusic unusable for everyone hit
+  // anyway, and exiting would make MingMusic unusable for everyone hit
   // by it. Documented as a deliberate fail-open.
   const HANDLE mutex =
       ::CreateMutexW(nullptr, TRUE, kMutexName);

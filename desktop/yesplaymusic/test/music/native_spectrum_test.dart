@@ -3,17 +3,17 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yesplaymusic/music/spectrum.dart';
+import 'package:ming_music_desktop/music/spectrum.dart';
 
 @Native<Void Function()>(
   symbol: 'ypm_spectrum_test_reset',
-  assetId: 'package:yesplaymusic/qjs',
+  assetId: 'package:ming_music_desktop/qjs',
 )
 external void _reset();
 
 @Native<Void Function(Pointer<Float>, Int32, Double, Double, Pointer<Double>)>(
   symbol: 'ypm_spectrum_test_step',
-  assetId: 'package:yesplaymusic/qjs',
+  assetId: 'package:ming_music_desktop/qjs',
   isLeaf: true,
 )
 external void _step(
@@ -26,7 +26,7 @@ external void _step(
 
 @Native<Int32 Function(Pointer<Double>)>(
   symbol: 'ypm_tap_bands',
-  assetId: 'package:yesplaymusic/qjs',
+  assetId: 'package:ming_music_desktop/qjs',
   isLeaf: true,
 )
 external int _tapBands(Pointer<Double> out);

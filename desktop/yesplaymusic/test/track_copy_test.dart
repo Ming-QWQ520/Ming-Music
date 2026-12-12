@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yesplaymusic/data.dart';
-import 'package:yesplaymusic/music/models.dart' as m;
+import 'package:ming_music_desktop/data.dart';
+import 'package:ming_music_desktop/music/models.dart' as m;
 
 void main() {
   test('Track.copy returns a separate track with the same data', () {

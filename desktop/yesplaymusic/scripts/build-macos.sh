@@ -18,8 +18,8 @@ export FLUTTER_XCODE_EXCLUDED_ARCHS="$excluded_arch"
 export FLUTTER_XCODE_ONLY_ACTIVE_ARCH=NO
 flutter build macos --release "$@"
 
-app=build/macos/Build/Products/Release/YesPlayMusic.app
-actual_arch=$(lipo -archs "$app/Contents/MacOS/YesPlayMusic")
+app=build/macos/Build/Products/Release/MingMusic.app
+actual_arch=$(lipo -archs "$app/Contents/MacOS/MingMusic")
 if [ "$actual_arch" != "$target_arch" ]; then
   echo "架构不符：期望 $target_arch，实际为 $actual_arch" >&2
   exit 1
@@ -32,7 +32,7 @@ find "$app/Contents/Frameworks" -type f -print0 | while IFS= read -r -d '' binar
   fi
 done
 
-output="build/macos/packages/$package_arch/YesPlayMusic.app"
+output="build/macos/packages/$package_arch/MingMusic.app"
 mkdir -p "$(dirname "$output")"
 rm -rf "$output"
 ditto "$app" "$output"

@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yesplaymusic/state.dart';
+import 'package:ming_music_desktop/state.dart';
 
 void main() {
   test('flutter test 下数据目录在临时目录里，不碰用户真实数据', () {

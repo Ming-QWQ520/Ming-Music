@@ -3,6 +3,9 @@ name: Windows Build
 # 需求（第三十九批）：Windows 端全部采用 YesPlayMusic 项目源码
 #（desktop/yesplaymusic，内嵌 QuickJS 插件引擎），并内置网易云源插件
 #（assets/bundled-plugins/netease，扫码登录后即为网易云插件样式）。
+# 第四十批：源码已完成 MingMusic 品牌定制（包名 ming_music_desktop、
+# 产物 ming_music.exe、通道前缀 ming_music/*、数据目录 %APPDATA%\MingMusic、
+# 应用图标与显示名 MingMusic），上游许可证与版权声明按 GPL-3.0 保留。
 # 与 YPM 上游口径一致：analyze + test 在 ubuntu 跑（上游 ci.yml 同），
 # Windows 只做构建（上游 release.yml 同 —— 上游 Windows 测试环境存在
 # dart PATH/路径分隔符/fixture 地址三项与代码无关的已知环境问题）。
@@ -19,7 +22,7 @@ env:
 
 jobs:
   test:
-    name: YesPlayMusic Analyze & test (ubuntu)
+    name: MingMusic Desktop analyze & test (ubuntu)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
@@ -48,8 +51,10 @@ jobs:
       - name: Run tests
         run: flutter test
 
-      - name: Verify bundled netease plugin assets
+      - name: Verify MingMusic rebrand & bundled netease plugin assets
         run: |
+          grep -q '^name: ming_music_desktop' pubspec.yaml || { echo "::error::pubspec name not rebranded"; exit 1; }
+          grep -q 'set(BINARY_NAME "ming_music")' windows/CMakeLists.txt || { echo "::error::BINARY_NAME not rebranded"; exit 1; }
           for f in \
             assets/bundled-plugins/netease/plugin.json \
             assets/bundled-plugins/netease/index.js \
@@ -57,10 +62,10 @@ jobs:
             assets/plugins/netease.png; do
             test -f "$f" || { echo "::error::bundled plugin file missing: $f"; exit 1; }
           done
-          echo "Bundled netease plugin assets OK"
+          echo "Rebrand + bundled netease plugin assets OK"
 
   build:
-    name: Build YesPlayMusic (Windows)
+    name: Build MingMusic Desktop (Windows)
     needs: test
     runs-on: windows-latest
     timeout-minutes: 60
@@ -99,13 +104,13 @@ jobs:
         working-directory: desktop/yesplaymusic
         run: flutter build windows --release
 
-      # 产物校验：YesPlayMusic.exe + 全部依赖 dll
+      # 产物校验：ming_music.exe + 全部依赖 dll
       - name: Verify build output
         shell: pwsh
         run: |
           $dir = "desktop/yesplaymusic/build/windows/x64/runner/Release"
-          if (-not (Test-Path "$dir/yesplaymusic.exe")) {
-            Write-Host "::error::yesplaymusic.exe not found in $dir"
+          if (-not (Test-Path "$dir/ming_music.exe")) {
+            Write-Host "::error::ming_music.exe not found in $dir"
             exit 1
           }
           $dlls = Get-ChildItem "$dir/*.dll" | Select-Object -ExpandProperty Name

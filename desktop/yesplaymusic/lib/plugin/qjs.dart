@@ -3,7 +3,7 @@
 // JsRuntime is synchronous and can only be used in the isolate that created it. JS has a single exit:
 // the global function __host(op, json), which calls back into [JsRuntime.host] synchronously.
 
-@DefaultAsset('package:yesplaymusic/qjs')
+@DefaultAsset('package:ming_music_desktop/qjs')
 library;
 
 import 'dart:convert';

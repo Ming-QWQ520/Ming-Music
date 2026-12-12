@@ -1,11 +1,11 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yesplaymusic/l10n/l10n.dart';
-import 'package:yesplaymusic/pages/plugin_diagnostics.dart';
-import 'package:yesplaymusic/plugin/diagnostics.dart';
-import 'package:yesplaymusic/state.dart';
-import 'package:yesplaymusic/ui/selection_gestures.dart';
+import 'package:ming_music_desktop/l10n/l10n.dart';
+import 'package:ming_music_desktop/pages/plugin_diagnostics.dart';
+import 'package:ming_music_desktop/plugin/diagnostics.dart';
+import 'package:ming_music_desktop/state.dart';
+import 'package:ming_music_desktop/ui/selection_gestures.dart';
 
 import 'pages_smoke_test.dart' show appFor, prepareEnv;
 

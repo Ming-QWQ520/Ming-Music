@@ -4,13 +4,13 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:yesplaymusic/pages/plugin_install.dart';
-import 'package:yesplaymusic/pages/plugin_settings.dart';
-import 'package:yesplaymusic/pages/plugin_ui.dart';
-import 'package:yesplaymusic/plugin/installer.dart';
-import 'package:yesplaymusic/plugin/manifest.dart';
-import 'package:yesplaymusic/state.dart';
-import 'package:yesplaymusic/ui.dart';
+import 'package:ming_music_desktop/pages/plugin_install.dart';
+import 'package:ming_music_desktop/pages/plugin_settings.dart';
+import 'package:ming_music_desktop/pages/plugin_ui.dart';
+import 'package:ming_music_desktop/plugin/installer.dart';
+import 'package:ming_music_desktop/plugin/manifest.dart';
+import 'package:ming_music_desktop/state.dart';
+import 'package:ming_music_desktop/ui.dart';
 
 import 'pages_smoke_test.dart' show appFor, prepareEnv;
 

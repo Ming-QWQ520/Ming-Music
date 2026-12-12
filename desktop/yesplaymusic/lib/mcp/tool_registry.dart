@@ -1,8 +1,8 @@
 // MCP tool registry, session state and lazy dispatcher.
 //
 // Supports two lazy-loading modes:
-// 1. Generic progressive lazy loading (default): tools/list returns only core tools + ypm_discover_tools +
-//    ypm_call_tool; the LLM gets extended tool schemas via discover, then runs them with ypm_call_tool.
+// 1. Generic progressive lazy loading (default): tools/list returns only core tools + ming_discover_tools +
+//    ming_call_tool; the LLM gets extended tool schemas via discover, then runs them with ming_call_tool.
 // 2. Dynamic hot refresh (for clients that support notifications/tools/list_changed): after discover or
 //    enable, the tools are registered on the current session and a list_changed notification is pushed; the client
 //    can then call the real tool names directly.
@@ -61,7 +61,7 @@ class McpTool {
   /// Whether exposed directly from the start in lazy mode.
   final bool core;
 
-  /// Whether this is a lazy meta tool (ypm_discover_tools / ypm_call_tool).
+  /// Whether this is a lazy meta tool (ming_discover_tools / ming_call_tool).
   /// Meta tools are hidden in full exposure mode to reduce noise.
   final bool meta;
 
@@ -352,11 +352,11 @@ class McpToolRegistry {
       ],
       'usage':
           'Call any discovered tool directly (if your client refreshed tools/list) '
-          'or via ypm_call_tool(name, arguments).',
+          'or via ming_call_tool(name, arguments).',
     };
   }
 
-  /// Runs a tool (called directly or proxied through ypm_call_tool).
+  /// Runs a tool (called directly or proxied through ming_call_tool).
   Future<Map<String, Object?>> callTool(
     String name,
     Map<String, Object?> args,
@@ -368,7 +368,7 @@ class McpToolRegistry {
     if (tool == null) {
       return toolResult({
         'error': 'Unknown tool: $name',
-        'hint': 'Use ypm_discover_tools to see available tools.',
+        'hint': 'Use ming_discover_tools to see available tools.',
       }, isError: true);
     }
     if (!isAvailable(tool, app, config)) {

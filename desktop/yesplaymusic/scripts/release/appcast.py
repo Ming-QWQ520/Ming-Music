@@ -36,7 +36,7 @@ installer = ' sparkle:installerArguments="/SILENT /SP- /NOICONS"' if a.os == "wi
 print(f"""<?xml version="1.0" encoding="utf-8"?>
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
   <channel>
-    <title>YesPlayMusic</title>
+    <title>MingMusic</title>
     <item>
       <title>{escape(a.version)}</title>
       <pubDate>{email.utils.formatdate(usegmt=True)}</pubDate>

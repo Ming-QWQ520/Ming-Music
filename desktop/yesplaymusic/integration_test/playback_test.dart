@@ -8,11 +8,11 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:yesplaymusic/music/eq.dart';
-import 'package:yesplaymusic/music/local/local_source.dart';
-import 'package:yesplaymusic/music/models.dart';
-import 'package:yesplaymusic/music/player.dart';
-import 'package:yesplaymusic/music/source.dart';
+import 'package:ming_music_desktop/music/eq.dart';
+import 'package:ming_music_desktop/music/local/local_source.dart';
+import 'package:ming_music_desktop/music/models.dart';
+import 'package:ming_music_desktop/music/player.dart';
+import 'package:ming_music_desktop/music/source.dart';
 
 /// 440Hz 正弦波 WAV，音量很小。
 void sineWav(String path, int ms) {

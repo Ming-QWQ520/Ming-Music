@@ -534,7 +534,7 @@
   "toastPlaylistUnsaved": "Removed from library",
 
   "pluginErrIdTaken": "id {id} is already in use",
-  "pluginErrMinAppVersion": "Requires YesPlayMusic {required} or later (current: {current})",
+  "pluginErrMinAppVersion": "Requires MingMusic {required} or later (current: {current})",
   "pluginErrEmptyLink": "Please enter a link",
   "pluginErrInvalidLink": "Unrecognized link",
   "pluginErrDownloadNetwork": "Download failed, check your network: {error}",
@@ -557,7 +557,7 @@
   "pluginErrManifestIcon": "icon \"{file}\" must be a png, jpg, or webp file inside the plugin folder",
   "pluginErrStopped": "{name} has stopped",
   "pluginErrNoManifestDir": "{dir}: missing plugin.json",
-  "pluginErrMinVersionSimple": "{name} requires YesPlayMusic {version} or later",
+  "pluginErrMinVersionSimple": "{name} requires MingMusic {version} or later",
   "pluginErrProcessExited": "{name}: plugin process exited unexpectedly",
   "pluginErrNotObject": "{name}.{op} did not return an object",
   "pluginErrNotArray": "{name}.{op} did not return an array",

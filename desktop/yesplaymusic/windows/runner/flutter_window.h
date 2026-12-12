@@ -41,11 +41,11 @@ class FlutterWindow : public Win32Window {
   std::unique_ptr<WindowsNotifications> notifications_;
   std::unique_ptr<WebSignInHost> web_sign_in_;
 
-  // "yesplaymusic/window": drag, caption buttons and their state. The title
+  // "ming_music/window": drag, caption buttons and their state. The title
   // bar is drawn by Flutter; see WindowButtons in lib/shell.dart.
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> window_channel_;
 
-  // "yesplaymusic/hotkeys": system-wide global hotkeys via RegisterHotKey.
+  // "ming_music/hotkeys": system-wide global hotkeys via RegisterHotKey.
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> hotkey_channel_;
   std::unordered_map<int, std::string> hotkeys_;
   int next_hotkey_id_ = 1;
@@ -66,7 +66,7 @@ class FlutterWindow : public Win32Window {
   bool keep_running_ = true;
   bool tray_added_ = false;
   MediaPlaybackState playback_state_;
-  std::wstring tray_tip_ = L"YesPlayMusic";
+  std::wstring tray_tip_ = L"MingMusic";
   std::wstring tray_show_label_ = L"Show window";
   std::wstring tray_quit_label_ = L"Quit";
   std::wstring tray_play_label_ = L"Play";

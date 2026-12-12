@@ -1,9 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yesplaymusic/pages/shortcuts_tab.dart';
-import 'package:yesplaymusic/shortcuts.dart';
-import 'package:yesplaymusic/state.dart';
+import 'package:ming_music_desktop/pages/shortcuts_tab.dart';
+import 'package:ming_music_desktop/shortcuts.dart';
+import 'package:ming_music_desktop/state.dart';
 
 import 'pages_smoke_test.dart' show appFor, prepareEnv;
 

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yesplaymusic/plugin/diagnostics.dart';
+import 'package:ming_music_desktop/plugin/diagnostics.dart';
 
 void main() {
   test('ring buffer caps entries and collapses consecutive duplicates', () {

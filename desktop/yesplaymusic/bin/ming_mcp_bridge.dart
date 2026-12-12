@@ -1,10 +1,10 @@
-// YesPlayMusic MCP stdio-to-Streamable-HTTP 桥接脚本。
+// MingMusic MCP stdio-to-Streamable-HTTP 桥接脚本。
 //
 // 用于只支持 stdio 传输的 MCP 客户端：
-//   dart run bin/ypm_mcp_bridge.dart [--port 18888] [--token <token>] [--no-auto-launch]
+//   dart run bin/ming_mcp_bridge.dart [--port 18888] [--token <token>] [--no-auto-launch]
 //
 // 收到第一个请求时探测 http://127.0.0.1:<port>/health；
-// 若 YesPlayMusic 尚未运行且未禁用 --no-auto-launch（macOS），会尝试后台唤醒 App 并等待就绪。
+// 若 MingMusic 尚未运行且未禁用 --no-auto-launch（macOS），会尝试后台唤醒 App 并等待就绪。
 
 import 'dart:async';
 import 'dart:convert';
@@ -53,7 +53,7 @@ Future<void> main(List<String> args) async {
     }
     if (!autoLaunch || !Platform.isMacOS) return;
     try {
-      await Process.run('open', ['-g', '-a', 'YesPlayMusic']);
+      await Process.run('open', ['-g', '-a', 'MingMusic']);
     } catch (_) {
       return;
     }
@@ -146,8 +146,8 @@ Future<void> main(List<String> args) async {
             'error': {
               'code': -32001,
               'message':
-                  'Cannot connect to YesPlayMusic MCP Server on 127.0.0.1:$port ($e). '
-                  'Make sure YesPlayMusic is running and MCP Server is enabled in Settings.',
+                  'Cannot connect to MingMusic MCP Server on 127.0.0.1:$port ($e). '
+                  'Make sure MingMusic is running and MCP Server is enabled in Settings.',
             },
           }),
         );

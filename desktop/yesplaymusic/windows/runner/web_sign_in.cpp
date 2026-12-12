@@ -25,7 +25,7 @@ using Microsoft::WRL::ComPtr;
 
 namespace {
 
-constexpr wchar_t kWindowClassName[] = L"YesPlayMusicWebSignIn";
+constexpr wchar_t kWindowClassName[] = L"MingMusicWebSignIn";
 constexpr UINT_PTR kCookiePollTimer = 1;
 constexpr UINT kCookiePollDelayMs = 350;
 
@@ -82,7 +82,7 @@ bool IsHttpUrl(const std::wstring& url) {
 }
 
 constexpr char kOwnershipMarkerContents[] =
-    "YesPlayMusic host.webSignIn temporary profile\n";
+    "MingMusic host.webSignIn temporary profile\n";
 constexpr DWORD kUserDataCleanupInitialDelayMs = 250;
 constexpr DWORD kUserDataCleanupRetryDelayMs = 500;
 constexpr int kUserDataCleanupAttempts = 20;
@@ -727,7 +727,7 @@ WebSignInHost::WebSignInHost(flutter::BinaryMessenger* messenger,
                              HWND parent_window)
     : parent_window_(parent_window) {
   channel_ = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
-      messenger, "yesplaymusic/websignin",
+      messenger, "ming_music/websignin",
       &flutter::StandardMethodCodec::GetInstance());
   channel_->SetMethodCallHandler(
       [this](const flutter::MethodCall<flutter::EncodableValue>& call,

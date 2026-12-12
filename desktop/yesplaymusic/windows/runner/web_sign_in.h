@@ -9,7 +9,7 @@
 
 class WebSignInSession;
 
-// Owns the yesplaymusic/websignin channel and the single active sign-in
+// Owns the ming_music/websignin channel and the single active sign-in
 // request. Sessions finish their own method result exactly once; a settled
 // session is kept only until the next request or shutdown.
 class WebSignInHost {

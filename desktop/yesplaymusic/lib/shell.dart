@@ -23,7 +23,7 @@ import 'state.dart';
 import 'theme.dart';
 import 'ui.dart';
 
-const _window = MethodChannel('yesplaymusic/window');
+const _window = MethodChannel('ming_music/window');
 
 /// Tells the native side whether closing the window should keep the app running,
 /// plus the localized tray menu labels (Windows). Only sends when something changed.

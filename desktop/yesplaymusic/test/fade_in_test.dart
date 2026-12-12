@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yesplaymusic/ui.dart';
+import 'package:ming_music_desktop/ui.dart';
 
 void main() {
   Widget list(ScrollController c) => Directionality(

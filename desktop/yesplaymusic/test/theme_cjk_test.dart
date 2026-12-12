@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yesplaymusic/theme.dart';
+import 'package:ming_music_desktop/theme.dart';
 
 /// Leaf runs of [span] as (text, effective weight) pairs.
 List<(String, FontWeight?)> runs(InlineSpan span, [FontWeight? parent]) {

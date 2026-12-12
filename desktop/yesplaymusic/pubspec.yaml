@@ -1,5 +1,5 @@
-name: yesplaymusic
-description: "YesPlayMusic — a desktop music player with a plugin system."
+name: ming_music_desktop
+description: "MingMusic Desktop — a desktop music player with a plugin system. Built from YesPlayMusic (GPL-3.0) source."
 publish_to: 'none'
 version: 3.1.1+1
 

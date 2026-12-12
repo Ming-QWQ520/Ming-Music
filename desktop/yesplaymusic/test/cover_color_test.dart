@@ -6,7 +6,7 @@ import 'dart:typed_data';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:yesplaymusic/cover_color.dart';
+import 'package:ming_music_desktop/cover_color.dart';
 
 String hex(Color c) => '#${c.toARGB32().toRadixString(16).substring(2)}';
 

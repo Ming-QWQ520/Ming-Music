@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yesplaymusic/music/models.dart';
+import 'package:ming_music_desktop/music/models.dart';
 
 void main() {
   // JSON from plugins (shaped per the MyGo plugin protocol) parses directly: nested objects,

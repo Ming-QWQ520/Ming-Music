@@ -1780,7 +1780,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String pluginErrMinAppVersion(String required, String current) {
-    return 'Vereist YesPlayMusic $required of nieuwer (huidig: $current)';
+    return 'Vereist MingMusic $required of nieuwer (huidig: $current)';
   }
 
   @override
@@ -1880,7 +1880,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String pluginErrMinVersionSimple(String name, String version) {
-    return '$name vereist YesPlayMusic $version of nieuwer';
+    return '$name vereist MingMusic $version of nieuwer';
   }
 
   @override

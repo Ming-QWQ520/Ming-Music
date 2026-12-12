@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yesplaymusic/cache/playlist_mutations.dart';
-import 'package:yesplaymusic/cache/swr.dart';
+import 'package:ming_music_desktop/cache/playlist_mutations.dart';
+import 'package:ming_music_desktop/cache/swr.dart';
 
 void main() {
   const pol = CachePolicy(

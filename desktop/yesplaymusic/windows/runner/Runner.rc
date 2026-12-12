@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "0xTangerine" "\0"
-            VALUE "FileDescription", "YesPlayMusic" "\0"
+            VALUE "CompanyName", "Ming-QWQ520" "\0"
+            VALUE "FileDescription", "MingMusic" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "YesPlayMusic" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 0xTangerine" "\0"
-            VALUE "OriginalFilename", "YesPlayMusic.exe" "\0"
-            VALUE "ProductName", "YesPlayMusic" "\0"
+            VALUE "InternalName", "MingMusic" "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 Ming-QWQ520 (based on MingMusic, GPL-3.0)" "\0"
+            VALUE "OriginalFilename", "ming_music.exe" "\0"
+            VALUE "ProductName", "MingMusic" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

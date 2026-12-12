@@ -539,7 +539,7 @@
   "toastPlaylistUnsaved": "Kitaplıktan kaldırıldı",
 
   "pluginErrIdTaken": "{id} kimliği zaten kullanımda",
-  "pluginErrMinAppVersion": "YesPlayMusic {required} veya üzeri gerekir (mevcut: {current})",
+  "pluginErrMinAppVersion": "MingMusic {required} veya üzeri gerekir (mevcut: {current})",
   "pluginErrEmptyLink": "Lütfen bir bağlantı girin",
   "pluginErrInvalidLink": "Geçersiz bağlantı",
   "pluginErrDownloadNetwork": "İndirme başarısız, ağınızı kontrol edin: {error}",
@@ -562,7 +562,7 @@
   "pluginErrManifestIcon": "icon \"{file}\" eklenti klasörü içinde png, jpg veya webp dosyası olmalıdır",
   "pluginErrStopped": "{name} durduruldu",
   "pluginErrNoManifestDir": "{dir}: plugin.json eksik",
-  "pluginErrMinVersionSimple": "{name}, YesPlayMusic {version} veya üzerini gerektirir",
+  "pluginErrMinVersionSimple": "{name}, MingMusic {version} veya üzerini gerektirir",
   "pluginErrProcessExited": "{name}: eklenti işlemi beklenmedik şekilde sonlandı",
   "pluginErrNotObject": "{name}.{op} bir nesne döndürmedi",
   "pluginErrNotArray": "{name}.{op} bir dizi döndürmedi",

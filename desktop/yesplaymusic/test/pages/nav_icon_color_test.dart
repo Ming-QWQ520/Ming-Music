@@ -2,8 +2,8 @@
 // compositing to the opaque P.ink / P.muted tones over plain P.ground.
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yesplaymusic/shell.dart';
-import 'package:yesplaymusic/state.dart';
+import 'package:ming_music_desktop/shell.dart';
+import 'package:ming_music_desktop/state.dart';
 
 import 'pages_smoke_test.dart' show appFor, prepareEnv;
 

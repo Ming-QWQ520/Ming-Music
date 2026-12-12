@@ -21,7 +21,7 @@ import 'package:flutter_test/flutter_test.dart';
   )
 >(
   symbol: 'ypm_window_place_test',
-  assetId: 'package:yesplaymusic/qjs',
+  assetId: 'package:ming_music_desktop/qjs',
   isLeaf: true,
 )
 external int _place(
@@ -36,7 +36,7 @@ external int _place(
 
 @Native<Int32 Function(Pointer<Utf8>, Pointer<Double>)>(
   symbol: 'ypm_window_parse_test',
-  assetId: 'package:yesplaymusic/qjs',
+  assetId: 'package:ming_music_desktop/qjs',
   isLeaf: true,
 )
 external int _parse(Pointer<Utf8> json, Pointer<Double> out);
@@ -45,7 +45,7 @@ external int _parse(Pointer<Utf8> json, Pointer<Double> out);
   Int32 Function(Pointer<Double>, Double, Int32, Int32, Pointer<Utf8>, Int32)
 >(
   symbol: 'ypm_window_save_json_test',
-  assetId: 'package:yesplaymusic/qjs',
+  assetId: 'package:ming_music_desktop/qjs',
   isLeaf: true,
 )
 external int _saveJson(

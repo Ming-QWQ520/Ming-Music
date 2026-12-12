@@ -44,7 +44,7 @@ int main() {
       L"websignin-1234-{0123456789AB-CDEF-0123-456789ABCDEF}", &pid));
 
   assert(OwnershipMarkerPath(L"C:\\Temp\\websignin-1-{01234567-89AB-CDEF-0123-456789ABCDEF}") ==
-         L"C:\\Temp\\websignin-1-{01234567-89AB-CDEF-0123-456789ABCDEF}.yesplaymusic-signin");
+         L"C:\\Temp\\websignin-1-{01234567-89AB-CDEF-0123-456789ABCDEF}.mingmusic-signin");
 
   std::puts("web_sign_in_profile_test: ok");
   return 0;

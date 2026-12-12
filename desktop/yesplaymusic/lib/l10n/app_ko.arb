@@ -534,7 +534,7 @@
   "toastPlaylistUnsaved": "저장 취소됨",
 
   "pluginErrIdTaken": "id {id}이(가) 이미 사용 중입니다",
-  "pluginErrMinAppVersion": "YesPlayMusic {required} 이상이 필요합니다 (현재: {current})",
+  "pluginErrMinAppVersion": "MingMusic {required} 이상이 필요합니다 (현재: {current})",
   "pluginErrEmptyLink": "링크를 입력하세요",
   "pluginErrInvalidLink": "인식할 수 없는 링크입니다",
   "pluginErrDownloadNetwork": "다운로드 실패, 네트워크를 확인하세요: {error}",
@@ -557,7 +557,7 @@
   "pluginErrManifestIcon": "icon \"{file}\"은(는) 플러그인 폴더 내의 png, jpg 또는 webp 파일이어야 합니다",
   "pluginErrStopped": "{name}이(가) 중지되었습니다",
   "pluginErrNoManifestDir": "{dir}: plugin.json이 없습니다",
-  "pluginErrMinVersionSimple": "{name}에는 YesPlayMusic {version} 이상이 필요합니다",
+  "pluginErrMinVersionSimple": "{name}에는 MingMusic {version} 이상이 필요합니다",
   "pluginErrProcessExited": "{name}: 플러그인 프로세스가 예기치 않게 종료되었습니다",
   "pluginErrNotObject": "{name}.{op}이(가) 객체를 반환하지 않았습니다",
   "pluginErrNotArray": "{name}.{op}이(가) 배열을 반환하지 않았습니다",

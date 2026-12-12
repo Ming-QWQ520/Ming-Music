@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Fail unless the app's main executable was linked against macOS SDK 26+
-# with deployment target 12.0. Usage: scripts/check-macos-sdk.sh <YesPlayMusic.app>
+# with deployment target 12.0. Usage: scripts/check-macos-sdk.sh <MingMusic.app>
 set -euo pipefail
 
-exe="${1:-}/Contents/MacOS/YesPlayMusic"
+exe="${1:-}/Contents/MacOS/MingMusic"
 if [ ! -f "$exe" ]; then
   echo "Executable not found: $exe" >&2
   exit 1

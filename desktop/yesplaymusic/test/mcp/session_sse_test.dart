@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yesplaymusic/mcp/tool_registry.dart';
+import 'package:ming_music_desktop/mcp/tool_registry.dart';
 
 /// Starts a local server with only SSE attached, returning the session, the text the client received, and a cleanup function.
 Future<

@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yesplaymusic/ui/scroll_edge_fade.dart';
+import 'package:ming_music_desktop/ui/scroll_edge_fade.dart';
 
 void main() {
   group('ScrollEdgeFade.computeEdges', () {

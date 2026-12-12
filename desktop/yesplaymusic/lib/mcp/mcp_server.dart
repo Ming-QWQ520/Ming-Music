@@ -1,4 +1,4 @@
-// YesPlayMusic's in-app MCP server (Streamable HTTP + SSE notifications + lazy loading).
+// MingMusic's in-app MCP server (Streamable HTTP + SSE notifications + lazy loading).
 //
 // Binds to 127.0.0.1 only, checks Origin against CSRF/DNS rebinding, optional Bearer token.
 // Endpoints:
@@ -175,7 +175,7 @@ class McpServer {
       res.write(
         jsonEncode({
           'ok': true,
-          'app': 'yesplaymusic',
+          'app': 'ming_music',
           'protocolVersion': mcpProtocolVersion,
         }),
       );
@@ -524,14 +524,14 @@ class McpServer {
         'tools': {'listChanged': true},
         'resources': const <String, Object?>{},
       },
-      'serverInfo': {'name': 'yesplaymusic', 'version': appVersion},
+      'serverInfo': {'name': 'ming_music', 'version': appVersion},
       'instructions': _config.lazyLoading
-          ? 'YesPlayMusic MCP Server (lazy-loading mode). Core playback/search/queue '
-                'tools are directly available. Call ypm_discover_tools(category or query) '
+          ? 'MingMusic MCP Server (lazy-loading mode). Core playback/search/queue '
+                'tools are directly available. Call ming_discover_tools(category or query) '
                 'to inspect and unlock additional toolsets (lyrics, playlist, library, '
                 'discovery, radio, comments, sources, navigation), then call them directly '
-                'or via ypm_call_tool.'
-          : 'YesPlayMusic MCP Server (full-exposure mode). All tools supported by currently '
+                'or via ming_call_tool.'
+          : 'MingMusic MCP Server (full-exposure mode). All tools supported by currently '
                 'loaded music sources are available directly.',
     };
   }

@@ -137,7 +137,7 @@ class AudioEngine implements PlaybackEngine {
   static final _mpvGuardToken = _MpvGuardToken();
 
   final mk.Player _p = mk.Player(
-    configuration: const mk.PlayerConfiguration(title: 'YesPlayMusic'),
+    configuration: const mk.PlayerConfiguration(title: 'MingMusic'),
   );
   late final List<StreamSubscription<Object?>> _subs;
 
@@ -430,6 +430,6 @@ final class _MpvGuardToken implements Finalizable {}
 
 @Native<Void Function(Pointer<Void>)>(
   symbol: 'ypm_mpv_detach_all',
-  assetId: 'package:yesplaymusic/qjs',
+  assetId: 'package:ming_music_desktop/qjs',
 )
 external void _mpvDetachAll(Pointer<Void> buffer);

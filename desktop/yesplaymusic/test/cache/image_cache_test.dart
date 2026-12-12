@@ -5,7 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yesplaymusic/cache/image_cache.dart';
+import 'package:ming_music_desktop/cache/image_cache.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

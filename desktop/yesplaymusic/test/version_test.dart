@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yesplaymusic/version.dart';
+import 'package:ming_music_desktop/version.dart';
 
 void main() {
   test('appVersion 和 pubspec.yaml 一致', () {

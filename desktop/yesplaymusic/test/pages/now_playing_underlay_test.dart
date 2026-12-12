@@ -1,8 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yesplaymusic/pages/now_playing.dart';
-import 'package:yesplaymusic/shell.dart';
-import 'package:yesplaymusic/state.dart';
+import 'package:ming_music_desktop/pages/now_playing.dart';
+import 'package:ming_music_desktop/shell.dart';
+import 'package:ming_music_desktop/state.dart';
 
 import 'pages_smoke_test.dart' show appFor, prepareEnv;
 

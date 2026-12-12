@@ -534,7 +534,7 @@
   "toastPlaylistUnsaved": "已取消收藏",
 
   "pluginErrIdTaken": "id {id} 已被佔用",
-  "pluginErrMinAppVersion": "需要 YesPlayMusic {required} 或更新的版本，目前為 {current}",
+  "pluginErrMinAppVersion": "需要 MingMusic {required} 或更新的版本，目前為 {current}",
   "pluginErrEmptyLink": "請填寫連結",
   "pluginErrInvalidLink": "無法識別此連結",
   "pluginErrDownloadNetwork": "下載失敗，請檢查網路：{error}",
@@ -557,7 +557,7 @@
   "pluginErrManifestIcon": "icon \"{file}\" 必須是外掛目錄中的 png、jpg 或 webp 檔案",
   "pluginErrStopped": "{name} 已停止",
   "pluginErrNoManifestDir": "{dir}：沒有 plugin.json",
-  "pluginErrMinVersionSimple": "{name} 需要 YesPlayMusic {version} 或更新的版本",
+  "pluginErrMinVersionSimple": "{name} 需要 MingMusic {version} 或更新的版本",
   "pluginErrProcessExited": "{name}：外掛處理程序意外結束",
   "pluginErrNotObject": "{name}.{op} 回傳的不是物件",
   "pluginErrNotArray": "{name}.{op} 回傳的不是陣列",

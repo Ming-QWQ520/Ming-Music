@@ -1,11 +1,11 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yesplaymusic/web_sign_in.dart';
+import 'package:ming_music_desktop/web_sign_in.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  const channel = MethodChannel('yesplaymusic/websignin');
+  const channel = MethodChannel('ming_music/websignin');
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 

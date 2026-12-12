@@ -3,9 +3,9 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:yesplaymusic/music/local/local_source.dart';
-import 'package:yesplaymusic/music/local/mp3_info.dart';
-import 'package:yesplaymusic/music/models.dart';
+import 'package:ming_music_desktop/music/local/local_source.dart';
+import 'package:ming_music_desktop/music/local/mp3_info.dart';
+import 'package:ming_music_desktop/music/models.dart';
 
 /// Writes an MP3 laid out like ffmpeg/libmp3lame output: an ID3v2.3 tag, then
 /// a first frame with [header] whose side info is followed by a [tag] ("Info",

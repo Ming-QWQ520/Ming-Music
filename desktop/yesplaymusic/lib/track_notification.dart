@@ -30,8 +30,8 @@ class TrackNotificationService {
 
   final AppState app;
 
-  static const _defaultChannel = MethodChannel('yesplaymusic/notifications');
-  static const notificationId = 'yesplaymusic.track_change';
+  static const _defaultChannel = MethodChannel('ming_music/notifications');
+  static const notificationId = 'ming_music.track_change';
 
   final MethodChannel _channel;
   final Duration debounce;

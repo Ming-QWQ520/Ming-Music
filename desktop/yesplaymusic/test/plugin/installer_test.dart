@@ -4,8 +4,8 @@ import 'dart:io';
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:yesplaymusic/plugin/installer.dart';
-import 'package:yesplaymusic/plugin/manifest.dart';
+import 'package:ming_music_desktop/plugin/installer.dart';
+import 'package:ming_music_desktop/plugin/manifest.dart';
 
 /// Local static file server: path → content. Records the paths requested.
 Future<({HttpServer server, List<String> hits})> _serve(

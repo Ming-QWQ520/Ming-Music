@@ -20,7 +20,7 @@ import 'state.dart';
 import 'system.dart';
 import 'version.dart';
 
-const _repo = 'qier222/YesPlayMusic';
+const _repo = 'Ming-QWQ520/Ming-Music';
 const _sparkle = bool.fromEnvironment('YPM_SPARKLE');
 
 /// Intel and Windows ARM64 use separate feeds; Apple Silicon and Windows x64
@@ -145,7 +145,7 @@ class Updater extends ChangeNotifier {
     final proxy = systemProxy();
     final http = HttpClient()
       ..connectionTimeout = const Duration(seconds: 15)
-      ..userAgent = 'YesPlayMusic/$appVersion';
+      ..userAgent = 'MingMusic/$appVersion';
     if (proxy != null) http.findProxy = proxy.findProxy;
     try {
       final req = await http.getUrl(

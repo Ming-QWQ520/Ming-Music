@@ -4,7 +4,7 @@
 #include <windows.h>
 
 // Remembers the main window's frame across launches (issue #2526) in
-// %APPDATA%\YesPlayMusic\window.json, next to the app's other settings. The
+// %APPDATA%\MingMusic\window.json, next to the app's other settings. The
 // rules for fitting it to the monitors are shared with macOS and Linux:
 // native/window_placement.h.
 

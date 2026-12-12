@@ -3,7 +3,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:yesplaymusic/state.dart';
+import 'package:ming_music_desktop/state.dart';
 
 import 'support/fixture_music.dart';
 import 'support/harness.dart';

@@ -1,8 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yesplaymusic/data.dart';
-import 'package:yesplaymusic/pages/lyrics_geometry.dart';
-import 'package:yesplaymusic/state.dart';
+import 'package:ming_music_desktop/data.dart';
+import 'package:ming_music_desktop/pages/lyrics_geometry.dart';
+import 'package:ming_music_desktop/state.dart';
 
 import 'pages_smoke_test.dart' show prepareEnv;
 

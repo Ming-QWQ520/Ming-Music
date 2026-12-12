@@ -8,7 +8,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yesplaymusic/music/spectrum.dart';
+import 'package:ming_music_desktop/music/spectrum.dart';
 
 Float32List sine(double hz, {double amp = 0.5, double rate = 48000}) =>
     Float32List.fromList([

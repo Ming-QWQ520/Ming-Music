@@ -3,13 +3,13 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yesplaymusic/data.dart';
-import 'package:yesplaymusic/mcp/config.dart';
-import 'package:yesplaymusic/mcp/mcp_server.dart';
-import 'package:yesplaymusic/music/models.dart' as m;
-import 'package:yesplaymusic/music/source.dart';
-import 'package:yesplaymusic/state.dart';
-import 'package:yesplaymusic/version.dart';
+import 'package:ming_music_desktop/data.dart';
+import 'package:ming_music_desktop/mcp/config.dart';
+import 'package:ming_music_desktop/mcp/mcp_server.dart';
+import 'package:ming_music_desktop/music/models.dart' as m;
+import 'package:ming_music_desktop/music/source.dart';
+import 'package:ming_music_desktop/state.dart';
+import 'package:ming_music_desktop/version.dart';
 
 class _FakeSource extends Source {
   _FakeSource({required String id, required String name, required this.ops})
@@ -230,8 +230,8 @@ void main() {
           'search_music',
           'play_tracks',
           'manage_queue',
-          'ypm_discover_tools',
-          'ypm_call_tool',
+          'ming_discover_tools',
+          'ming_call_tool',
         ]),
       );
       // Lazy tools must not appear in tools/list initially
@@ -273,7 +273,7 @@ void main() {
     },
   );
 
-  test('ypm_discover_tools unlocks tools, sends SSE list_changed, and ypm_call_tool invokes them', () async {
+  test('ming_discover_tools unlocks tools, sends SSE list_changed, and ming_call_tool invokes them', () async {
     final init = await _rpc(client, port, {
       'jsonrpc': '2.0',
       'id': 1,
@@ -293,13 +293,13 @@ void main() {
       }
     });
 
-    // Discover the lyrics category via ypm_discover_tools
+    // Discover the lyrics category via ming_discover_tools
     final disc = await _rpc(client, port, {
       'jsonrpc': '2.0',
       'id': 2,
       'method': 'tools/call',
       'params': {
-        'name': 'ypm_discover_tools',
+        'name': 'ming_discover_tools',
         'arguments': {'category': 'lyrics'},
       },
     }, sessionId: sid);
@@ -331,13 +331,13 @@ void main() {
     };
     expect(names2, contains('get_lyrics'));
 
-    // Call the lazy tool get_lyrics via ypm_call_tool
+    // Call the lazy tool get_lyrics via ming_call_tool
     final call = await _rpc(client, port, {
       'jsonrpc': '2.0',
       'id': 4,
       'method': 'tools/call',
       'params': {
-        'name': 'ypm_call_tool',
+        'name': 'ming_call_tool',
         'arguments': {
           'name': 'get_lyrics',
           'arguments': {'source': 'fake', 'id': 't1', 'format': 'plain'},
@@ -371,8 +371,8 @@ void main() {
       };
       expect(names, contains('get_lyrics'));
       expect(names, contains('list_playlists'));
-      expect(names, isNot(contains('ypm_discover_tools')));
-      expect(names, isNot(contains('ypm_call_tool')));
+      expect(names, isNot(contains('ming_discover_tools')));
+      expect(names, isNot(contains('ming_call_tool')));
       // The fake source doesn't support Op.comments, so get_comments isn't exposed
       expect(names, isNot(contains('get_comments')));
     },
@@ -704,7 +704,7 @@ void main() {
   test('bridge: App 重启后旧会话 404，桥接自动重新 initialize', () async {
     final bridge = await Process.start('dart', [
       'run',
-      'bin/ypm_mcp_bridge.dart',
+      'bin/ming_mcp_bridge.dart',
       '--port',
       '$port',
       '--no-auto-launch',

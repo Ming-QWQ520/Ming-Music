@@ -4,10 +4,10 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:yesplaymusic/music/local/local_source.dart';
-import 'package:yesplaymusic/music/lrc.dart';
-import 'package:yesplaymusic/music/models.dart';
-import 'package:yesplaymusic/music/source.dart';
+import 'package:ming_music_desktop/music/local/local_source.dart';
+import 'package:ming_music_desktop/music/lrc.dart';
+import 'package:ming_music_desktop/music/models.dart';
+import 'package:ming_music_desktop/music/source.dart';
 
 /// Writes a silent WAV [ms] milliseconds long (8kHz mono 16-bit), with [info] as RIFF LIST/INFO
 /// tags (INAM title, IART artist, IPRD album, ITRK track number, ICRD date).

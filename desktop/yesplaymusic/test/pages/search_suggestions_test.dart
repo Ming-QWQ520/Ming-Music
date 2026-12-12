@@ -5,13 +5,13 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yesplaymusic/music/models.dart' as m;
-import 'package:yesplaymusic/music/source.dart';
-import 'package:yesplaymusic/pages/common.dart' show SearchFieldBar;
-import 'package:yesplaymusic/pages/remote.dart' show resetSearchQueryMemory;
-import 'package:yesplaymusic/pages/search_results.dart' show resetSearchTab;
-import 'package:yesplaymusic/pages/search_suggestions.dart';
-import 'package:yesplaymusic/state.dart';
+import 'package:ming_music_desktop/music/models.dart' as m;
+import 'package:ming_music_desktop/music/source.dart';
+import 'package:ming_music_desktop/pages/common.dart' show SearchFieldBar;
+import 'package:ming_music_desktop/pages/remote.dart' show resetSearchQueryMemory;
+import 'package:ming_music_desktop/pages/search_results.dart' show resetSearchTab;
+import 'package:ming_music_desktop/pages/search_suggestions.dart';
+import 'package:ming_music_desktop/state.dart';
 
 import 'pages_smoke_test.dart' show appFor, prepareEnv;
 
