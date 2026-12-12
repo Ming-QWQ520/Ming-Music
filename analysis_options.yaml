@@ -3,6 +3,9 @@
 # 严格类型检查（dart-run-static-analysis 官方 skill 建议）：
 #   strict-casts / strict-inference / strict-raw-types
 #   防止隐式降型、动态推断与裸类型导致的运行时错误
+#
+# 注意：lib/windows/（Windows 端 YesPlayMusic 移植源码树）带自己的
+# analysis_options.yaml（随上游 lint 口径），本文件的严格项不覆盖该子树。
 include: package:flutter_lints/flutter.yaml
 
 analyzer:
@@ -10,10 +13,8 @@ analyzer:
     - build/**
     - android/**
     - windows/**
-    # 需求（第三十六批）：Windows 端 = YesPlayMusic 独立 Flutter 工程
-    #（自带 pubspec/SDK 约束 Flutter 3.50.1，由 windows_build.yml 单独
-    # 分析与构建），不随主工程 analyze 扫描
-    - desktop/**
+    # l10n 生成文件由生成器维护（Windows 端子树配置同样排除）
+    - lib/windows/l10n/app_localizations*.dart
   language:
     strict-casts: true
     strict-inference: true

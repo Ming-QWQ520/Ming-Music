@@ -1,0 +1,12 @@
+# lib/windows（YesPlayMusic 移植源码树）专用分析配置：
+# 该子树随上游 YesPlayMusic 的 lint 口径（flutter_lints 默认集），
+# 主工程根 analysis_options.yaml 的 strict-casts/inference/raw-types
+# 严格项不适用于本子树；l10n 生成文件排除。
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - l10n/app_localizations*.dart
+    - ../windows/**
+    - ../build/**
+    - ../android/**

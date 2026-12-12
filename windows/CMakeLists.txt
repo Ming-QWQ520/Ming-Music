@@ -39,9 +39,13 @@ add_definitions(-DUNICODE -D_UNICODE)
 # of modifying this function.
 function(APPLY_STANDARD_SETTINGS TARGET)
   target_compile_features(${TARGET} PUBLIC cxx_std_17)
-  target_compile_options(${TARGET} PRIVATE /W4 /WX /wd"4100")
+  target_compile_options(${TARGET} PRIVATE /W4 /WX /wd4100)
   target_compile_options(${TARGET} PRIVATE /EHsc)
-  target_compile_definitions(${TARGET} PRIVATE "_HAS_EXCEPTIONS=0")
+  # Keep STL exceptions enabled in the C++/WinRT runner and its Flutter wrapper.
+  if(NOT "${TARGET}" STREQUAL "${BINARY_NAME}" AND
+     NOT "${TARGET}" STREQUAL "flutter_wrapper_app")
+    target_compile_definitions(${TARGET} PRIVATE "_HAS_EXCEPTIONS=0")
+  endif()
   target_compile_definitions(${TARGET} PRIVATE "$<$<CONFIG:Debug>:_DEBUG>")
 endfunction()
 
@@ -56,6 +60,39 @@ add_subdirectory("runner")
 # Generated plugin build rules, which manage building the plugins and adding
 # them to the application.
 include(flutter/generated_plugins.cmake)
+
+# auto_updater_windows 1.0.0 ships x64 and ARM64 WinSparkle binaries but
+# hardcodes the x64 import library and DLL. Re-point them on ARM64 until the
+# plugin supports architecture selection upstream. The x64 path is unchanged.
+if(FLUTTER_TARGET_PLATFORM STREQUAL "windows-arm64" AND TARGET auto_updater_windows_plugin)
+  get_target_property(AUTO_UPDATER_WINDOWS_SOURCE_DIR auto_updater_windows_plugin SOURCE_DIR)
+  set(WINSPARKLE_DIR "${AUTO_UPDATER_WINDOWS_SOURCE_DIR}/WinSparkle-0.8.1")
+  set(WINSPARKLE_X64_LIB "${WINSPARKLE_DIR}/x64/Release/WinSparkle.lib")
+  set(WINSPARKLE_ARM64_LIB "${WINSPARKLE_DIR}/ARM64/Release/WinSparkle.lib")
+  set(WINSPARKLE_X64_DLL "${WINSPARKLE_DIR}/x64/Release/WinSparkle.dll")
+  set(WINSPARKLE_ARM64_DLL "${WINSPARKLE_DIR}/ARM64/Release/WinSparkle.dll")
+
+  if(NOT EXISTS "${WINSPARKLE_ARM64_LIB}" OR NOT EXISTS "${WINSPARKLE_ARM64_DLL}")
+    message(FATAL_ERROR "auto_updater_windows ARM64 WinSparkle binaries are missing")
+  endif()
+
+  get_target_property(AUTO_UPDATER_WINDOWS_LINK_LIBRARIES auto_updater_windows_plugin LINK_LIBRARIES)
+  list(FIND AUTO_UPDATER_WINDOWS_LINK_LIBRARIES "${WINSPARKLE_X64_LIB}" WINSPARKLE_X64_LIB_INDEX)
+  if(WINSPARKLE_X64_LIB_INDEX EQUAL -1)
+    message(FATAL_ERROR "auto_updater_windows no longer links the expected x64 WinSparkle library; update this ARM64 workaround")
+  endif()
+  list(REMOVE_ITEM AUTO_UPDATER_WINDOWS_LINK_LIBRARIES "${WINSPARKLE_X64_LIB}")
+  list(APPEND AUTO_UPDATER_WINDOWS_LINK_LIBRARIES "${WINSPARKLE_ARM64_LIB}")
+  set_target_properties(auto_updater_windows_plugin PROPERTIES
+    LINK_LIBRARIES "${AUTO_UPDATER_WINDOWS_LINK_LIBRARIES}")
+
+  list(FIND PLUGIN_BUNDLED_LIBRARIES "${WINSPARKLE_X64_DLL}" WINSPARKLE_X64_DLL_INDEX)
+  if(WINSPARKLE_X64_DLL_INDEX EQUAL -1)
+    message(FATAL_ERROR "auto_updater_windows no longer bundles the expected x64 WinSparkle DLL; update this ARM64 workaround")
+  endif()
+  list(REMOVE_ITEM PLUGIN_BUNDLED_LIBRARIES "${WINSPARKLE_X64_DLL}")
+  list(APPEND PLUGIN_BUNDLED_LIBRARIES "${WINSPARKLE_ARM64_DLL}")
+endif()
 
 
 # === Installation ===
@@ -87,7 +124,7 @@ if(PLUGIN_BUNDLED_LIBRARIES)
     COMPONENT Runtime)
 endif()
 
-# Copy the native assets provided by the build.dart from all packages.
+# Copy the native assets provided by the hook/build.dart from all packages.
 set(NATIVE_ASSETS_DIR "${PROJECT_BUILD_DIR}native_assets/windows/")
 install(DIRECTORY "${NATIVE_ASSETS_DIR}"
    DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"

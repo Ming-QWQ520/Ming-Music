@@ -24,10 +24,13 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Flutter 3.47.5
+      - name: Set up Flutter 3.50.1
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: 3.47.5
+          # 需求（第四十一批）：Windows 端 YesPlayMusic 源码并入 lib/windows
+          #（pubspec sdk 约束 ^3.14，对应 Dart 3.14 / Flutter 3.50.1），
+          # 主工程与 Windows 端共用同一 Flutter 版本。
+          flutter-version: 3.50.1
           channel: stable
           cache: true
 

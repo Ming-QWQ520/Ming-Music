@@ -32,8 +32,22 @@ import 'core/widgets/cover_image.dart';
 import 'features/player/providers/player_providers.dart';
 import 'features/player/services/ming_audio_handler.dart';
 import 'features/settings/providers/settings_providers.dart';
+import 'windows/main.dart' as windows_app;
 
+/// 统一入口：按平台分发。
+///
+/// - Windows：运行 Windows 端（lib/windows，YesPlayMusic 源码移植的
+///   桌面播放器，品牌 MingMusic，直接对接 musicapi.mingqwq.top）；
+/// - Android（及其余平台）：运行 MingMusic 移动端（MD3 液态玻璃 UI）。
 Future<void> main() async {
+  if (!Platform.isWindows) {
+    return mingMain();
+  }
+  return windows_app.windowsMain();
+}
+
+/// MingMusic 移动端（Android）入口。
+Future<void> mingMain() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // 0) 诊断钩子最先安装：之后任何异常都有据可查
@@ -52,9 +66,8 @@ Future<void> main() async {
 
   // 1) 沉浸式边到边布局（失败仅影响观感，不阻塞）
   try {
-    await SystemChrome.setEnabledSystemUIMode(
-      SystemUiMode.edgeToEdge,
-    ).timeout(const Duration(seconds: 3));
+    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge)
+        .timeout(const Duration(seconds: 3));
   } catch (e) {
     Diag.log('edgeToEdge 失败（忽略）: $e');
   }

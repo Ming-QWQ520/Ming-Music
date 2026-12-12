@@ -1,14 +1,13 @@
 name: Windows Build
 
-# 需求（第三十九批）：Windows 端全部采用 YesPlayMusic 项目源码
-#（desktop/yesplaymusic，内嵌 QuickJS 插件引擎），并内置网易云源插件
-#（assets/bundled-plugins/netease，扫码登录后即为网易云插件样式）。
-# 第四十批：源码已完成 MingMusic 品牌定制（包名 ming_music_desktop、
-# 产物 ming_music.exe、通道前缀 ming_music/*、数据目录 %APPDATA%\MingMusic、
-# 应用图标与显示名 MingMusic），上游许可证与版权声明按 GPL-3.0 保留。
-# 与 YPM 上游口径一致：analyze + test 在 ubuntu 跑（上游 ci.yml 同），
-# Windows 只做构建（上游 release.yml 同 —— 上游 Windows 测试环境存在
-# dart PATH/路径分隔符/fixture 地址三项与代码无关的已知环境问题）。
+# 需求（第四十一批）：Windows 端 YesPlayMusic 源码直接并入主工程 lib/windows，
+# 不再是 desktop/ 下的独立 Flutter 工程：
+#   - lib/windows/netease 原生对接 musicapi.mingqwq.top（与 Android 端同一 API），
+#     无 QuickJS 插件引擎、无网易云集成插件、无 MCP、无遥测；
+#   - 一个 pubspec、一套 analyze/test/构建流水线。
+# 测试闸门在 ubuntu 跑（native hook 需 C 编译器，runner 自带 clang）；
+# Windows 只做构建（与上游口径一致：Windows 测试环境存在三项与代码无关的
+# 历史环境问题，上游 release.yml 同样只构建不测试）。
 on:
   workflow_dispatch:
 
@@ -17,25 +16,22 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # YesPlayMusic 上游锁定的 Flutter 版本（YPM pubspec 要求 Dart ^3.14）
-  YPM_FLUTTER_VERSION: "3.50.1"
+  # 主工程与 Windows 端（lib/windows）共同约束：Dart ^3.14 / Flutter 3.50.1
+  FLUTTER_VERSION: "3.50.1"
 
 jobs:
   test:
-    name: MingMusic Desktop analyze & test (ubuntu)
+    name: Analyze & test (ubuntu)
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    defaults:
-      run:
-        working-directory: desktop/yesplaymusic
+    timeout-minutes: 40
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Flutter ${{ env.YPM_FLUTTER_VERSION }}
+      - name: Set up Flutter ${{ env.FLUTTER_VERSION }}
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: ${{ env.YPM_FLUTTER_VERSION }}
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
 
@@ -45,24 +41,39 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Static analysis (must be clean)
-        run: flutter analyze
+      # 闸门：0 error / 0 warning（info 级别遵循主工程既有口径）
+      - name: Static analysis (no errors, no warnings)
+        run: |
+          flutter analyze
+          ISSUES=$(flutter analyze | grep -cE '^\s+(error|warning) •' || true)
+          if [ "$ISSUES" -gt 0 ]; then
+            echo "::error::analyze reported $ISSUES error/warning issues"
+            exit 1
+          fi
 
       - name: Run tests
         run: flutter test
 
-      - name: Verify MingMusic rebrand & bundled netease plugin assets
+      # 产物口径校验：Windows 端并入主工程 + 直连 API + 无插件/遥测/MCP 残留
+      - name: Verify merged source layout & clean plugin/MCP/telemetry state
         run: |
-          grep -q '^name: ming_music_desktop' pubspec.yaml || { echo "::error::pubspec name not rebranded"; exit 1; }
-          grep -q 'set(BINARY_NAME "ming_music")' windows/CMakeLists.txt || { echo "::error::BINARY_NAME not rebranded"; exit 1; }
-          for f in \
-            assets/bundled-plugins/netease/plugin.json \
-            assets/bundled-plugins/netease/index.js \
-            assets/bundled-plugins/netease/client.js \
-            assets/plugins/netease.png; do
-            test -f "$f" || { echo "::error::bundled plugin file missing: $f"; exit 1; }
-          done
-          echo "Rebrand + bundled netease plugin assets OK"
+          grep -q 'sdk: \^3.14.0' pubspec.yaml || { echo "::error::sdk constraint not updated"; exit 1; }
+          grep -q "set(BINARY_NAME \"ming_music\")" windows/CMakeLists.txt || { echo "::error::BINARY_NAME not rebranded"; exit 1; }
+          test -f lib/windows/netease/netease_source.dart || { echo "::error::native netease source missing"; exit 1; }
+          grep -q "musicapi.mingqwq.top" lib/windows/netease/netease_client.dart || { echo "::error::API domain not wired"; exit 1; }
+          test ! -e lib/windows/plugin || { echo "::error::plugin engine must be removed"; exit 1; }
+          test ! -e lib/windows/mcp || { echo "::error::MCP server must be removed"; exit 1; }
+          test ! -e lib/windows/analytics.dart || { echo "::error::telemetry must be removed"; exit 1; }
+          test ! -e assets/bundled-plugins || { echo "::error::bundled plugins must be removed"; exit 1; }
+          # 只检查代码行：注释里的历史说明不算残留
+          LEFT=$(grep -rniE "quickjs|ypm-plugin" lib/windows hook 2>/dev/null \
+            | grep -vE ':[0-9]+:\s*//' | grep -vE '\.arb' || true)
+          if [ -n "$LEFT" ]; then
+            echo "::error::leftover QuickJS / external plugin references"
+            echo "$LEFT"
+            exit 1
+          fi
+          echo "Merged layout OK"
 
   build:
     name: Build MingMusic Desktop (Windows)
@@ -75,11 +86,11 @@ jobs:
 
       # 注：subosito/flutter-action 在 windows-latest 下载 3.50.1 时依赖
       # unzip（runner 镜像缺失，实证 exit 127），改用 git clone 安装 ——
-      # 与上游 ci.yml 同为版本锁定的可复现环境。
-      - name: Set up Flutter ${{ env.YPM_FLUTTER_VERSION }} (git)
+      # 版本锁定的可复现环境。
+      - name: Set up Flutter ${{ env.FLUTTER_VERSION }} (git)
         shell: bash
         run: |
-          git clone --depth 1 -b "$YPM_FLUTTER_VERSION" \
+          git clone --depth 1 -b "$FLUTTER_VERSION" \
             https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
           git config --global --add safe.directory "$RUNNER_TEMP/flutter"
@@ -88,27 +99,26 @@ jobs:
         run: flutter --version
 
       - name: Install dependencies
-        working-directory: desktop/yesplaymusic
         run: flutter pub get
 
-      - name: Static analysis (must be clean)
-        working-directory: desktop/yesplaymusic
-        run: flutter analyze
-
-      # 注：不跑 flutter test —— 上游 Windows 测试环境存在三项与代码无关
-      # 的已知问题（mcp bridge 的 dart 不在 Process PATH、PluginManifest
-      # 图标路径分隔符反斜杠、fixture 播放地址校验），上游 release.yml
-      # 的 Windows 构建同样只构建不测试；测试闸门由 ubuntu test job 承担。
+      - name: Static analysis gate (no errors, no warnings)
+        shell: bash
+        run: |
+          flutter analyze
+          ISSUES=$(flutter analyze | grep -cE '^\s+(error|warning) •' || true)
+          if [ "$ISSUES" -gt 0 ]; then
+            echo "::error::analyze reported $ISSUES error/warning issues"
+            exit 1
+          fi
 
       - name: Build Windows release
-        working-directory: desktop/yesplaymusic
         run: flutter build windows --release
 
       # 产物校验：ming_music.exe + 全部依赖 dll
       - name: Verify build output
         shell: pwsh
         run: |
-          $dir = "desktop/yesplaymusic/build/windows/x64/runner/Release"
+          $dir = "build/windows/x64/runner/Release"
           if (-not (Test-Path "$dir/ming_music.exe")) {
             Write-Host "::error::ming_music.exe not found in $dir"
             exit 1
@@ -116,13 +126,10 @@ jobs:
           $dlls = Get-ChildItem "$dir/*.dll" | Select-Object -ExpandProperty Name
           Write-Host "DLLs: $($dlls -join ', ')"
 
-      # 编译产物整目录打包 + 内置网易云插件源文件夹（可手动重装/更新）
       - name: Zip release bundle
         shell: pwsh
         run: |
-          Copy-Item -Recurse desktop/yesplaymusic/assets/bundled-plugins/netease `
-            desktop/yesplaymusic/build/windows/x64/runner/Release/netease-plugin
-          Compress-Archive -Path desktop/yesplaymusic/build/windows/x64/runner/Release/* `
+          Compress-Archive -Path build/windows/x64/runner/Release/* `
             -DestinationPath ming-music-windows-x64.zip -Force
           Get-Item ming-music-windows-x64.zip | Select-Object Name, Length
 

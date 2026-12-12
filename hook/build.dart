@@ -1,0 +1,62 @@
+// 把 Windows 端的原生 C 封装层编译成一个动态库，作为本包的原生资源打进应用。
+// Dart 侧用 @Native 按资源 id 'package:ming_music/windows/native' 找到它。
+//
+// （MingMusic 发行版定制：原 YesPlayMusic 的 QuickJS 插件引擎已整体移除，
+// 只保留播放器所需的 mpv 回调保护 / WASAPI 音频采集 / 频谱分析 / 窗口几何。）
+
+import 'dart:io';
+
+import 'package:code_assets/code_assets.dart';
+import 'package:hooks/hooks.dart';
+import 'package:logging/logging.dart';
+import 'package:native_toolchain_c/native_toolchain_c.dart';
+
+void main(List<String> args) async {
+  await build(args, (input, output) async {
+    if (!input.config.buildCodeAssets) return;
+    final os = input.config.code.targetOS;
+    await CBuilder.library(
+      name: 'ming_native',
+      assetName: 'windows/native',
+      sources: [
+        // 热重启时清 mpv 回调，见文件头注释。
+        'native/mpv_guard.c',
+        // Spectrum visualizer: CoreAudio / WASAPI capture, see the file header.
+        'native/audio_tap.c',
+        'native/spectrum.c',
+        // Main window geometry; the runners include the header, this only
+        // exports test entry points (test/app/window_placement_test.dart).
+        'native/window_placement.c',
+      ],
+      includes: ['native'],
+      // MSVC 只认 c11/c17，没有 gnu11
+      std: os == OS.windows ? 'c11' : 'gnu11',
+      defines: {
+        '_GNU_SOURCE': null,
+        if (os == OS.windows) ...{
+          'WIN32_LEAN_AND_MEAN': null,
+          '_WIN32_WINNT': '0x0601',
+        },
+      },
+      libraries: [
+        if (os == OS.linux || os == OS.android) 'm',
+        // WASAPI loopback in audio_tap.c (COM)
+        if (os == OS.windows) 'ole32',
+      ],
+      frameworks: [
+        'Foundation',
+        if (os == OS.macOS) ...['AudioToolbox', 'AudioUnit'],
+      ],
+      // MSVC：源码注释是 UTF-8 中文，按 UTF-8 读免得在中文系统上报 C4819。
+      flags: os == OS.windows
+          ? ['/utf-8']
+          : ['-fvisibility=hidden', '-Wno-everything'],
+    ).run(
+      input: input,
+      output: output,
+      logger: Logger('')
+        ..level = Level.WARNING
+        ..onRecord.listen((r) => stderr.writeln(r.message)),
+    );
+  });
+}
