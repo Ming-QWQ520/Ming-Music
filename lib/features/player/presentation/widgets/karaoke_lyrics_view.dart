@@ -19,8 +19,6 @@
 ///  - 进入歌词页首次定位 jumpTo 直显当前行（固定行为），切歌平滑跟随。
 library;
 
-import 'dart:async';
-
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -30,7 +28,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart' show AudioPlayer;
 
 import '../../../../core/constants/app_constants.dart';
-import '../../../../core/utils/duration_utils.dart' show DurationX;
 import '../../../../core/utils/lyrics.dart';
 import '../../../../core/utils/yrc_lyrics.dart';
 import '../../domain/np_settings.dart';
@@ -102,12 +99,8 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView> {
 
   static const Duration _kReturnDelay = Duration(seconds: 2);
 
-  /// 用户正在拖动/惯性滚动中（第三十六批需求：进度指示器**非常驻** ——
-  /// 仅拖动/惯性期间显示在当前播放行位置，松手约 850ms 后隐藏）
-  bool _userScrolling = false;
-
-  /// 松手后延迟隐藏指示器（保留片刻便于点击回到当前播放行）
-  Timer? _scrubHideTimer;
+  /// 需求（第三十八批）：歌词进度显示取消 —— 第三十六批的非常驻进度
+  /// 指示器（拖动期间透明胶囊）整体移除，歌词页不再有任何进度显示。
 
   /// 边缘扩散淡出的滚动偏移快照：滚动偏移变化超过阈值时触发重建，
   /// 重算各行距上下边界的接近度（第十五批需求）
@@ -116,31 +109,20 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView> {
   /// 首次定位是否已完成（directShow 用 jumpTo，之后切歌用 animateTo）
   bool _initialJumpDone = false;
 
+  /// 上一次布局缓存 key（第三十八批居中修复：设置调整后重新居中用）
+  Object? _lastLayoutKey;
+
   // 高度缓存 key（内容/排版任一变化即失效）
   Object? _heightsKey;
   List<double>? _heights;
 
   @override
   void dispose() {
-    _scrubHideTimer?.cancel();
     _scroll.dispose();
     super.dispose();
   }
 
-  /// 点击指示器 → 回到当前播放行（第三十六批需求：恢复自动跟随并隐藏）
-  void _jumpBackToActive() {
-    _scrubHideTimer?.cancel();
-    if (_userScrolling) {
-      _userScrolling = false;
-      setState(() {});
-    }
-    if (!_scroll.hasClients) return;
-    _suppressUntil = DateTime.now().subtract(const Duration(seconds: 1));
-    _pendingReturn = false;
-    _maybeAutoScrollForce(_lastActive);
-  }
-
-  /// 无条件平滑归位当前播放行（供指示器点击使用，绕过 suppression）
+  /// 无条件平滑归位当前播放行（第三十八批：设置调整后重新居中用）
   void _maybeAutoScrollForce(int active) {
     if (active < 0 || active >= (_heights?.length ?? 0)) return;
     if (!_scroll.hasClients) return;
@@ -314,26 +296,28 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView> {
             return (1 - dist / edgeZone).clamp(0.0, 1.0);
           }
 
-          // 当前活动行（两种歌词形态统一计算，供自动滚动/3s 归位/右侧时间共用）
+          // 当前活动行（两种歌词形态统一计算，供自动滚动/3s 归位共用）
           final int active = lyrics.hasYrc
               ? activeYrcIndex(lyrics.yrcLines, position)
               : activeLyricIndex(lyrics.lrcLines, position);
           WidgetsBinding.instance.addPostFrameCallback((_) {
             _maybeAutoScroll(active, heights);
-          });
-
-          // 活动行中心的视口 y（第十六批：右侧时间标签跟随当前行）
-          double? activeCenterY;
-          if (active >= 0 && active < heights.length) {
-            double top = listPadding.top;
-            for (int i = 0; i < active; i++) {
-              top += heights[i];
+            // 需求（第三十八批）居中修复：「进行歌词设置时不会时刻居中」——
+            // 旧实现只在切行/归位到期时滚动，调整字号/行距/对齐/居中开关
+            // 后布局重建而行号未变，当前行停留原地偏离中心。布局 key 变化
+            // 且不在手动滚动抑制期时，立即重新居中当前行。
+            final bool layoutChanged = _heightsKey != _lastLayoutKey;
+            _lastLayoutKey = _heightsKey;
+            if (layoutChanged && active >= 0) {
+              final DateTime now = DateTime.now();
+              if (now.isAfter(_suppressUntil)) {
+                _lastActive = active;
+                _initialJumpDone = true;
+                _pendingReturn = false;
+                _maybeAutoScrollForce(active);
+              }
             }
-            activeCenterY = top + heights[active] / 2 - scrollOff;
-          }
-
-          // 需求（第三十六批）：进度指示器**非常驻** —— 仅拖动/惯性期间
-          // 显示（渲染块负责），位置指向当前播放行
+          });
 
           Widget list;
           if (lyrics.hasYrc) {
@@ -402,60 +386,9 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView> {
             );
           } // 歌词形态 if/else 收口
 
-          // 需求（第三十六批）：进度指示器非常驻 —— 仅拖动/惯性期间显示，
-          // 位置 = 当前播放行在视口内的位置（非所触行），透明样式胶囊
-          //（▶ + m:ss），点击回到当前播放行；非滑动期直出原始列表
-          if (!_userScrolling || activeCenterY == null) return list;
-          final double badgeY = (activeCenterY - 17)
-              .clamp(8.0, math.max(8.0, viewportH - 42))
-              .toDouble();
-          return Stack(
-            clipBehavior: Clip.none,
-            children: <Widget>[
-              Positioned.fill(child: list),
-              Positioned(
-                right: 8,
-                top: badgeY,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: _jumpBackToActive,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 11,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      // 需求：透明样式显示（白色半透明胶囊）
-                      color: Colors.white.withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(17),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        Icon(
-                          Icons.play_arrow_rounded,
-                          size: 15,
-                          color: Colors.white.withValues(alpha: 0.9),
-                        ),
-                        const SizedBox(width: 3),
-                        Text(
-                          position.clock,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 11.5,
-                            fontFeatures: <FontFeature>[
-                              FontFeature.tabularFigures(),
-                            ],
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          );
+          // 需求（第三十八批）：歌词进度显示取消 —— 不再渲染任何
+          // 进度指示器，直接返回原始列表
+          return list;
         },
       );
     }
@@ -475,23 +408,6 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView> {
               (n is ScrollUpdateNotification && n.dragDetails != null);
           if (dragged) {
             _onUserScroll();
-            // 需求（第三十六批）：拖动期间显示进度指示器
-            _scrubHideTimer?.cancel();
-            if (!_userScrolling) {
-              _userScrolling = true;
-              setState(() {});
-            }
-          }
-          // 需求（第三十六批）：滚动彻底结束后延迟隐藏指示器（保留片刻
-          // 便于点击回到当前播放行）
-          if (n is ScrollEndNotification && _userScrolling) {
-            _scrubHideTimer?.cancel();
-            _scrubHideTimer = Timer(const Duration(milliseconds: 850), () {
-              if (mounted && _userScrolling) {
-                _userScrolling = false;
-                setState(() {});
-              }
-            });
           }
           // 第十五批需求：淡出 = 边界向当前行扩散的模糊感 —— 滚动时
           // 各行距边界距离变化，偏移量超过阈值后重建重算边缘强度
@@ -975,6 +891,22 @@ class _WipePainter extends CustomPainter {
     final List<List<Rect>>? boxes = _wordBoxes;
     if (boxes == null) return;
 
+    // 需求（第三十八批）：行内全部词唱完即整行擦满 —— 末词钳制行尾
+    // 与下一行起始重合时，擦满帧与切行帧同帧竞速，末字残留未唱色；
+    // 全部词 prog>=1 时直接整层绘制已唱色（各词裁剪 +2px 覆盖
+    // w700 字形右伸墨迹），末字必定完整擦除。
+    bool allSung = words.isNotEmpty;
+    for (final YrcWord w in words) {
+      if (yrcWordProgress(w, t, lineEnd) < 1.0) {
+        allSung = false;
+        break;
+      }
+    }
+    if (allSung) {
+      bright.paint(canvas, Offset.zero);
+      return;
+    }
+
     for (int i = 0; i < words.length && i < boxes.length; i++) {
       final YrcWord w = words[i];
       // 第十六批：词尾钳制（末词越过行尾时行唱完即擦满）
@@ -982,7 +914,8 @@ class _WipePainter extends CustomPainter {
       if (prog <= 0) continue;
       final double frac = prog.clamp(0.0, 1.0);
       for (final Rect box in boxes[i]) {
-        final double cut = box.width * frac;
+        // 第三十八批：词尾 +2px 墨迹余量（prog 满时覆盖字形右伸）
+        final double cut = box.width * frac + (frac >= 1 ? 2 : 0);
         if (cut <= 0) continue;
         canvas.save();
         canvas.clipRect(

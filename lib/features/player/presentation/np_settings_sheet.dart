@@ -4,10 +4,11 @@
 /// 「标签 + 当前值 + >」，点击弹底部选择弹窗（_PickerRow）；
 /// 所有小注释字（hint）已按需求移除。
 ///  - 显示：布局 → Mini 播放条样式；
-///  - 封面：样式 → 封面歌词 → MV 标识；
-///   （第十八批：封面大小/投影设置项已移除 —— 固定 110%/恒开）
+///  - 封面：样式 → 封面歌词；
+///   （第十八批：封面大小/投影设置项已移除 —— 固定 110%/恒开；
+///    第三十八批：MV 标识设置行已移除 —— 功能保留默认开启）
 ///  - 背景：类型 → 自定义图 → 效果（模糊 → 变暗）；
-///  - 歌词：排版（字号/行距/对齐/翻译/居中）→ 效果（淡出/模糊/高亮）
+///  - 歌词：排版（信息条/字号/行距/对齐/翻译/居中）→ 效果（淡出/模糊/高亮）
 ///    → 逐字颜色。
 library;
 
@@ -169,13 +170,8 @@ class _CoverPane extends ConsumerWidget {
         ),
         // 第十八批需求：封面大小/封面投影设置项移除
         //（封面固定 110%、投影恒开，旧档键自然忽略）
-        // 需求：UI 排列优化 —— MV 标识是歌名旁徽标，归入本页末尾而非夹在封面属性中
-        _SwitchRow(
-          label: 'MV 标识',
-          value: cfg.showMvBadge,
-          onChanged: (bool v) =>
-              ref.read(npSettingsProvider.notifier).setShowMvBadge(v),
-        ),
+        // 第三十八批需求：MV 标识设置行已移除（含设置页入口），
+        // showMvBadge 字段保留，功能按存量设置/默认开启继续生效
       ],
     );
   }
@@ -260,13 +256,6 @@ class _BackgroundPane extends ConsumerWidget {
               fontSize: 14,
             ),
           ),
-          subtitle: Text(
-            '开启后从封面提取主色，进度条已播段同色（关闭后回落默认背景与白系）',
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.38),
-              fontSize: 11.5,
-            ),
-          ),
           onChanged: (bool v) =>
               ref.read(npSettingsProvider.notifier).setUseDominantColor(v),
         ),
@@ -281,13 +270,6 @@ class _BackgroundPane extends ConsumerWidget {
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.88),
               fontSize: 14,
-            ),
-          ),
-          subtitle: Text(
-            '开启后播放页背景保持上方设置不变；关闭后背景为封面主色渐变',
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.38),
-              fontSize: 11.5,
             ),
           ),
           onChanged: (bool v) => ref
@@ -310,6 +292,13 @@ class _LyricsPane extends ConsumerWidget {
     return _SettingsList(
       children: <Widget>[
         const _GroupTitle('排版'),
+        // 需求（第三十八批）：歌词页顶部歌曲信息条可在设置中开关显示
+        _SwitchRow(
+          label: '顶部歌曲信息条',
+          value: cfg.showLyricsHeader,
+          onChanged: (bool v) =>
+              ref.read(npSettingsProvider.notifier).setShowLyricsHeader(v),
+        ),
         _SliderRow(
           label: '字号',
           value: (cfg.lyricFontSize - 12) / 28,

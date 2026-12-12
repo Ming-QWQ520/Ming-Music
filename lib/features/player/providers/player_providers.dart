@@ -12,7 +12,6 @@
 library;
 
 import 'dart:async';
-import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -500,26 +499,37 @@ class PlayerNotifier extends Notifier<PlayerState> {
 
   // ------------------------------------------------------- 播放即缓存
 
-  /// 需求「只需播放一首缓存一首」：仅对**实际开播**的曲目后台落盘。
-  /// 旧实现在队列解析（resolveTracks）时对整个队列批量预缓存 —— 装载一个
-  /// 大歌单即缓存全部曲目，占用暴涨；现改为开播触发，队列解析不再写盘。
-  /// 落盘完成同时写入展示元信息（歌名/歌手/封面，缓存列表页与歌名着色用）。
-  /// 落盘元信息写入统一走 _saveCacheMeta（需求第二十二批：
-  /// 播放缓存与预加载缓存两条链路一致，避免预载曲目无元信息、
-  /// 缓存页退化为「歌曲 id / 元信息未记录」）
+  /// 落盘展示元信息（歌名/歌手/封面，缓存列表页与歌名着色用）。
+  ///
+  /// 第三十八批改造（根因①/②）：
+  ///  - 写入改走 [SongCacheService.saveEntryMetaForSong] —— 同一份元信息
+  ///    落到该歌曲**每一个已存在的档位键**（以磁盘文件为准），旧实现单键
+  ///    写请求档，跨档命中播放时元信息落到孤儿键，listEntries 按文件名
+  ///    反查永远 miss，缓存页歌名/封面恒空；
+  ///  - [level] 仅作为「该歌曲尚无任何缓存文件」时的兜底键（保留下载
+  ///    开始前先落元信息的旧语义）；
+  ///  - 占位过滤：兜底文案（「歌曲 `<id>`」/「元信息未记录」）按空串处理
+  ///    不落盘 —— 占位值一旦写进 meta.json，回填判定「非空即跳过」会
+  ///    永久阻断回填（根因②）。
   void _saveCacheMeta(Track track, String level) {
     final int? id = track.neteaseId;
     if (id == null || id <= 0) return;
+    final String title = isPlaceholderSongMeta(track.title, null)
+        ? ''
+        : track.title;
+    final String artist = isPlaceholderSongMeta(null, track.artist)
+        ? ''
+        : track.artist;
     unawaited(
       ref
           .read(songCacheProvider)
-          .saveEntryMeta(
-            id,
-            level,
-            title: track.title,
-            artist: track.artist,
+          .saveEntryMetaForSong(
+            '$id',
+            title: title,
+            artist: artist,
             // 需求第二十一批：数据缓存列表封面统一 200x200 参数
             cover: SongCacheService.normalizeCover200(track.cover),
+            level: level,
           ),
     );
   }
@@ -548,28 +558,38 @@ class PlayerNotifier extends Notifier<PlayerState> {
     }
   }
 
+  /// 缓存优先播放链路（需求第三十八批）：开播触发，队列解析不写盘；
+  /// 元信息经 saveEntryMetaForSong 写入该歌曲全部已存在档位键，
+  /// 缓存页播放缓存文件后立即显示歌名/封面（需求：播放缓存文件时
+  /// 元信息写入）。
   Future<void> _cacheCurrentTrack() async {
     if (!_ready) return;
     if (!ref.read(listenCacheProvider)) return;
     final Track? track = state.currentTrack;
     final int? id = track?.neteaseId;
     if (id == null || id <= 0) return;
-    final String level = ref.read(audioQualityProvider).apiValue;
-    // 需求（第三十七批）：播放到的每一首都确保落盘展示元信息（歌名/
-    // 歌手/封面）—— 早退路径（本地源/已缓存）不再漏写，旧版本缓存的
-    // 歌曲在播放后缓存页即刻可显示名称与封面，不再依赖网络回填
-    _saveCacheMeta(track!, level);
+    final String requestedLevel = ref.read(audioQualityProvider).apiValue;
+    // 第三十八批（根因①）：先反解播放源的真实落盘档位 —— 播放源是
+    // 缓存文件（跨档命中/缓存页点播）时以文件名 `<songId>_<level>.done`
+    // 反解结果为准；网络源用当前请求档。元信息经 saveEntryMetaForSong
+    // 写入该歌曲全部已存在档位键，请求档与实际档错位不再产生孤儿键。
+    final ({int songId, String level})? fromSource = cacheLevelFromSource(
+      track!.source,
+    );
+    // 早退路径（本地源/已缓存）同样落盘展示元信息（需求第三十七批：
+    // 播放过的歌曲缓存页即刻可显示歌名/封面，不再依赖网络回填）
+    _saveCacheMeta(track, fromSource?.level ?? requestedLevel);
     // 元信息可能补齐了空缺条目：刷新缓存列表（缓存页/歌名着色即时可见）
     refreshCacheProviders(ref);
     final String src = track.source;
     if (src.isEmpty || !src.startsWith('http')) return; // 本地/已缓存路径
     try {
       final SongCacheService cache = ref.read(songCacheProvider);
-      final String? cached = await cache.cachedPathFor(id, level);
+      final String? cached = await cache.cachedPathFor(id, requestedLevel);
       if (cached != null && cached.isNotEmpty) return; // 已缓存
-      final bool ok = await cache.download(id, level, src);
+      final bool ok = await cache.download(id, requestedLevel, src);
       if (ok) {
-        _saveCacheMeta(track, level);
+        _saveCacheMeta(track, requestedLevel);
         // 缓存列表/歌名着色刷新
         refreshCacheProviders(ref);
       }
@@ -1014,6 +1034,12 @@ class PlayerNotifier extends Notifier<PlayerState> {
 
   /// 切换音质：全队列按新音质重新解析直链，保留当前进度续播。
   /// 返回 null 表示成功，否则为错误信息。
+  ///
+  /// 需求第三十八批：切档即按新档生效 —— 重建播放源时优先命中**新档
+  /// 精确缓存文件**（真实新档秒开），否则用新档网络直链；绝不跨档回退
+  /// 旧档缓存文件（「切了音质就播新音质」）。切档完成后手动触发一次
+  /// [_cacheCurrentTrack]（index 未变不会触发 index 监听）：边听边缓存
+  /// 开启时新档直链立即落盘 + 元信息按 saveEntryMetaForSong 写入。
   Future<String?> switchQuality(AudioQuality quality) async {
     if (!state.hasQueue) return '当前没有播放队列';
     final AudioQuality current = ref.read(audioQualityProvider);
@@ -1042,12 +1068,20 @@ class PlayerNotifier extends Notifier<PlayerState> {
           urlById[u.id] = u;
         }
       }
+      final SongCacheService cache = ref.read(songCacheProvider);
       final List<Track> rebuilt = <Track>[
         for (final Track t in queue)
           if (t.neteaseId == null)
             t
           else if (urlById[t.neteaseId!]?.playable ?? false)
-            t.copyWith(source: urlById[t.neteaseId!]!.url)
+            // 第三十八批：优先新音质档精确缓存文件（真实新档秒开），
+            // 无缓存用新档网络直链 —— 绝不回退旧档缓存文件
+            await _trackWithExactCacheForQuality(
+              t,
+              urlById[t.neteaseId!]!,
+              quality.apiValue,
+              cache,
+            )
           else
             t, // 新音质拿不到链接（如未登录无损）：保留原曲目避免丢队列
       ];
@@ -1055,6 +1089,16 @@ class PlayerNotifier extends Notifier<PlayerState> {
       urlById.forEach((int id, SongUrlInfo u) => _urlCache[id] = u);
       // 同步真实音质元数据（需求：音质项展示真实频率/真实品质）
       ref.read(songMetaProvider.notifier).upsertAll(urlById);
+      // 播放源是本地缓存文件时以文件名档位为准（第三十八批：切档命中
+      // 新档缓存文件 —— 音质展示必须与实际播放音频一致）
+      for (final Track t in rebuilt) {
+        final int? nid = t.neteaseId;
+        if (nid == null || nid <= 0) continue;
+        final ({int songId, String level})? fromSrc = cacheLevelFromSource(
+          t.source,
+        );
+        if (fromSrc != null) _markCacheLevelMeta(nid, fromSrc.level);
+      }
 
       int newIndex = index;
       final Track target = queue[index];
@@ -1073,7 +1117,13 @@ class PlayerNotifier extends Notifier<PlayerState> {
       if (wasPlaying) {
         await _handler.play();
       }
+      // 第三十八批：切档后当前曲立即按新档重取/落盘 —— index 未变不会
+      // 触发 index 监听里的 _cacheCurrentTrack，需手动补一次：边听边缓存
+      // 开启时新档直链落盘 + 元信息写入（缓存页立即可见新档条目）；
+      // 关闭时内部早退，不强制落盘，当前曲已用新档播放
+      unawaited(_cacheCurrentTrack());
       _schedulePersist();
+      _schedulePreload();
       return null;
     } catch (e) {
       state = state.copyWith(
@@ -1082,6 +1132,28 @@ class PlayerNotifier extends Notifier<PlayerState> {
       );
       return '$e';
     }
+  }
+
+  /// 切档重建单条曲目（需求第三十八批）：新音质档精确缓存命中 → 本地
+  /// 缓存文件；否则新档网络直链。绝不跨档回退旧档缓存（「切了音质就
+  /// 播新音质」）。[level] 为新音质档（切档瞬间 audioQualityProvider
+  /// 尚未写入，显式传入）。
+  Future<Track> _trackWithExactCacheForQuality(
+    Track t,
+    SongUrlInfo u,
+    String level,
+    SongCacheService cache,
+  ) async {
+    final int id = t.neteaseId!;
+    try {
+      final String? exact = await cache.cachedPathFor(id, level);
+      if (exact != null && exact.isNotEmpty) {
+        return t.copyWith(source: exact);
+      }
+    } catch (_) {
+      // 缓存层异常不阻断切档
+    }
+    return t.copyWith(source: u.url);
   }
 
   /// 长按菜单「下一首播放」（需求）：解析后插入当前曲目之后，
@@ -1179,12 +1251,33 @@ class PlayerNotifier extends Notifier<PlayerState> {
   ///  - 新增「重定向」获取方式（设置 - 音乐获取）：直链不走批量解析，
   ///    播放源直接指向 /song/url/v1/302 端点（服务端 302 跳转真实音频，
   ///    端点永不过期），磁盘缓存命中时依旧优先本地文件。
+  ///
+  /// 需求第三十八批（缓存优先播放）：解析链路最前端接入
+  /// [cacheFirstDecision] 判定 ——
+  ///  1. 精确档（当前音质档）缓存命中 → 直接产出本地 source
+  ///     （needsUrlResolve=false 语义），跳过网络解析；
+  ///  2. 离线且无精确档 → 跨档择优兜底（第二十一批语义保留为离线分支；
+  ///     在线不跨档 —— 切档后绝不回退旧档缓存文件）；
+  ///  3. 未命中才走原网络链路（内存直链缓存 / 批量解析 / 重定向端点），
+  ///     批量解析异常时对未解析曲目再做一次跨档兜底（失败分支）。
   Future<List<Track>> resolveTracks(List<Track> tracks) async {
     final String level = ref.read(audioQualityProvider).apiValue;
     final bool redirect = _fetchMode == MusicFetchMode.redirectOnly;
+    final SongCacheService cache = ref.read(songCacheProvider);
 
     final Map<int, Track> resolvedById = <int, Track>{};
     final Map<int, Track> pending = <int, Track>{};
+
+    // 第三十八批：网络状态整批只探测一次（isNetworkAvailable 探测失败
+    // 内部已按在线处理，无需再捕获）
+    bool? onlineProbe;
+    Future<bool> probeOnline() async {
+      final bool? known = onlineProbe;
+      if (known != null) return known;
+      final bool ok = await PlatformActions.isNetworkAvailable();
+      onlineProbe = ok;
+      return ok;
+    }
 
     for (final Track t in tracks) {
       final int? nid = t.neteaseId;
@@ -1192,39 +1285,54 @@ class PlayerNotifier extends Notifier<PlayerState> {
       // 本地文件源直接放行（缓存音乐列表页点播：路径已验证存在，
       // 不再走网络解析 —— 离线可用且不受当前音质档位影响）
       if (t.source.isNotEmpty && !t.source.startsWith('http')) {
-        // 从缓存文件名 `songId_level.done` 提取真实档位回填音质展示
-        //（与实际播放音频一致；解析不出不影响播放）
-        final String base = t.source.split(Platform.pathSeparator).last;
-        final RegExpMatch? m = RegExp(
-          r'^\d+_([A-Za-z0-9]+)\.done$',
-        ).firstMatch(base);
-        if (m != null) _markCacheLevelMeta(nid, m.group(1)!);
+        // 第三十八批：从缓存文件名 `songId_level.done` 反解真实档位
+        //（cacheLevelFromSource 兼容 level 含下划线/盘符路径/file 前缀；
+        // 解析不出不影响播放）回填音质展示，与实际播放音频一致
+        final ({int songId, String level})? fromSrc = cacheLevelFromSource(
+          t.source,
+        );
+        if (fromSrc != null) _markCacheLevelMeta(nid, fromSrc.level);
         resolvedById[nid] = t;
         continue;
       }
-      // 内存缓存命中（过期条目不命中，走下方重取 —— 需求第二十九批）
+      // ---- 第三十八批：缓存优先判定（加载链路最前端，纯函数裁决）----
+      // 精确档命中 → 直接本地播放不请求网络（不受「边听边缓存」开关
+      // 限制，与第二十一批离线查找语义一致）；离线且无精确档 → 跨档
+      // 择优兜底（在线不跨档 —— 切档后绝不回退旧档缓存文件）；其余
+      // 走网络原链路
+      final String? exact = await cache.cachedPathFor(nid, level);
+      final bool hasExact = exact != null && exact.isNotEmpty;
+      // 跨档仅在「无精确档且离线」时探测（在线不扫目录省 IO）
+      ({String path, String level})? cross;
+      final bool online = await probeOnline();
+      if (!hasExact && !online) {
+        cross = await cache.cachedFileBestFor(nid, level);
+      }
+      final CacheFirstAction action = cacheFirstDecision(
+        hasExactLevelCache: hasExact,
+        isOnline: online,
+        hasAnyLevelCache: cross != null && cross.path.isNotEmpty,
+      );
+      if (action == CacheFirstAction.exactCache) {
+        _markCacheLevelMeta(nid, level); // 真实档位回填（=请求档）
+        resolvedById[nid] = t.copyWith(source: exact!);
+        continue;
+      }
+      if (action == CacheFirstAction.anyCache) {
+        // 离线跨档兜底（第二十一批语义）：无精确档时跨档择优可播
+        final ({String path, String level}) hit = cross!;
+        _markCacheLevelMeta(nid, hit.level); // 真实档位回填
+        resolvedById[nid] = t.copyWith(source: hit.path);
+        continue;
+      }
+      // network：走原网络链路。精确档/离线跨档已在前置判定穷尽，
+      // 内存直链缓存新鲜且可播直接复用（在线不再回退跨档缓存）
       final SongUrlInfo? cached = _urlCache[nid];
       if (cached != null && !cached.isStaleNow()) {
         if (cached.playable) {
-          resolvedById[nid] = await _withCacheSource(t, cached);
-          continue;
+          resolvedById[nid] = t.copyWith(source: cached.url);
         }
-        // 需求第二十一批：不可播（VIP 灰曲）不再直接剔除 —— 先查磁盘
-        // 缓存，有缓存仍可离线播（修复「有些有缓存的歌曲却无法正常播放」）
-        final hit = await _cachedSourceAnyLevel(nid);
-        if (hit != null && hit.path.isNotEmpty) {
-          _markCacheLevelMeta(nid, hit.level); // 真实档位回填
-          resolvedById[nid] = t.copyWith(source: hit.path);
-        }
-        continue;
-      }
-      // 需求第二十一批：磁盘缓存查找不再受「边听边缓存」开关限制
-      //（已缓存文件始终可播，关开关只影响新增缓存）；当前档位未命中
-      // 时跨档位兜底（换过音质/请求档回落的历史缓存也能命中）
-      final hit = await _cachedSourceAnyLevel(nid);
-      if (hit != null && hit.path.isNotEmpty) {
-        _markCacheLevelMeta(nid, hit.level); // 真实档位回填
-        resolvedById[nid] = t.copyWith(source: hit.path);
+        // 不可播（VIP 灰曲）：保留旧剔除语义，下方兜底/恢复链路再补
         continue;
       }
       pending[nid] = t;
@@ -1257,11 +1365,29 @@ class PlayerNotifier extends Notifier<PlayerState> {
             if (t == null) continue;
             _urlCache[u.id] = u;
             if (u.playable) {
-              resolvedById[u.id] = await _withCacheSource(t, u);
+              // 精确档/离线跨档已在最前端判定穷尽：在线直接用新直链
+              resolvedById[u.id] = t.copyWith(source: u.url);
             }
           }
         } catch (e) {
           debugPrint('resolveTracks: 直链批量解析失败（离线？）：$e');
+        } finally {
+          // 第三十八批：失败分支兜底 —— 批量解析异常/不可播（VIP 灰曲）
+          // 导致仍未解析的曲目，若有任何档位缓存仍改用本地文件
+          //（与第二十一批「不可播先查磁盘缓存」语义对齐，离线不弃播）
+          for (final MapEntry<int, Track> e in pending.entries) {
+            if (resolvedById.containsKey(e.key)) continue;
+            try {
+              final ({String path, String level})? hit =
+                  await _cachedSourceAnyLevel(e.key);
+              if (hit != null && hit.path.isNotEmpty) {
+                _markCacheLevelMeta(e.key, hit.level); // 真实档位回填
+                resolvedById[e.key] = e.value.copyWith(source: hit.path);
+              }
+            } catch (_) {
+              // 缓存层异常不影响其余曲目
+            }
+          }
         }
       }
     }
@@ -1281,9 +1407,13 @@ class PlayerNotifier extends Notifier<PlayerState> {
     return out;
   }
 
-  /// 磁盘缓存查找（档位感知）：当前音质档位优先，未命中跨档位择优 ——
-  /// 先「高于请求档、距离最近」（本地高档不耗流量只会更好），再
-  /// 「低于请求档、距离最近」（离线可播优先于档位一致）。
+  /// 磁盘缓存查找（档位感知）—— 第三十八批起仅作**离线/失败兜底**专用：
+  /// resolveTracks 最前端已用 [cacheFirstDecision] 优先精确档，在线不再
+  /// 经本方法跨档回退旧档缓存（切档不回退语义）；错误恢复（直链重取
+  /// 失败）与批量解析失败兜底仍经本方法换缓存源。
+  /// 规则：先当前档精确命中，再跨档择优 —— 先「高于请求档、距离最近」
+  ///（本地高档不耗流量只会更好），再「低于请求档、距离最近」（离线
+  /// 可播优先于档位一致）。
   /// 需求第二十一批：修复「有些有缓存的歌曲却无法正常播放」；
   /// 需求第二十三批：修复隐藏恶性 bug —— 旧版跨档位按最近使用任取，
   /// 历史低档缓存（如 64k/标准 MP3）会顶着高音质设置被静默播放且
@@ -1310,18 +1440,34 @@ class PlayerNotifier extends Notifier<PlayerState> {
     });
   }
 
-  /// 缓存感知的播放源选择：
-  ///  - 磁盘命中（当前档位优先，跨档位择优）→ 本地文件（秒开省流量）；
-  ///  - 未命中：网络 URL（落盘延后到开播时，见 _cacheCurrentTrack）。
-  /// 需求第二十一批：不再受「边听边缓存」开关限制 —— 已缓存文件
-  /// 始终优先本地播放（关开关只影响新增缓存，不废弃已有缓存）。
-  Future<Track> _withCacheSource(Track t, SongUrlInfo u) async {
+  /// 缓存感知的播放源选择（保鲜/错误恢复等后置链路专用 —— resolveTracks
+  /// 最前端已用 [cacheFirstDecision] 裁决精确档/离线跨档）：
+  ///  - 磁盘精确档命中 → 本地文件（秒开省流量；不受「边听边缓存」开关
+  ///    限制，与第二十一批语义一致）；
+  ///  - 未命中且离线 → 跨档择优兜底（离线可用优先）；
+  ///  - 其余 → 网络 URL（在线跨档不兜底 —— 切档后绝不回退旧档缓存文件，
+  ///    需求第三十八批「缓存优先播放」；落盘延后到开播时，见
+  ///    _cacheCurrentTrack）。
+  /// [online] 允许调用方传入已探测的网络状态，避免逐曲重复原生探测。
+  Future<Track> _withCacheSource(Track t, SongUrlInfo u, {bool? online}) async {
     final int id = t.neteaseId!;
     try {
-      final hit = await _cachedSourceAnyLevel(id);
-      if (hit != null && hit.path.isNotEmpty) {
-        _markCacheLevelMeta(id, hit.level); // 真实档位回填（恶性 bug 修复）
-        return t.copyWith(source: hit.path);
+      final SongCacheService cache = ref.read(songCacheProvider);
+      final String level = ref.read(audioQualityProvider).apiValue;
+      final String? exact = await cache.cachedPathFor(id, level);
+      if (exact != null && exact.isNotEmpty) {
+        _markCacheLevelMeta(id, level); // 真实档位回填（恶性 bug 修复）
+        return t.copyWith(source: exact);
+      }
+      final bool isOnline =
+          online ?? (await PlatformActions.isNetworkAvailable());
+      if (!isOnline) {
+        final ({String path, String level})? hit = await cache
+            .cachedFileBestFor(id, level);
+        if (hit != null && hit.path.isNotEmpty) {
+          _markCacheLevelMeta(id, hit.level);
+          return t.copyWith(source: hit.path);
+        }
       }
     } catch (_) {
       // 缓存层异常不影响播放
@@ -1398,9 +1544,25 @@ class PlayerNotifier extends Notifier<PlayerState> {
       // force 重取：绕过 _urlCache（官方 force=true 清两级缓存）——
       // 错误意味着内核正在用的直链已失效，缓存命中的还是它
       final SongUrlInfo? info = await _resolveSingleUrl(nid, force: true);
-      if (info == null || !info.playable) return; // 离线等：交给网络恢复接续
-      final Track fresh = await _withCacheSource(cur, info);
-      await _applyFreshCurrent(fresh, resumePos: pos, forceResume: true);
+      if (info != null && info.playable) {
+        final Track fresh = await _withCacheSource(cur, info);
+        await _applyFreshCurrent(fresh, resumePos: pos, forceResume: true);
+        return;
+      }
+      // 第三十八批：直链重取失败（离线等）→ 本地缓存可用则优先换缓存源
+      // 保进度续播（需求：错误恢复时若本地缓存可用可优先换缓存源）；
+      // 源未变化时 _applyFreshCurrent 自动短路，不会造成连环重载
+      final ({String path, String level})? hit = await _cachedSourceAnyLevel(
+        nid,
+      );
+      if (hit != null && hit.path.isNotEmpty) {
+        _markCacheLevelMeta(nid, hit.level); // 真实档位回填
+        await _applyFreshCurrent(
+          cur.copyWith(source: hit.path),
+          resumePos: pos,
+          forceResume: true,
+        );
+      }
     } catch (_) {
       // 恢复失败静默：下次错误/保鲜循环/切歌校验会重试
     }

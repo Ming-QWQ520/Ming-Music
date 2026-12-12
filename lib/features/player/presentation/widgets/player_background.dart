@@ -92,6 +92,11 @@ class PlayerBackground extends ConsumerWidget {
       child: Stack(
         fit: StackFit.expand,
         children: <Widget>[
+          // 需求（第三十八批）「切歌时短暂显示首页」根治：**永不透明的不透底垫层**
+          // 垫在背景层之下 —— 播放页路由 opaque:false，首页在路由下方常驻
+          // 绘制，背景层任何一帧半透明（AnimatedSwitcher 交叉淡化/主色切换）
+          // 首页就会透出。垫层恒不参与任何动画，保证底层永不露底。
+          const ColoredBox(color: Color(0xFF0B0A14)),
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 650),
             switchInCurve: Curves.easeOutCubic,
@@ -113,11 +118,12 @@ class PlayerBackground extends ConsumerWidget {
               // _BlurCoverBackground 内部 CoverImage keepOldWhileLoading
               // 无缝换图（旧图保留到新图就绪），背景类型/自定义图片变化仍走
               // AnimatedSwitcher 平滑过渡。
-              // 第十八批：主色背景按颜色值做 key —— 切歌主色变化时整体
-              // 交叉淡化到新颜色背景（背景保持模式不随主色重建）。
+              // 第三十八批：主色背景不再按颜色值做 key —— 颜色变化由
+              // _DominantColorBackground 内部 TweenAnimationBuilder 原位
+              // 渐变（不再整层交叉淡化产生透明窗口），key 恒定。
               key: ValueKey<Object>(
                 dominant != null && colorAsBackground
-                    ? Object.hash('dominant', dominant)
+                    ? 'dominant-bg'
                     : config.identityKey,
               ),
               color: const Color(0xFF0B0A14),
@@ -178,7 +184,11 @@ class _DominantTintOverlay extends ConsumerWidget {
 /// Apple Music 同款观感 —— 参考图中整页棕色调来自专辑封面主色）：
 ///  - 纵向三段渐变：上段亮化 +6%、中段主色、下段压暗 -22%；
 ///  - 变暗纱罩（bgDim）保证白色前景可读性；
-///  - 零滤镜成本（纯渐变），切歌主色变化由外层 AnimatedSwitcher 交叉淡化。
+///  - 零滤镜成本（纯渐变）；
+///  - 需求（第三十八批）：切歌主色变化不再由外层 AnimatedSwitcher
+///    整层交叉淡化（透明窗口会透出路由下方的首页），改由本组件内
+///    TweenAnimationBuilder 对基色原位渐变（450ms easeOutCubic），
+///    上/下段颜色由基色连续派生，全程不透明。
 class _DominantColorBackground extends StatelessWidget {
   const _DominantColorBackground({required this.color, required this.dim});
 
@@ -190,25 +200,33 @@ class _DominantColorBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final double d = dim.clamp(0.0, 0.85);
-    final HSLColor hsl = HSLColor.fromColor(color);
-    final Color top = hsl
-        .withLightness((hsl.lightness + 0.06).clamp(0.0, 1.0))
-        .toColor();
-    final Color bottom = hsl
-        .withLightness((hsl.lightness - 0.22).clamp(0.0, 1.0))
-        .toColor();
     return Stack(
       fit: StackFit.expand,
       children: <Widget>[
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: <Color>[top, color, bottom],
-              stops: const <double>[0.0, 0.42, 1.0],
-            ),
-          ),
+        TweenAnimationBuilder<Color?>(
+          tween: ColorTween(begin: color, end: color),
+          duration: const Duration(milliseconds: 450),
+          curve: Curves.easeOutCubic,
+          builder: (BuildContext context, Color? c, _) {
+            final Color base = c ?? color;
+            final HSLColor hsl = HSLColor.fromColor(base);
+            final Color top = hsl
+                .withLightness((hsl.lightness + 0.06).clamp(0.0, 1.0))
+                .toColor();
+            final Color bottom = hsl
+                .withLightness((hsl.lightness - 0.22).clamp(0.0, 1.0))
+                .toColor();
+            return DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: <Color>[top, base, bottom],
+                  stops: const <double>[0.0, 0.42, 1.0],
+                ),
+              ),
+            );
+          },
         ),
         // 暗色纱罩保证前景可读性（强度可调，同其它背景）
         DecoratedBox(

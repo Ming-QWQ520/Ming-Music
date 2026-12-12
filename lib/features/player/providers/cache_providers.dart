@@ -44,6 +44,9 @@ final StreamProvider<bool> networkAvailableProvider = StreamProvider<bool>((
 /// 明文 GET）兜底，离线双源皆败保持原状不阻断列表；
 /// 落盘写入经 saveEntryMeta 字段合并保护（非空优先）+ 原子 rename，
 /// 并发回填不再互相抹除或写坏 meta.json。
+/// 需求（第三十八批，根因②）：占位文案（「歌曲 `<id>`」/「元信息未记录」）
+/// 视为「需要回填」—— 旧毒化值非空但恒占位，回填判定「非空即跳过」
+/// 会永久阻断；fresh 非空才覆盖旧值（合并写），占位不会回毒。
 final FutureProvider<List<CacheEntry>> cacheEntriesProvider =
     FutureProvider<List<CacheEntry>>((Ref ref) async {
       final SongCacheService cache = ref.watch(songCacheProvider);
@@ -61,8 +64,14 @@ final FutureProvider<List<CacheEntry>> cacheEntriesProvider =
           // 同一歌曲可能存在多档音质缓存条目，元信息一并补齐
           for (final CacheEntry e in entries) {
             if (e.songId != s.id) continue;
-            final bool needTitle = e.title.isEmpty && s.name.isNotEmpty;
-            final bool needArtist = e.artist.isEmpty && s.artists.isNotEmpty;
+            // 第三十八批（根因②）：占位文案视为缺失（isPlaceholderSongMeta
+            // 按字段单独判定，null 表示不检查该字段）
+            final bool needTitle =
+                (e.title.isEmpty || isPlaceholderSongMeta(e.title, null)) &&
+                s.name.isNotEmpty;
+            final bool needArtist =
+                (e.artist.isEmpty || isPlaceholderSongMeta(null, e.artist)) &&
+                s.artists.isNotEmpty;
             final bool needCover = e.cover.isEmpty && cover.isNotEmpty;
             if (!needTitle && !needArtist && !needCover) continue;
             await cache.saveEntryMeta(
@@ -83,7 +92,11 @@ final FutureProvider<List<CacheEntry>> cacheEntriesProvider =
 
       final Set<int> missing = <int>{
         for (final CacheEntry e in entries)
-          if (e.title.isEmpty || e.artist.isEmpty || e.cover.isEmpty) e.songId,
+          if (e.title.isEmpty ||
+              e.artist.isEmpty ||
+              e.cover.isEmpty ||
+              isPlaceholderSongMeta(e.title, e.artist))
+            e.songId,
       };
       if (missing.isNotEmpty) {
         Set<int> rest = missing;

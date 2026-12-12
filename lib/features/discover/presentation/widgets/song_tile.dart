@@ -212,9 +212,13 @@ class SongTile extends ConsumerWidget {
                   const SizedBox(height: 3),
                   // 需求（第二十四批）：VIP 徽章移至歌手名称右侧
                   // （歌名下方副标题行尾；徽章不与超长歌手/专辑文案争宽）
+                  // 需求（第三十八批）：徽章紧贴歌手文案而非钉在中列最右——
+                  // Expanded 会把文案拉满整行，文案短时徽标悬在大空档另一端，
+                  // 听歌排行等页面观感即「VIP 字样排序错位」；Flexible 让
+                  // 文本按实际宽度收缩，徽标恒跟在文案后面（与播放页标题行同款）。
                   Row(
                     children: <Widget>[
-                      Expanded(
+                      Flexible(
                         child: Text(
                           song.album.isEmpty
                               ? song.artists

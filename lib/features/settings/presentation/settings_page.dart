@@ -4,7 +4,7 @@
 /// 选择类行 = 行内当前值 + [showMingChoices] 浮动选项卡，开关行 =
 /// GestureDetector 包 MingRow + 尾部 Switch）：
 ///  - 账号：个人主页 / 退出登录；
-///  - 播放：播放音质 / 音乐获取 / 播放页自定义 / 封面主色取色 / MV 标识 / 常亮；
+///  - 播放：播放音质 / 音乐获取 / 播放页自定义 / 封面主色取色 / 常亮；
 ///  - 外观：主题模式 / 模糊效果（hobo blurEffects 同语义开关）/
 ///    底栏液态玻璃样式（独立设置页，实时预览 + 磨砂/折射滑杆）/
 ///    应用图片背景 / 播放页背景；
@@ -58,9 +58,6 @@ class SettingsPage extends ConsumerWidget {
     // 第三十六批：玻璃只剩总开关（hobo「模糊效果」语义），底栏玻璃样式
     // 独立页调节
     final bool glassEnabled = ref.watch(glassEnabledProvider);
-    final DockGlassPreset dockPreset = ref.watch(dockGlassStyleProvider);
-    final double dockFrost = ref.watch(dockFrostAmountProvider);
-    final double dockRefraction = ref.watch(dockRefractionAmountProvider);
     final BackgroundConfig bg = ref.watch(backgroundProvider);
     final AudioQuality quality = ref.watch(audioQualityProvider);
     // 需求第二十九批：音乐获取方式（重定向/按需）
@@ -71,13 +68,6 @@ class SettingsPage extends ConsumerWidget {
     final bool allowSimultaneous = ref.watch(allowSimultaneousPlaybackProvider);
     // 需求：应用图片背景（除播放页外）
     final AppBackgroundConfig appBg = ref.watch(appBackgroundProvider);
-
-    String dockGlassSummary() {
-      if (!glassEnabled) return '已关闭（需先开启模糊效果）';
-      if (dockPreset == DockGlassPreset.prism) return 'Prism 磨砂';
-      return '清透液态玻璃 · 磨砂 ${(dockFrost * 100).round()}% · '
-          '折射 ${(dockRefraction * 100).round()}%';
-    }
 
     return MingPage(
       title: '设置',
@@ -93,9 +83,6 @@ class SettingsPage extends ConsumerWidget {
                 title: auth.loggedIn
                     ? (auth.profile?.nickname ?? '网易云用户')
                     : '未登录',
-                subtitle: auth.loggedIn
-                    ? '查看个人主页（VIP / 等级 / 听歌数据 / 签到）'
-                    : '登录后可使用喜欢、歌单、云盘',
                 leading: const Icon(Icons.person_rounded, size: 22),
                 showChevron: true,
                 onPressed: () => context.push('/profile'),
@@ -103,7 +90,6 @@ class SettingsPage extends ConsumerWidget {
               if (auth.loggedIn)
                 MingRow(
                   title: '乐签',
-                  subtitle: '今天的网易云乐签，点开看看',
                   leading: const Icon(Icons.auto_awesome_rounded, size: 22),
                   showChevron: true,
                   onPressed: () => _showHappyInfo(context, ref),
@@ -111,7 +97,6 @@ class SettingsPage extends ConsumerWidget {
               if (auth.loggedIn)
                 MingRow(
                   title: '退出登录',
-                  subtitle: '退出当前网易云音乐账号',
                   leading: const Icon(Icons.logout_rounded, size: 21),
                   danger: true,
                   onPressed: () => _confirmLogout(context, ref),
@@ -125,9 +110,6 @@ class SettingsPage extends ConsumerWidget {
             children: <Widget>[
               _ChoiceRow<AudioQuality>(
                 label: '播放音质',
-                subtitle:
-                    'Hi-Res/臻音/杜比等高档位需要对应权益或设备支持，'
-                    '无权限时服务端自动回落',
                 groups: const <(AudioQuality, String)>[
                   (AudioQuality.standard, '标准'),
                   (AudioQuality.higher, '较高'),
@@ -147,9 +129,6 @@ class SettingsPage extends ConsumerWidget {
               // 需求第二十九批：音乐获取方式（默认按需，根治直链过期）
               _ChoiceRow<MusicFetchMode>(
                 label: '音乐获取',
-                subtitle:
-                    '按需：播放时现取直链，临期自动刷新（默认）；'
-                    '重定向：直达 302 端点，永不过期',
                 groups: const <(MusicFetchMode, String)>[
                   (MusicFetchMode.redirectOnly, '重定向'),
                   (MusicFetchMode.onDemand, '按需'),
@@ -161,7 +140,6 @@ class SettingsPage extends ConsumerWidget {
               // 第三十六批 home.md 新功能：历史日推（/history/recommend/songs）
               MingRow(
                 title: '历史日推',
-                subtitle: '回看往期每日推荐，任意日期一键入队',
                 leading: const Icon(Icons.history_rounded, size: 22),
                 showChevron: true,
                 onPressed: () => context.push('/daily-history'),
@@ -175,9 +153,6 @@ class SettingsPage extends ConsumerWidget {
                     .set(!allowSimultaneous),
                 child: MingRow(
                   title: '允许与其他应用同时播放',
-                  subtitle:
-                      '开启后刷抖音或使用其它音乐应用时本应用不会被'
-                      '暂停；关闭后保持标准音频焦点行为（默认关闭）',
                   leading: const Icon(Icons.surround_sound_rounded, size: 22),
                   trailing: Switch(
                     value: allowSimultaneous,
@@ -189,7 +164,6 @@ class SettingsPage extends ConsumerWidget {
               ),
               MingRow(
                 title: '播放页自定义',
-                subtitle: '显示模式 / 封面 / 背景 / 歌词',
                 leading: const Icon(Icons.tune_rounded, size: 22),
                 showChevron: true,
                 onPressed: () => showNpSettingsSheet(context),
@@ -205,9 +179,6 @@ class SettingsPage extends ConsumerWidget {
                   // 需求（第三十五批）：封面主色取色（进度条主色 +
                   // 主色叠层），可在设置中开关
                   title: '封面主色取色',
-                  subtitle:
-                      '从当前歌曲封面提取主色，用作进度条颜色与'
-                      '主色叠层（默认开启；背景是否跟随见下一行）',
                   leading: const Icon(Icons.palette_outlined, size: 22),
                   trailing: Switch(
                     value: np.useDominantColor,
@@ -228,9 +199,6 @@ class SettingsPage extends ConsumerWidget {
                     ),
                 child: MingRow(
                   title: '取色时不修改播放页背景',
-                  subtitle:
-                      '开启后播放页背景保持原设置，主色仅用于进度条与'
-                      '叠层；关闭后背景为主色渐变（默认开启）',
                   leading: const Icon(Icons.wallpaper_rounded, size: 22),
                   trailing: Switch(
                     value: np.dominantColorKeepsBackground,
@@ -244,28 +212,9 @@ class SettingsPage extends ConsumerWidget {
                 behavior: HitTestBehavior.opaque,
                 onTap: () => ref
                     .read(npSettingsProvider.notifier)
-                    .setShowMvBadge(!np.showMvBadge),
-                child: MingRow(
-                  title: 'MV 标识',
-                  subtitle: '歌曲名旁显示 MV 入口（默认开启）',
-                  leading: const Icon(Icons.movie_outlined, size: 22),
-                  trailing: Switch(
-                    value: np.showMvBadge,
-                    onChanged: (bool v) =>
-                        ref.read(npSettingsProvider.notifier).setShowMvBadge(v),
-                  ),
-                ),
-              ),
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => ref
-                    .read(npSettingsProvider.notifier)
                     .setPlayerKeepScreenOn(!np.playerKeepScreenOn),
                 child: MingRow(
                   title: '播放页始终亮屏',
-                  subtitle:
-                      '打开全屏播放页时保持屏幕常亮，离开播放页自动恢复'
-                      '系统熄屏（默认关闭）',
                   leading: const Icon(Icons.brightness_high_rounded, size: 22),
                   trailing: Switch(
                     value: np.playerKeepScreenOn,
@@ -302,9 +251,6 @@ class SettingsPage extends ConsumerWidget {
                     .setEnabled(!glassEnabled),
                 child: MingRow(
                   title: '模糊效果',
-                  subtitle: glassEnabled
-                      ? '顶栏与玻璃面的实时模糊（固定标准渲染档）'
-                      : '关闭时玻璃表面回退 70% 半透明实底',
                   leading: const Icon(Icons.blur_on_rounded, size: 22),
                   trailing: Switch(
                     value: glassEnabled,
@@ -315,7 +261,6 @@ class SettingsPage extends ConsumerWidget {
               ),
               MingRow(
                 title: '底栏液态玻璃',
-                subtitle: dockGlassSummary(),
                 leading: const Icon(Icons.water_drop_outlined, size: 22),
                 showChevron: true,
                 onPressed: () => context.push('/dock-glass'),
@@ -348,11 +293,6 @@ class SettingsPage extends ConsumerWidget {
                 },
                 child: MingRow(
                   title: '应用图片背景',
-                  subtitle: appBg.enabled
-                      ? (appBg.imagePath != null
-                            ? '已启用：除播放页外的所有页面显示自定义背景'
-                            : '已开启，请选择背景图')
-                      : '关闭时使用主题纯色底',
                   leading: const Icon(Icons.wallpaper_rounded, size: 22),
                   trailing: Switch(
                     value: appBg.enabled,
@@ -515,7 +455,6 @@ class SettingsPage extends ConsumerWidget {
               //（仓库信息/Star/Fork/Issue/最新发布/贡献者），非硬编码
               MingRow(
                 title: '项目详情',
-                subtitle: '仓库数据 · 版本发布 · 贡献者',
                 leading: const Icon(Icons.assessment_outlined, size: 22),
                 showChevron: true,
                 onPressed: () => Navigator.of(context).push(
@@ -654,9 +593,8 @@ class _CacheGroupState extends ConsumerState<_CacheGroup> {
       children: <Widget>[
         MingRow(
           title: '歌曲缓存',
-          subtitle:
-              '边听边缓存占用：$_songSizeText（仅可在此清理，系统「清除缓存」'
-              '不影响；封面不再缓存）',
+          // 需求（第三十八批）：讲解小字移除，仅保留缓存占用的实时数据
+          subtitle: '已用 $_songSizeText',
           leading: const Icon(Icons.library_music_rounded, size: 22),
           trailing: const Icon(Icons.delete_outline_rounded, size: 20),
           onPressed: _clearSongCache,
@@ -674,9 +612,6 @@ class _CacheGroupState extends ConsumerState<_CacheGroup> {
           },
           child: MingRow(
             title: '边听边缓存',
-            subtitle:
-                '播放到哪首缓存哪首（只缓存实际播放的歌曲），再次播放'
-                '秒开且不耗流量（默认开启）',
             leading: const Icon(Icons.save_alt_rounded, size: 22),
             trailing: Switch(
               value: listenCache,
@@ -704,7 +639,6 @@ class _CacheGroupState extends ConsumerState<_CacheGroup> {
           onTap: () => ref.read(preloadNextProvider.notifier).set(!preloadNext),
           child: MingRow(
             title: '预加载下一首',
-            subtitle: '提前加载队列下一首，切歌零等待（默认开启）',
             leading: const Icon(Icons.skip_next_rounded, size: 22),
             trailing: Switch(
               value: preloadNext,
@@ -728,11 +662,9 @@ class _ChoiceRow<T extends Object> extends StatelessWidget {
     required this.groups,
     required this.value,
     required this.onChanged,
-    this.subtitle,
   });
 
   final String label;
-  final String? subtitle;
   final List<(T, String)> groups;
   final T value;
   final ValueChanged<T> onChanged;
@@ -760,7 +692,6 @@ class _ChoiceRow<T extends Object> extends StatelessWidget {
   Widget build(BuildContext context) {
     return MingRow(
       title: label,
-      subtitle: subtitle,
       showChevron: true,
       onPressed: () => _pick(context),
       trailing: Text(

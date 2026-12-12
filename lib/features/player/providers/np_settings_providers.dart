@@ -125,6 +125,10 @@ class NpSettingsNotifier extends Notifier<NpPlayerSettings> {
   void setLyricAlwaysCenter(bool on) =>
       _commit(state.copyWith(lyricAlwaysCenter: on));
 
+  /// 歌词页顶部歌曲信息条开关（第三十八批需求：设置中可开关显示）
+  void setShowLyricsHeader(bool on) =>
+      _commit(state.copyWith(showLyricsHeader: on));
+
   void setCoverLyrics(NpCoverLyricsMode mode) =>
       _commit(state.copyWith(coverLyrics: mode));
 

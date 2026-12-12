@@ -15,6 +15,7 @@ import 'package:permission_handler/permission_handler.dart';
 import '../../../core/api/netease_api.dart' show ApiException;
 import '../../../core/api/netease_models.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/utils/audio_file_picker.dart';
 import '../../../core/utils/duration_utils.dart';
 import '../../../core/utils/platform_actions.dart';
 import '../../../core/widgets/sheet_host.dart';
@@ -311,6 +312,10 @@ class _CloudDrivePageState extends ConsumerState<CloudDrivePage> {
   // ---------------------------------------------------------------- 上传
 
   /// 需求：上传本地音乐 —— 拉起本地音频选择列表，选中后直接上传至云盘。
+  ///
+  /// 第三十八批：新增「从文件管理器选择」入口（file_picker，Android 走
+  /// SAF 不依赖媒体库权限）—— 即使未授权 / 未扫描到本地音乐，也照常
+  /// 打开弹层保留该入口；文件名取尾适配复用 [AudioFilePicker.baseName]。
   Future<void> _showLocalAudioPicker() async {
     // Android 13+ 读音频 = READ_MEDIA_AUDIO；12- = READ_EXTERNAL_STORAGE；
     // Windows/Linux/macOS 桌面端无需运行时权限，直接扫描。
@@ -329,25 +334,19 @@ class _CloudDrivePageState extends ConsumerState<CloudDrivePage> {
     } else {
       granted = true;
     }
-    if (!granted) {
-      if (!mounted) return;
-      AppNotify.show('需要「音频」权限以上传本地音乐');
-      return;
-    }
-    final List<Map<String, Object?>> files =
-        await PlatformActions.localAudioFiles();
+    final List<Map<String, Object?>> files = granted
+        ? await PlatformActions.localAudioFiles()
+        : const <Map<String, Object?>>[];
     if (!mounted) return;
-    if (files.isEmpty) {
-      AppNotify.show('未扫描到本地音乐');
-      return;
-    }
     await showMingSheet<void>(
       context,
       isScrollControlled: true,
       barrierLabel: '选择要上传的本地音乐',
       builder: (BuildContext ctx) => _LocalAudioPickerSheet(
         files: files,
+        scanDenied: !granted,
         onPick: (Map<String, Object?> file) => _uploadFile(file),
+        onPickExternalPath: (String path) => _uploadExternalPath(path),
       ),
     );
   }
@@ -356,7 +355,18 @@ class _CloudDrivePageState extends ConsumerState<CloudDrivePage> {
     final String path = '${file['path'] ?? ''}';
     final String name = path.isEmpty
         ? '${file['title'] ?? '未命名'}.mp3'
-        : path.split(RegExp(r'[/\\]')).last;
+        : AudioFilePicker.baseName(path);
+    await _upload(path, name);
+  }
+
+  /// 第三十八批：「从文件管理器选择」的上传入口（任意音频文件）。
+  Future<void> _uploadExternalPath(String path) async {
+    final String name = AudioFilePicker.baseName(path);
+    await _upload(path, name);
+  }
+
+  /// 共用上传流程：进度弹窗（禁中途误触关闭）→ cloudUpload → 刷新云盘列表。
+  Future<void> _upload(String path, String name) async {
     if (path.isEmpty || !name.contains('.')) {
       if (!mounted) return;
       AppNotify.show('文件不可用，已跳过');
@@ -426,11 +436,23 @@ class _CloudDrivePageState extends ConsumerState<CloudDrivePage> {
 // ---------------------------------------------------------------- 上传选择弹层
 
 /// 本地音频选择列表（上传到云盘）：MediaStore 扫描结果，选中即上传。
+///
+/// 第三十八批：列表第一项为「从文件管理器选择…」入口（file_picker，
+/// 桌面 / Android SAF 均可用，不依赖媒体库扫描授权）。
 class _LocalAudioPickerSheet extends StatelessWidget {
-  const _LocalAudioPickerSheet({required this.files, required this.onPick});
+  const _LocalAudioPickerSheet({
+    required this.files,
+    required this.onPick,
+    required this.scanDenied,
+    required this.onPickExternalPath,
+  });
 
   final List<Map<String, Object?>> files;
   final ValueChanged<Map<String, Object?>> onPick;
+
+  /// 未授予媒体库权限（仅影响扫描列表，「从文件管理器选择」仍可用）
+  final bool scanDenied;
+  final ValueChanged<String> onPickExternalPath;
 
   @override
   Widget build(BuildContext context) {
@@ -468,7 +490,11 @@ class _LocalAudioPickerSheet extends StatelessWidget {
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  '上传需要登录态，大文件耗时较长，请保持网络畅通',
+                  scanDenied
+                      ? '未授予「音频」权限，可从文件管理器选择文件上传'
+                      : files.isEmpty
+                      ? '未扫描到本地音乐，可从文件管理器选择文件上传'
+                      : '上传需要登录态，大文件耗时较长，请保持网络畅通',
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: 0.4),
                     fontSize: 11.5,
@@ -482,13 +508,63 @@ class _LocalAudioPickerSheet extends StatelessWidget {
                 padding: EdgeInsets.only(
                   bottom: MediaQuery.paddingOf(context).bottom + 96,
                 ),
-                itemCount: files.length.clamp(0, 500),
+                // 第三十八批：第 0 行固定为「从文件管理器选择」入口
+                itemCount: files.length.clamp(0, 500) + 1,
                 separatorBuilder: (_, __) => Divider(
                   height: 1,
                   color: Colors.white.withValues(alpha: 0.06),
                 ),
                 itemBuilder: (BuildContext ctx, int index) {
-                  final Map<String, Object?> f = files[index];
+                  // 第三十八批：第 0 行 = 「从文件管理器选择」入口
+                  if (index == 0) {
+                    return ListTile(
+                      dense: true,
+                      leading: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.06),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Icon(
+                          Icons.folder_open_outlined,
+                          size: 20,
+                          color: Colors.white70,
+                        ),
+                      ),
+                      title: const Text(
+                        '从文件管理器选择…',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      subtitle: Text(
+                        '支持任意音频文件，无需媒体库权限',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.45),
+                          fontSize: 12,
+                        ),
+                      ),
+                      trailing: const Icon(
+                        Icons.upload_rounded,
+                        size: 18,
+                        color: Colors.white38,
+                      ),
+                      onTap: () async {
+                        Navigator.of(context).pop();
+                        // 第三十八批：拉起系统文件管理器（file_picker），
+                        // 选中后走与本地扫描相同的上传流程
+                        final String? path =
+                            await AudioFilePicker.pickAudioPath();
+                        if (path != null) onPickExternalPath(path);
+                      },
+                    );
+                  }
+                  final Map<String, Object?> f = files[index - 1];
                   final String title = '${f['title'] ?? '未知曲目'}';
                   final String artist = '${f['artist'] ?? '未知歌手'}';
                   final int? size = (f['size'] as num?)?.toInt();

@@ -8,7 +8,7 @@
 ///  - 歌曲列表：封面缩略图 + 标题（VIP 标签）+ 歌手 - 专辑；当前播放行
 ///    右侧显示带光圈的动态播放图标；⋮ 打开歌曲操作菜单；
 ///  - 行手势：右滑删除出歌单（仅自己创建的歌单）；左滑添加至歌单；
-///  - ⋮ 菜单：分享歌单 / 收藏或取消收藏 / 删除歌单（仅自己创建）。
+///  - ⋮ 菜单：分享歌单 / 收藏或取消收藏 / 编辑歌单资料与删除歌单（后两项仅自己创建）。
 library;
 
 import 'dart:async' show unawaited;
@@ -19,6 +19,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../../core/api/netease_models.dart';
@@ -35,9 +36,20 @@ import '../../player/providers/player_providers.dart';
 import '../data/netease_providers.dart';
 import 'widgets/song_actions_sheet.dart';
 import 'widgets/song_tile.dart' show VipBadge;
-import '../../../core/widgets/sheet_host.dart' show showMingSheet;
+import '../../../core/widgets/sheet_host.dart' show GlassSheet, showMingSheet;
 
 import '../../../core/widgets/app_notify.dart';
+
+/// 歌单资料变更检测（编辑抽屉保存流程的纯逻辑，batch38 单测覆盖）：
+/// 名称或描述与原值不同，或选择了新封面，即视为有变更需要保存。
+/// 入参应为 trim 后的终值（UI 层负责裁剪与空名校验）。
+bool playlistEditHasChanges({
+  required String oldName,
+  required String newName,
+  required String oldDesc,
+  required String newDesc,
+  required bool hasNewCover,
+}) => newName != oldName || newDesc != oldDesc || hasNewCover;
 
 class PlaylistDetailPage extends ConsumerStatefulWidget {
   const PlaylistDetailPage._({
@@ -459,6 +471,17 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
                       _toggleSubscribe();
                     },
                   ),
+                // 需求（第三十八批）：编辑歌单资料（名称/封面/描述），
+                // 仅自己创建的歌单开放（与移除歌单同一 isMine 条件）
+                if (widget.isMine)
+                  ListTile(
+                    leading: const Icon(Icons.edit_outlined, size: 22),
+                    title: const Text('编辑歌单资料', style: TextStyle(fontSize: 15)),
+                    onTap: () {
+                      Navigator.of(ctx).pop();
+                      _showPlaylistEditorSheet();
+                    },
+                  ),
                 if (widget.isMine)
                   ListTile(
                     leading: const Icon(
@@ -484,6 +507,18 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
           ),
         ),
       ),
+    );
+  }
+
+  /// 编辑歌单资料抽屉（第三十八批需求）：封面预览 + 更换封面（相册选图）
+  /// + 名称 + 描述 + 保存；保存成功后回调 [widget.onReload] 刷新详情
+  /// （头部标题/封面来自详情 meta），当前值取自详情 meta。
+  void _showPlaylistEditorSheet() {
+    showMingSheet<void>(
+      context,
+      isScrollControlled: true,
+      builder: (BuildContext ctx) =>
+          _PlaylistEditorSheet(meta: widget.meta, onSaved: widget.onReload),
     );
   }
 
@@ -1567,6 +1602,247 @@ class _ErrorPanel extends StatelessWidget {
           const SizedBox(height: 12),
           OutlinedButton(onPressed: onRetry, child: const Text('重试')),
         ],
+      ),
+    );
+  }
+}
+
+// -------------------------------------- 编辑歌单资料抽屉（第三十八批需求）
+
+/// 编辑歌单资料面板：封面预览（64px 圆角，选中新图即时预览本地文件）+
+/// 更换封面（相册选图）+ 名称输入（maxLength 40）+ 描述多行输入 + 保存
+/// 按钮（保存中 loading 态防重复提交）。
+///
+/// 保存流程（第三十八批需求）：名称变化 → /playlist/name/update；
+/// 描述变化 → /playlist/desc/update；选了新封面 → /playlist/cover/update
+/// （multipart 上传，image_picker 临时文件直接上传不持久化）。全部成功
+/// 提示并关闭面板、回调 onSaved 刷新详情；中途失败提示具体失败步骤
+/// （已成功步骤不回滚 —— 网易各端点独立生效）；名称 trim 后为空禁止保存。
+class _PlaylistEditorSheet extends ConsumerStatefulWidget {
+  const _PlaylistEditorSheet({required this.meta, required this.onSaved});
+
+  final PlaylistMeta meta;
+  final VoidCallback onSaved;
+
+  @override
+  ConsumerState<_PlaylistEditorSheet> createState() =>
+      _PlaylistEditorSheetState();
+}
+
+class _PlaylistEditorSheetState extends ConsumerState<_PlaylistEditorSheet> {
+  /// 名称/描述初始值取自详情 meta（描述缺失时留空）
+  late final TextEditingController _nameCtrl = TextEditingController(
+    text: widget.meta.name,
+  );
+  late final TextEditingController _descCtrl = TextEditingController(
+    text: widget.meta.description ?? '',
+  );
+
+  /// 相册选中的新封面临时路径（null = 未更换封面）
+  String? _newCoverPath;
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _descCtrl.dispose();
+    super.dispose();
+  }
+
+  /// 从相册选择新封面（imageQuality 88 与设置页背景选图一致；
+  /// 桌面端无平台实现时明确告知而非静默失败）
+  Future<void> _pickCover() async {
+    final XFile? picked;
+    try {
+      picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 88,
+      );
+    } catch (_) {
+      // Windows/Linux 桌面端 image_picker 无平台实现
+      AppNotify.show('当前平台暂不支持相册选图');
+      return;
+    }
+    if (picked == null) return;
+    // 闭包内无类型提升：先取值再进 setState（analyzer unchecked_use）
+    final String coverPath = picked.path;
+    setState(() => _newCoverPath = coverPath);
+  }
+
+  /// 保存：按 名称 → 描述 → 封面 顺序调各自端点（变化才调），
+  /// 期间 [step] 记录当前步骤用于失败提示；全程禁用输入防重复提交。
+  Future<void> _save() async {
+    if (_saving) return;
+    final String newName = _nameCtrl.text.trim();
+    if (newName.isEmpty) {
+      AppNotify.show('歌单名不能为空');
+      return;
+    }
+    final String newDesc = _descCtrl.text.trim();
+    final String oldName = widget.meta.name;
+    final String oldDesc = widget.meta.description ?? '';
+    final String? newCoverPath = _newCoverPath;
+    final bool hasNewCover = newCoverPath != null;
+    if (!playlistEditHasChanges(
+      oldName: oldName,
+      newName: newName,
+      oldDesc: oldDesc,
+      newDesc: newDesc,
+      hasNewCover: hasNewCover,
+    )) {
+      AppNotify.show('资料没有变化');
+      return;
+    }
+    setState(() => _saving = true);
+    String step = '歌单资料';
+    try {
+      if (newName != oldName) {
+        step = '歌单名';
+        await ref
+            .read(neteaseRepositoryProvider)
+            .playlistNameUpdate(widget.meta.id, newName);
+      }
+      if (newDesc != oldDesc) {
+        step = '歌单描述';
+        await ref
+            .read(neteaseRepositoryProvider)
+            .playlistDescUpdate(widget.meta.id, newDesc);
+      }
+      if (newCoverPath != null) {
+        step = '歌单封面';
+        await ref
+            .read(neteaseRepositoryProvider)
+            .playlistCoverUpdate(widget.meta.id, newCoverPath);
+      }
+      if (!mounted) return;
+      AppNotify.show('歌单资料已更新');
+      widget.onSaved(); // 先刷新详情（父页在 sheet 下层，仍挂载）
+      Navigator.of(context).pop();
+    } catch (e) {
+      if (!mounted) return;
+      AppNotify.show('$step更新失败：$e');
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  /// 输入框样式（与登录抽屉同款：深色填充 + 无边框圆角底）
+  InputDecoration _inputDecoration(String hint) {
+    return InputDecoration(
+      counterText: '',
+      hintText: hint,
+      hintStyle: const TextStyle(color: Colors.white24, fontSize: 14),
+      filled: true,
+      fillColor: Colors.white.withValues(alpha: 0.06),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide.none,
+      ),
+    );
+  }
+
+  /// 封面预览：选了新封面优先显示本地文件（64px 圆角），否则当前网络封面
+  Widget _coverPreview() {
+    final String? path = _newCoverPath;
+    if (path != null && path.isNotEmpty) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: SizedBox(
+          width: 64,
+          height: 64,
+          child: Image.file(File(path), fit: BoxFit.cover),
+        ),
+      );
+    }
+    return CoverImage(src: widget.meta.coverUrl, size: 64, radius: 8);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // 键盘顶起补偿 + 内容可滚动兜底（isScrollControlled 抽屉）
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: GlassSheet(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.85,
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              // 拖拽把手 + 标题（与其他 GlassSheet 面板一致）
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(top: 6, bottom: 10),
+                  decoration: BoxDecoration(
+                    color: Colors.white24,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const Text(
+                '编辑歌单资料',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 18),
+              // 封面行：64px 圆角预览 + 更换封面文字按钮
+              Row(
+                children: <Widget>[
+                  _coverPreview(),
+                  const SizedBox(width: 14),
+                  TextButton.icon(
+                    onPressed: _saving ? null : _pickCover,
+                    icon: const Icon(Icons.photo_outlined, size: 18),
+                    label: Text(
+                      _newCoverPath == null ? '更换封面' : '重新选择',
+                      style: const TextStyle(fontSize: 14),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _nameCtrl,
+                enabled: !_saving,
+                maxLength: 40,
+                style: const TextStyle(color: Colors.white, fontSize: 15),
+                decoration: _inputDecoration('请输入歌单名'),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: _descCtrl,
+                enabled: !_saving,
+                minLines: 4,
+                maxLines: 6,
+                maxLength: 1000,
+                style: const TextStyle(color: Colors.white, fontSize: 14),
+                decoration: _inputDecoration('介绍一下这个歌单吧'),
+              ),
+              const SizedBox(height: 18),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppConstants.brandColor,
+                  minimumSize: const Size.fromHeight(46),
+                ),
+                onPressed: _saving ? null : _save,
+                child: _saving
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Text('保存', style: TextStyle(fontSize: 15)),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

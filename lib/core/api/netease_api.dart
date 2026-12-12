@@ -421,6 +421,123 @@ class NeteaseApi {
     return 'audio/mpeg';
   }
 
+  // ------------------------------------------ 歌单资料编辑（第三十八批需求）
+
+  /// 歌单名更新（/playlist/name/update，参数 id + name，需登录）。
+  /// 网易无单字段原子更新的合并端点：官方一次性更新 /playlist/update 要求
+  /// name/desc 全量提交，故名称与描述拆为两个独立接口按需调用。
+  Future<Map<String, Object?>> playlistNameUpdate({
+    required String id,
+    required String name,
+  }) => get('/playlist/name/update', <String, String>{'id': id, 'name': name});
+
+  /// 歌单描述更新（/playlist/desc/update，参数 id + desc，需登录）
+  Future<Map<String, Object?>> playlistDescUpdate({
+    required String id,
+    required String desc,
+  }) => get('/playlist/desc/update', <String, String>{'id': id, 'desc': desc});
+
+  /// 歌单封面上传（/playlist/cover/update，需求第三十八批：编辑歌单资料）。
+  ///
+  /// multipart/form-data，字段名 `imgFile`，query 携带 id 与 imgSize
+  /// （服务端按 imgSize 压缩；可选 imgX/imgY 裁剪不传走默认）。cookie 以
+  /// query 透传（服务端从 query/body 读取）。实现严格仿仓库唯一先例
+  /// [uploadCloudFile]：
+  ///  - 手写 boundary；文件字节 File.readAsBytes 一次读入；
+  ///  - 上传耗时与图片体积正相关：超时 5 分钟，不参与统一 1 次重试
+  ///    （避免重复上传）；
+  ///  - 成功返回 {code:200, ...}，失败抛 ApiException。
+  Future<Map<String, Object?>> playlistCoverUpdate({
+    required String id,
+    required String imagePath,
+    int imgSize = 300,
+  }) async {
+    final String? cookie = await effectiveCookie;
+    if (cookie == null || cookie.isEmpty || !_userCookieExists) {
+      throw ApiException('歌单封面上传需要登录后使用');
+    }
+    final File file = File(imagePath);
+    if (!file.existsSync()) {
+      throw ApiException('封面图片不存在：$imagePath');
+    }
+    final List<int> bytes = await file.readAsBytes();
+
+    // 文件名仅用于 multipart 头（服务端按 Content-Type 识别格式）；
+    // Windows 反斜杠路径统一按 / 切尾段
+    final String fileName = imagePath.replaceAll('\\', '/').split('/').last;
+    final StringBuffer query = StringBuffer('timestamp=')
+      ..write(DateTime.now().millisecondsSinceEpoch)
+      ..write('&id=')
+      ..write(Uri.encodeQueryComponent(id))
+      ..write('&imgSize=')
+      ..write(imgSize)
+      ..write('&cookie=')
+      ..write(Uri.encodeQueryComponent(cookie));
+    final Uri uri = Uri.parse('$baseUrl/playlist/cover/update?$query');
+
+    final String boundary =
+        'ming${DateTime.now().millisecondsSinceEpoch.toRadixString(16)}';
+    final HttpClientRequest request = await _client.postUrl(uri);
+    request.headers.set(
+      HttpHeaders.contentTypeHeader,
+      'multipart/form-data; boundary=$boundary',
+    );
+    request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+
+    final StringBuffer head = StringBuffer()
+      ..write('--$boundary\r\n')
+      ..write('Content-Disposition: form-data; name="imgFile"; filename="')
+      ..write(fileName.replaceAll('"', ''))
+      ..write('"\r\n')
+      ..write('Content-Type: ${_imageMime(fileName)}\r\n\r\n');
+    request.add(utf8.encode(head.toString()));
+    request.add(bytes);
+    request.add(utf8.encode('\r\n--$boundary--\r\n'));
+
+    final HttpClientResponse response = await request.close().timeout(
+      const Duration(minutes: 5),
+    );
+    final String text = await response
+        .transform(utf8.decoder)
+        .join()
+        .timeout(const Duration(minutes: 1));
+    if (response.statusCode != 200) {
+      throw ApiException(
+        '封面上传失败 HTTP ${response.statusCode}',
+        code: response.statusCode,
+      );
+    }
+    final Object? decoded = jsonDecode(text);
+    if (decoded is! Map<String, Object?>) {
+      throw ApiException('封面上传响应格式异常');
+    }
+    final Object? code = decoded['code'];
+    if (code is int && code != 200) {
+      throw ApiException('封面更新失败（$code）：请检查图片格式与大小');
+    }
+    // 部分版本把业务码包在 body/data 内层：同样校验（同 uploadCloudFile）
+    for (final String key in <String>['body', 'data']) {
+      final Object? nested = decoded[key];
+      if (nested is! Map<String, Object?>) continue;
+      final Object? nestedCode = nested['code'];
+      if (nestedCode is int && nestedCode != 200) {
+        throw ApiException('封面更新失败（$nestedCode）：请检查图片格式与大小');
+      }
+    }
+    return decoded;
+  }
+
+  /// 按扩展名猜 MIME（歌单封面上传 multipart Content-Type 用，
+  /// 与 [_audioMime] 同套路；映射表经顶层 imageMime 暴露给单测）
+  static String _imageMime(String fileName) {
+    final String lower = fileName.toLowerCase();
+    if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
+    if (lower.endsWith('.png')) return 'image/png';
+    if (lower.endsWith('.webp')) return 'image/webp';
+    if (lower.endsWith('.gif')) return 'image/gif';
+    return 'image/jpeg';
+  }
+
   /// 游客 cookie（MUSIC_U）：内存 → 磁盘 → 远程获取。
   /// 获取失败不阻塞请求（多数浏览接口匿名可用）。
   Future<String?> _anonymousCookie() async {
@@ -478,3 +595,8 @@ Map<String, Object?> apiPayload(Map<String, Object?> res) {
   if (data is Map<String, Object?>) return data;
   return res;
 }
+
+/// 图片扩展名 → MIME 映射的公开入口（第三十八批：batch38 单测断言映射表
+/// 用）。Dart 私有性是库级 —— 测试无法直调 NeteaseApi._imageMime，经此
+/// 包装断言同一实现（封面上传 multipart Content-Type）。
+String imageMime(String fileName) => NeteaseApi._imageMime(fileName);

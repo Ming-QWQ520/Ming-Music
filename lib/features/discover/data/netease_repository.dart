@@ -1030,6 +1030,43 @@ class NeteaseRepository {
     }
   }
 
+  /// 更新歌单名（/playlist/name/update，需求第三十八批：编辑歌单资料）
+  Future<void> playlistNameUpdate(int id, String name) async {
+    final Map<String, Object?> res = await _api.playlistNameUpdate(
+      id: '$id',
+      name: name,
+    );
+    final Object? code = res['code'];
+    if (code is int && code != 200) {
+      throw ApiException('歌单名更新失败（$code）');
+    }
+  }
+
+  /// 更新歌单描述（/playlist/desc/update）
+  Future<void> playlistDescUpdate(int id, String desc) async {
+    final Map<String, Object?> res = await _api.playlistDescUpdate(
+      id: '$id',
+      desc: desc,
+    );
+    final Object? code = res['code'];
+    if (code is int && code != 200) {
+      throw ApiException('歌单描述更新失败（$code）');
+    }
+  }
+
+  /// 更新歌单封面（/playlist/cover/update，multipart 上传本地图片，
+  /// 服务端按 imgSize=300 压缩长边）
+  Future<void> playlistCoverUpdate(int id, String imagePath) async {
+    final Map<String, Object?> res = await _api.playlistCoverUpdate(
+      id: '$id',
+      imagePath: imagePath,
+    );
+    final Object? code = res['code'];
+    if (code is int && code != 200) {
+      throw ApiException('歌单封面更新失败（$code）');
+    }
+  }
+
   /// 收藏 / 取消收藏歌单（/playlist/subscribe，t=1 收藏 2 取消）
   Future<void> playlistSubscribe(int id, {required bool subscribe}) async {
     await _api.get('/playlist/subscribe', <String, String>{

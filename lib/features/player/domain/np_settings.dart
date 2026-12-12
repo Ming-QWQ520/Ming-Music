@@ -117,6 +117,8 @@ class NpPlayerSettings {
     this.highlightPlayed = false,
     // 第十五批需求：「时刻保持居中」默认开启
     this.lyricAlwaysCenter = true,
+    // 第三十八批需求：歌词页顶部歌曲信息条可在设置中开关显示（默认开启）
+    this.showLyricsHeader = true,
     // 第十三批需求：封面页歌词预览默认两行（旧默认一行）
     this.coverLyrics = NpCoverLyricsMode.two,
     this.showMvBadge = true,
@@ -194,6 +196,10 @@ class NpPlayerSettings {
   /// 中部；歌曲开头/结尾行不贴顶/贴底。拖动浏览不受影响，松手后恢复跟随）
   final bool lyricAlwaysCenter;
 
+  /// 歌词页顶部歌曲信息条（第三十八批需求）：设置中可开关显示；
+  /// 信息条左右滑动可切换上一首/下一首封面
+  final bool showLyricsHeader;
+
   /// 封面页歌词（需求：借鉴 kgka_Music_hl —— 封面下方显示当前行歌词，
   /// 可选 一行/两行；第十三批起默认两行）
   final NpCoverLyricsMode coverLyrics;
@@ -233,6 +239,7 @@ class NpPlayerSettings {
     Color? yrcUnplayed,
     bool? highlightPlayed,
     bool? lyricAlwaysCenter,
+    bool? showLyricsHeader,
     NpCoverLyricsMode? coverLyrics,
     bool? showMvBadge,
     bool? playerKeepScreenOn,
@@ -255,6 +262,7 @@ class NpPlayerSettings {
       yrcUnplayed: yrcUnplayed ?? this.yrcUnplayed,
       highlightPlayed: highlightPlayed ?? this.highlightPlayed,
       lyricAlwaysCenter: lyricAlwaysCenter ?? this.lyricAlwaysCenter,
+      showLyricsHeader: showLyricsHeader ?? this.showLyricsHeader,
       coverLyrics: coverLyrics ?? this.coverLyrics,
       showMvBadge: showMvBadge ?? this.showMvBadge,
       playerKeepScreenOn: playerKeepScreenOn ?? this.playerKeepScreenOn,
@@ -281,6 +289,7 @@ class NpPlayerSettings {
     'yrcUnplayed': yrcUnplayed.toARGB32(),
     'highlightPlayed': highlightPlayed,
     'lyricAlwaysCenter': lyricAlwaysCenter,
+    'showLyricsHeader': showLyricsHeader,
     'coverLyrics': coverLyrics.name,
     'showMvBadge': showMvBadge,
     'playerKeepScreenOn': playerKeepScreenOn,
@@ -367,6 +376,10 @@ class NpPlayerSettings {
       yrcUnplayed: colorOf(map['yrcUnplayed'], defaults.yrcUnplayed),
       highlightPlayed: map['highlightPlayed'] == true,
       lyricAlwaysCenter: migrateToV4 || map['lyricAlwaysCenter'] == true,
+      // 第三十八批需求：顶部歌曲信息条开关（旧档无键回默认开启）
+      showLyricsHeader: map['showLyricsHeader'] is bool
+          ? map['showLyricsHeader']! as bool
+          : defaults.showLyricsHeader,
       coverLyrics: migrateToV2
           ? NpCoverLyricsMode.two
           : NpCoverLyricsMode.values.firstWhere(

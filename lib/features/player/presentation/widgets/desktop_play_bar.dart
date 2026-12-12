@@ -1,8 +1,9 @@
 /// 桌面端主界面底部播放栏（第三十六批需求：播放栏增加椭圆显示，样式
-/// 对齐用户提供的桌面播放器截图）：
+/// 对齐用户提供的桌面播放器截图；第三十八批：排列顺序微调对齐
+/// YesPlayMusic 主界面栏语义 —— 模式键靠拢在播放控制前、音量靠后）：
 ///
 ///  [收起/展开键(圆)] [封面+歌名+歌手+红心 胶囊] [进度胶囊(时间+拖动)]
-///  [随机(圆)] [上一首/播放/下一首 胶囊组] [循环(圆)] [音量(圆)] [列表(圆)]
+///  [随机(圆)] [循环(圆)] [上一首/播放/下一首 胶囊组] [音量(圆)] [列表(圆)]
 ///
 /// 所有功能段均为**椭圆/胶囊容器**（stadium 圆角），仅桌面端
 ///（Windows/Linux/macOS）使用；移动端保持经典 Mini 条。
@@ -53,14 +54,14 @@ class DesktopPlayBar extends ConsumerWidget {
           // 进度胶囊：已播时间 —— 进度条 —— 总时长
           Expanded(flex: 6, child: _ProgressCapsule(track: track)),
           const SizedBox(width: 10),
-          // 随机播放（圆键）
+          // 随机播放（圆键，与循环模式键并排为模式键组）
           const _ShuffleRoundBtn(),
-          const SizedBox(width: 10),
-          // 上一首 / 播放 / 下一首（胶囊组）
-          _TransportCapsule(),
           const SizedBox(width: 10),
           // 循环模式（圆键）
           const _RepeatRoundBtn(),
+          const SizedBox(width: 10),
+          // 上一首 / 播放 / 下一首（胶囊组）
+          _TransportCapsule(),
           const SizedBox(width: 10),
           // 音量（圆键弹滑杆浮层）
           const _VolumeRoundBtn(),

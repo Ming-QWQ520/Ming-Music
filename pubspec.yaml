@@ -46,6 +46,7 @@ dependencies:
 
   # --- 设备能力 ---
   image_picker: ^1.1.2       # 自定义背景选图
+  file_picker: ^10.1.2       # 云盘上传「从文件管理器选择」音频文件（第三十八批）
   device_info_plus: ^11.3.0  # 玻璃效果能力探测 (Android SDK 版本判定)
   permission_handler: ^11.4.0 # Android 13+ 通知权限
 
