@@ -747,7 +747,7 @@ class AppState extends ChangeNotifier {
   PluginAsk? _pluginAsk;
   PluginClosing? _pluginClosing;
 
-  /// 把随包内置插件（assets/bundled-plugins/<id>/...）播种到用户插件目录。
+  /// 把随包内置插件（`assets/bundled-plugins/<id>/`）播种到用户插件目录。
   /// 只在目标目录不存在时执行一次复制；损坏/部分复制在下次启动自动补齐
   ///（目录不存在才会重播）。失败静默：不阻塞插件加载，可手动本地安装。
   Future<void> seedBundledPlugins() async {
