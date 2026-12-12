@@ -25,6 +25,7 @@ import '../data/netease_providers.dart' show neteaseRepositoryProvider;
 import 'mv_player_page.dart';
 
 import '../../../core/widgets/app_notify.dart';
+
 class SongWikiPage extends ConsumerWidget {
   const SongWikiPage({
     super.key,
@@ -53,8 +54,10 @@ class SongWikiPage extends ConsumerWidget {
     return Scaffold(
       backgroundColor: AppConstants.darkScaffold,
       appBar: AppBar(
-        title: const Text('歌曲百科',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+        title: const Text(
+          '歌曲百科',
+          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+        ),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
@@ -63,17 +66,26 @@ class SongWikiPage extends ConsumerWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Text(title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                      fontSize: 22, fontWeight: FontWeight.w800, height: 1.25)),
+              Text(
+                title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  height: 1.25,
+                ),
+              ),
               const SizedBox(height: 4),
-              Text(artist,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: 14, color: theme.colorScheme.onSurfaceVariant)),
+              Text(
+                artist,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 16),
@@ -89,7 +101,8 @@ class SongWikiPage extends ConsumerWidget {
           _WikiSection(
             songId: songId,
             builder: (SongWikiSummary wiki) {
-              final bool hasFirst = wiki.firstListenDate.isNotEmpty ||
+              final bool hasFirst =
+                  wiki.firstListenDate.isNotEmpty ||
                   wiki.firstListenDesc.isNotEmpty;
               if (!hasFirst && wiki.totalPlayCount == 0) {
                 return const SizedBox.shrink();
@@ -194,34 +207,48 @@ class _MemoryCell extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(label,
-              style: TextStyle(
-                  fontSize: 11, color: theme.colorScheme.onSurfaceVariant)),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
           const SizedBox(height: 4),
           // 需求「首次聆听显示补全」：主值不再单行截断（日期+时段可能较长），
           // 允许自动换行完整展示；desc 补充描述（超越百分比等）补全显示
-          Text(main,
-              style: const TextStyle(
-                  fontSize: 16.5,
-                  fontWeight: FontWeight.w800,
-                  color: AppConstants.brandColor,
-                  height: 1.3)),
+          Text(
+            main,
+            style: const TextStyle(
+              fontSize: 16.5,
+              fontWeight: FontWeight.w800,
+              color: AppConstants.brandColor,
+              height: 1.3,
+            ),
+          ),
           if (sub.isNotEmpty) ...<Widget>[
             const SizedBox(height: 2),
-            Text(sub,
-                style: TextStyle(
-                    fontSize: 10.5,
-                    height: 1.3,
-                    color: theme.colorScheme.onSurfaceVariant)),
+            Text(
+              sub,
+              style: TextStyle(
+                fontSize: 10.5,
+                height: 1.3,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
           ],
           if (extra != null && extra!.isNotEmpty) ...<Widget>[
             const SizedBox(height: 2),
-            Text(extra!,
-                style: TextStyle(
-                    fontSize: 10.5,
-                    height: 1.3,
-                    color: theme.colorScheme.onSurfaceVariant
-                        .withValues(alpha: 0.8))),
+            Text(
+              extra!,
+              style: TextStyle(
+                fontSize: 10.5,
+                height: 1.3,
+                color: theme.colorScheme.onSurfaceVariant.withValues(
+                  alpha: 0.8,
+                ),
+              ),
+            ),
           ],
         ],
       ),
@@ -254,9 +281,13 @@ class _SectionCard extends StatelessWidget {
           Row(
             children: <Widget>[
               Expanded(
-                child: Text(title,
-                    style: const TextStyle(
-                        fontSize: 15.5, fontWeight: FontWeight.w700)),
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
               if (onMore != null)
                 GestureDetector(
@@ -264,12 +295,18 @@ class _SectionCard extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
-                      Text('全部',
-                          style: TextStyle(
-                              fontSize: 12,
-                              color: theme.colorScheme.onSurfaceVariant)),
-                      Icon(Icons.chevron_right_rounded,
-                          size: 16, color: theme.colorScheme.onSurfaceVariant),
+                      Text(
+                        '全部',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 16,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ],
                   ),
                 ),
@@ -319,8 +356,11 @@ class _MvCard extends ConsumerWidget {
                   ),
                   const Positioned.fill(
                     child: Center(
-                      child: Icon(Icons.play_circle_fill_rounded,
-                          color: Colors.white70, size: 30),
+                      child: Icon(
+                        Icons.play_circle_fill_rounded,
+                        color: Colors.white70,
+                        size: 30,
+                      ),
                     ),
                   ),
                 ],
@@ -332,12 +372,19 @@ class _MvCard extends ConsumerWidget {
                   children: <Widget>[
                     const Row(
                       children: <Widget>[
-                        Icon(Icons.ondemand_video_rounded,
-                            size: 16, color: AppConstants.brandColor),
+                        Icon(
+                          Icons.ondemand_video_rounded,
+                          size: 16,
+                          color: AppConstants.brandColor,
+                        ),
                         SizedBox(width: 5),
-                        Text('MV',
-                            style: TextStyle(
-                                fontSize: 14.5, fontWeight: FontWeight.w700)),
+                        Text(
+                          'MV',
+                          style: TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 4),
@@ -346,7 +393,9 @@ class _MvCard extends ConsumerWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                          fontSize: 15, fontWeight: FontWeight.w600),
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                     const SizedBox(height: 3),
                     Text(
@@ -354,14 +403,18 @@ class _MvCard extends ConsumerWidget {
                           ? '加载中…'
                           : '${_formatCount(async.value!.playCount)}次播放 · 点击观看',
                       style: TextStyle(
-                          fontSize: 12,
-                          color: theme.colorScheme.onSurfaceVariant),
+                        fontSize: 12,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right_rounded,
-                  size: 20, color: theme.colorScheme.onSurfaceVariant),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ],
           ),
         ),
@@ -380,14 +433,14 @@ class _MvCard extends ConsumerWidget {
 
 final FutureProviderFamily<SongWikiSummary, int> _wikiProvider =
     FutureProvider.family<SongWikiSummary, int>((Ref ref, int songId) {
-  return ref.read(neteaseRepositoryProvider).songWiki(songId);
-});
+      return ref.read(neteaseRepositoryProvider).songWiki(songId);
+    });
 
 /// MV 详情（百科 MV 卡）
 final FutureProviderFamily<MvDetail, int> mvDetailProvider =
     FutureProvider.family<MvDetail, int>((Ref ref, int mvId) {
-  return ref.read(neteaseRepositoryProvider).mvDetail(mvId);
-});
+      return ref.read(neteaseRepositoryProvider).mvDetail(mvId);
+    });
 
 class _WikiSection extends ConsumerWidget {
   const _WikiSection({required this.songId, required this.builder});
@@ -415,9 +468,13 @@ class _WikiGroupRow extends StatelessWidget {
       children: <Widget>[
         SizedBox(
           width: 66,
-          child: Text(group.title,
-              style: TextStyle(
-                  fontSize: 12.5, color: theme.colorScheme.onSurfaceVariant)),
+          child: Text(
+            group.title,
+            style: TextStyle(
+              fontSize: 12.5,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
         ),
         Expanded(
           child: Wrap(
@@ -426,11 +483,14 @@ class _WikiGroupRow extends StatelessWidget {
             children: <Widget>[
               for (final String item in group.items)
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerHighest
-                        .withValues(alpha: 0.6),
+                    color: theme.colorScheme.surfaceContainerHighest.withValues(
+                      alpha: 0.6,
+                    ),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(item, style: const TextStyle(fontSize: 12)),
@@ -482,7 +542,8 @@ class _ArtistCardState extends ConsumerState<_ArtistCard> {
         return _SectionCard(
           title: '艺人',
           onMore: () => context.push(
-              '/artist/${info.id}?name=${Uri.encodeComponent(info.name)}'),
+            '/artist/${info.id}?name=${Uri.encodeComponent(info.name)}',
+          ),
           child: Row(
             children: <Widget>[
               ClipOval(
@@ -493,17 +554,24 @@ class _ArtistCardState extends ConsumerState<_ArtistCard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text(info.name,
-                        style: const TextStyle(
-                            fontSize: 15, fontWeight: FontWeight.w700)),
+                    Text(
+                      info.name,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                     if (info.identityDesc.isNotEmpty) ...<Widget>[
                       const SizedBox(height: 2),
-                      Text(info.identityDesc,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              fontSize: 11.5,
-                              color: theme.colorScheme.onSurfaceVariant)),
+                      Text(
+                        info.identityDesc,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
                     ],
                   ],
                 ),
@@ -512,7 +580,9 @@ class _ArtistCardState extends ConsumerState<_ArtistCard> {
               Text(
                 '${info.musicSize}首 · ${info.albumSize}专辑',
                 style: TextStyle(
-                    fontSize: 11.5, color: theme.colorScheme.onSurfaceVariant),
+                  fontSize: 11.5,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ],
           ),
@@ -543,8 +613,10 @@ class _HotCommentCardState extends ConsumerState<_HotCommentCard> {
     _future = ref
         .read(commentsRepositoryProvider)
         .fetchComments(widget.songId, sortType: 2, pageNo: 1, pageSize: 1)
-        .then((CommentPage page) =>
-            page.comments.isEmpty ? null : page.comments.first)
+        .then(
+          (CommentPage page) =>
+              page.comments.isEmpty ? null : page.comments.first,
+        )
         .catchError((Object _) => null);
   }
 
@@ -577,19 +649,22 @@ class _HotCommentCardState extends ConsumerState<_HotCommentCard> {
           title: '评论 (${_formatCount(count)})',
           onMore: _openComments,
           child: hot == null
-              ? Text('暂无热评',
+              ? Text(
+                  '暂无热评',
                   style: TextStyle(
-                      fontSize: 12.5,
-                      color: theme.colorScheme.onSurfaceVariant))
+                    fontSize: 12.5,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                )
               : Text(
                   hot.content,
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                      fontSize: 13,
-                      height: 1.5,
-                      color:
-                          theme.colorScheme.onSurface.withValues(alpha: 0.85)),
+                    fontSize: 13,
+                    height: 1.5,
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.85),
+                  ),
                 ),
         );
       },
@@ -643,24 +718,32 @@ class _SimiSongsCardState extends ConsumerState<_SimiSongsCard> {
                   contentPadding: EdgeInsets.zero,
                   dense: true,
                   leading: CoverImage(src: s.coverUrl, size: 40, radius: 6),
-                  title: Text(s.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 14)),
-                  subtitle: Text(s.artists,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          fontSize: 11.5,
-                          color: theme.colorScheme.onSurfaceVariant)),
+                  title: Text(
+                    s.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 14),
+                  ),
+                  subtitle: Text(
+                    s.artists,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
                   trailing: _busy.contains(s.id)
                       ? const SizedBox(
                           width: 16,
                           height: 16,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : Icon(Icons.play_circle_outline_rounded,
-                          size: 22, color: theme.colorScheme.onSurfaceVariant),
+                      : Icon(
+                          Icons.play_circle_outline_rounded,
+                          size: 22,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                   onTap: () => _play(s),
                 ),
             ],
@@ -673,8 +756,9 @@ class _SimiSongsCardState extends ConsumerState<_SimiSongsCard> {
   Future<void> _play(Song song) async {
     if (_busy.contains(song.id)) return;
     setState(() => _busy.add(song.id));
-    final String? error =
-        await ref.read(playerProvider.notifier).playSimilarNext(song.toTrack());
+    final String? error = await ref
+        .read(playerProvider.notifier)
+        .playSimilarNext(song.toTrack());
     if (!mounted) return;
     setState(() => _busy.remove(song.id));
     if (error == null) {
@@ -706,7 +790,8 @@ class _SimiPlaylistsCardState extends ConsumerState<_SimiPlaylistsCard> {
         .read(neteaseRepositoryProvider)
         .simiPlaylists(widget.songId)
         .then(
-            (List<PlaylistMeta> list) => list.take(6).toList(growable: false));
+          (List<PlaylistMeta> list) => list.take(6).toList(growable: false),
+        );
   }
 
   @override
@@ -742,10 +827,12 @@ class _SimiPlaylistsCardState extends ConsumerState<_SimiPlaylistsCard> {
                       child: CoverImage(src: p.coverUrl, size: 120, radius: 10),
                     ),
                     const SizedBox(height: 5),
-                    Text(p.name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 11.5, height: 1.25)),
+                    Text(
+                      p.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 11.5, height: 1.25),
+                    ),
                   ],
                 ),
               );

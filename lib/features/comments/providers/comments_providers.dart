@@ -16,8 +16,8 @@ import '../data/comments_repository.dart';
 
 final Provider<CommentsRepository> commentsRepositoryProvider =
     Provider<CommentsRepository>(
-  (Ref ref) => CommentsRepository(ref.watch(neteaseApiProvider)),
-);
+      (Ref ref) => CommentsRepository(ref.watch(neteaseApiProvider)),
+    );
 
 /// 评论主题：subjectType（0 歌曲 / 2 歌单 / 4 专辑）+ id + 展示标题
 class CommentsSubject {
@@ -40,26 +40,28 @@ class CommentsSubject {
 /// 评论总数（轻量请求 pageSize=1）：播放页信息区仿网易云展示「20万+」
 final FutureProviderFamily<int, int> songCommentCountProvider =
     FutureProvider.family<int, int>((Ref ref, int songId) async {
-  try {
-    final CommentPage page = await ref
-        .read(commentsRepositoryProvider)
-        .fetchComments(songId, pageSize: 1);
-    return page.totalCount;
-  } catch (_) {
-    return 0;
-  }
-});
+      try {
+        final CommentPage page = await ref
+            .read(commentsRepositoryProvider)
+            .fetchComments(songId, pageSize: 1);
+        return page.totalCount;
+      } catch (_) {
+        return 0;
+      }
+    });
 
 /// 已点赞评论集合（本地持久化：服务端未提供「我赞过的评论」查询）
 final NotifierProvider<LikedCommentsNotifier, Set<int>> likedCommentsProvider =
     NotifierProvider<LikedCommentsNotifier, Set<int>>(
-        LikedCommentsNotifier.new);
+      LikedCommentsNotifier.new,
+    );
 
 class LikedCommentsNotifier extends Notifier<Set<int>> {
   @override
   Set<int> build() {
-    final String? raw =
-        ref.watch(sharedPreferencesProvider).getString(PrefsKeys.likedComments);
+    final String? raw = ref
+        .watch(sharedPreferencesProvider)
+        .getString(PrefsKeys.likedComments);
     if (raw == null || raw.isEmpty) return const <int>{};
     try {
       final Object? decoded = jsonDecode(raw);
@@ -123,15 +125,16 @@ class CommentsController extends FamilyAsyncNotifier<CommentPage?, String> {
       _cursor = 0;
     }
     try {
-      final CommentPage page =
-          await ref.read(commentsRepositoryProvider).fetchComments(
-                subjectId,
-                sortType: _sortType,
-                pageNo: _pageNo,
-                pageSize: 20,
-                cursor: _cursor == 0 ? null : _cursor,
-                subjectType: subjectType,
-              );
+      final CommentPage page = await ref
+          .read(commentsRepositoryProvider)
+          .fetchComments(
+            subjectId,
+            sortType: _sortType,
+            pageNo: _pageNo,
+            pageSize: 20,
+            cursor: _cursor == 0 ? null : _cursor,
+            subjectType: subjectType,
+          );
       if (reset) {
         _cursor = page.cursor ?? 0;
         _pageNo = 2;
@@ -176,14 +179,15 @@ class CommentsController extends FamilyAsyncNotifier<CommentPage?, String> {
   /// 发送评论（t=1）/ 回复（t=2）。返回错误文案（null 成功）
   Future<String?> send(String content, {int? replyTo}) async {
     if (content.trim().isEmpty) return '评论内容不能为空';
-    final (int code, String msg) =
-        await ref.read(commentsRepositoryProvider).action(
-              t: replyTo == null ? 1 : 2,
-              songId: subjectId,
-              content: content.trim(),
-              commentId: replyTo,
-              subjectType: subjectType,
-            );
+    final (int code, String msg) = await ref
+        .read(commentsRepositoryProvider)
+        .action(
+          t: replyTo == null ? 1 : 2,
+          songId: subjectId,
+          content: content.trim(),
+          commentId: replyTo,
+          subjectType: subjectType,
+        );
     if (code == 200) {
       await reload();
       return null;
@@ -193,25 +197,28 @@ class CommentsController extends FamilyAsyncNotifier<CommentPage?, String> {
 
   /// 删除自己的评论（t=0，对齐 Zephyr deleteComment）。返回错误文案（null 成功）
   Future<String?> delete(CommentItem comment) async {
-    final (int code, String msg) =
-        await ref.read(commentsRepositoryProvider).action(
-              t: 0,
-              songId: subjectId,
-              commentId: comment.commentId,
-              subjectType: subjectType,
-            );
+    final (int code, String msg) = await ref
+        .read(commentsRepositoryProvider)
+        .action(
+          t: 0,
+          songId: subjectId,
+          commentId: comment.commentId,
+          subjectType: subjectType,
+        );
     if (code != 200) return _errorMessage(code, msg);
     // 本地移除 + 计数减一
     final CommentPage? page = state.value;
     if (page != null) {
-      state = AsyncValue<CommentPage?>.data(CommentPage(
-        comments: page.comments
-            .where((CommentItem c) => c.commentId != comment.commentId)
-            .toList(growable: false),
-        totalCount: page.totalCount > 0 ? page.totalCount - 1 : 0,
-        hasMore: page.hasMore,
-        cursor: page.cursor,
-      ));
+      state = AsyncValue<CommentPage?>.data(
+        CommentPage(
+          comments: page.comments
+              .where((CommentItem c) => c.commentId != comment.commentId)
+              .toList(growable: false),
+          totalCount: page.totalCount > 0 ? page.totalCount - 1 : 0,
+          hasMore: page.hasMore,
+          cursor: page.cursor,
+        ),
+      );
     }
     return null;
   }
@@ -221,8 +228,9 @@ class CommentsController extends FamilyAsyncNotifier<CommentPage?, String> {
     final AuthState auth = ref.read(authProvider);
     if (!auth.loggedIn) return '登录后才能点赞';
 
-    final LikedCommentsNotifier liked =
-        ref.read(likedCommentsProvider.notifier);
+    final LikedCommentsNotifier liked = ref.read(
+      likedCommentsProvider.notifier,
+    );
     final bool wasLiked = liked.isLiked(comment.commentId);
     liked.setLiked(comment.commentId, !wasLiked);
 
@@ -231,38 +239,44 @@ class CommentsController extends FamilyAsyncNotifier<CommentPage?, String> {
       final CommentPage? page = state.value;
       if (page == null) return;
       final List<CommentItem> next = page.comments
-          .map((CommentItem c) => c.commentId == comment.commentId
-              ? CommentItem(
-                  commentId: c.commentId,
-                  content: c.content,
-                  time: c.time,
-                  likedCount:
-                      c.likedCount + delta < 0 ? 0 : c.likedCount + delta,
-                  userId: c.userId,
-                  nickname: c.nickname,
-                  avatarUrl: c.avatarUrl,
-                  ipLocation: c.ipLocation,
-                  isVipUser: c.isVipUser,
-                )
-              : c)
+          .map(
+            (CommentItem c) => c.commentId == comment.commentId
+                ? CommentItem(
+                    commentId: c.commentId,
+                    content: c.content,
+                    time: c.time,
+                    likedCount: c.likedCount + delta < 0
+                        ? 0
+                        : c.likedCount + delta,
+                    userId: c.userId,
+                    nickname: c.nickname,
+                    avatarUrl: c.avatarUrl,
+                    ipLocation: c.ipLocation,
+                    isVipUser: c.isVipUser,
+                  )
+                : c,
+          )
           .toList(growable: false);
-      state = AsyncValue<CommentPage?>.data(CommentPage(
-        comments: next,
-        totalCount: page.totalCount,
-        hasMore: page.hasMore,
-        cursor: page.cursor,
-      ));
+      state = AsyncValue<CommentPage?>.data(
+        CommentPage(
+          comments: next,
+          totalCount: page.totalCount,
+          hasMore: page.hasMore,
+          cursor: page.cursor,
+        ),
+      );
     }
 
     adjust(wasLiked ? -1 : 1);
     try {
-      final (int code, String msg) =
-          await ref.read(commentsRepositoryProvider).like(
-                songId: subjectId,
-                commentId: comment.commentId,
-                like: !wasLiked,
-                subjectType: subjectType,
-              );
+      final (int code, String msg) = await ref
+          .read(commentsRepositoryProvider)
+          .like(
+            songId: subjectId,
+            commentId: comment.commentId,
+            like: !wasLiked,
+            subjectType: subjectType,
+          );
       if (code == 200) return null;
       adjust(wasLiked ? 1 : -1);
       liked.setLiked(comment.commentId, wasLiked);
@@ -285,6 +299,7 @@ class CommentsController extends FamilyAsyncNotifier<CommentPage?, String> {
 }
 
 final AsyncNotifierProviderFamily<CommentsController, CommentPage?, String>
-    commentsProvider =
+commentsProvider =
     AsyncNotifierProviderFamily<CommentsController, CommentPage?, String>(
-        CommentsController.new);
+      CommentsController.new,
+    );

@@ -14,6 +14,7 @@ import '../providers/auth_providers.dart';
 import '../../../core/widgets/sheet_host.dart' show showMingSheet;
 
 import '../../../core/widgets/app_notify.dart';
+
 /// 全局登录入口：弹出底部登录面板
 Future<void> showLoginSheet(BuildContext context) {
   return showMingSheet<void>(
@@ -62,8 +63,9 @@ class _LoginSheetState extends ConsumerState<LoginSheet>
 
   Future<void> _sendCaptcha() async {
     if (_phone.text.trim().isEmpty || _countdown > 0) return;
-    final bool ok =
-        await ref.read(authProvider.notifier).sendCaptcha(_phone.text.trim());
+    final bool ok = await ref
+        .read(authProvider.notifier)
+        .sendCaptcha(_phone.text.trim());
     if (!mounted) return;
     if (ok) {
       setState(() => _countdown = 60);
@@ -94,7 +96,9 @@ class _LoginSheetState extends ConsumerState<LoginSheet>
       _toast('请输入密码');
       return;
     }
-    final String? error = await ref.read(authProvider.notifier).phoneLogin(
+    final String? error = await ref
+        .read(authProvider.notifier)
+        .phoneLogin(
           phone: phone,
           password: _useCaptcha ? null : _password.text,
           captcha: _useCaptcha ? _captcha.text.trim() : null,
@@ -141,9 +145,10 @@ class _LoginSheetState extends ConsumerState<LoginSheet>
                     const Text(
                       '登录网易云音乐',
                       style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700),
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     const Spacer(),
                     IconButton(
@@ -151,8 +156,11 @@ class _LoginSheetState extends ConsumerState<LoginSheet>
                         ref.read(authProvider.notifier).closeLoginFlow();
                         Navigator.of(context).pop();
                       },
-                      icon: const Icon(Icons.close_rounded,
-                          color: Colors.white60, size: 22),
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        color: Colors.white60,
+                        size: 22,
+                      ),
                     ),
                   ],
                 ),
@@ -172,10 +180,7 @@ class _LoginSheetState extends ConsumerState<LoginSheet>
                 height: 430,
                 child: TabBarView(
                   controller: _tab,
-                  children: <Widget>[
-                    _buildQrPane(),
-                    _buildPhonePane(),
-                  ],
+                  children: <Widget>[_buildQrPane(), _buildPhonePane()],
                 ),
               ),
             ],
@@ -195,7 +200,8 @@ class _LoginSheetState extends ConsumerState<LoginSheet>
         children: <Widget>[
           // 二维码卡片（白底便于扫码识别）
           GestureDetector(
-            onTap: auth.qrStatus == QrStatus.expired ||
+            onTap:
+                auth.qrStatus == QrStatus.expired ||
                     auth.qrStatus == QrStatus.idle
                 ? () => ref.read(authProvider.notifier).refreshQr()
                 : null,
@@ -207,9 +213,7 @@ class _LoginSheetState extends ConsumerState<LoginSheet>
                 borderRadius: BorderRadius.circular(18),
               ),
               padding: const EdgeInsets.all(10),
-              child: Center(
-                child: _qrInner(auth),
-              ),
+              child: Center(child: _qrInner(auth)),
             ),
           ),
           const SizedBox(height: 16),
@@ -217,7 +221,8 @@ class _LoginSheetState extends ConsumerState<LoginSheet>
             auth.qrMessage.isEmpty ? ' ' : auth.qrMessage,
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: auth.qrStatus == QrStatus.expired ||
+              color:
+                  auth.qrStatus == QrStatus.expired ||
                       auth.qrStatus == QrStatus.idle
                   ? AppConstants.brandColor
                   : Colors.white70,
@@ -228,7 +233,9 @@ class _LoginSheetState extends ConsumerState<LoginSheet>
           Text(
             '扫描二维码即可安全登录，本应用不保存密码',
             style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.35), fontSize: 11.5),
+              color: Colors.white.withValues(alpha: 0.35),
+              fontSize: 11.5,
+            ),
           ),
         ],
       ),
@@ -244,10 +251,15 @@ class _LoginSheetState extends ConsumerState<LoginSheet>
           children: <Widget>[
             if (auth.qrStatus == QrStatus.loading)
               const CircularProgressIndicator(
-                  strokeWidth: 2.4, color: AppConstants.brandColor)
+                strokeWidth: 2.4,
+                color: AppConstants.brandColor,
+              )
             else
-              const Icon(Icons.refresh_rounded,
-                  size: 40, color: Colors.black45),
+              const Icon(
+                Icons.refresh_rounded,
+                size: 40,
+                color: Colors.black45,
+              ),
             const SizedBox(height: 8),
             Text(
               auth.qrStatus == QrStatus.loading ? '生成中…' : '点击刷新',
@@ -259,27 +271,39 @@ class _LoginSheetState extends ConsumerState<LoginSheet>
         return Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            const Icon(Icons.timer_off_rounded,
-                size: 40, color: Colors.black45),
+            const Icon(
+              Icons.timer_off_rounded,
+              size: 40,
+              color: Colors.black45,
+            ),
             const SizedBox(height: 8),
-            const Text('二维码已过期',
-                style: TextStyle(color: Colors.black54, fontSize: 12)),
+            const Text(
+              '二维码已过期',
+              style: TextStyle(color: Colors.black54, fontSize: 12),
+            ),
             const SizedBox(height: 4),
-            Text('点击刷新',
-                style: TextStyle(
-                    color: AppConstants.brandColor,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600)),
+            Text(
+              '点击刷新',
+              style: TextStyle(
+                color: AppConstants.brandColor,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ],
         );
       default:
         final String data = auth.qrImage ?? '';
-        final String base64Part =
-            data.contains(',') ? data.substring(data.indexOf(',') + 1) : data;
+        final String base64Part = data.contains(',')
+            ? data.substring(data.indexOf(',') + 1)
+            : data;
         if (base64Part.isEmpty) {
           return const Center(
-              child: CircularProgressIndicator(
-                  strokeWidth: 2.4, color: AppConstants.brandColor));
+            child: CircularProgressIndicator(
+              strokeWidth: 2.4,
+              color: AppConstants.brandColor,
+            ),
+          );
         }
         return Image.memory(
           base64Decode(base64Part),
@@ -299,8 +323,10 @@ class _LoginSheetState extends ConsumerState<LoginSheet>
         children: <Widget>[
           Row(
             children: <Widget>[
-              const Text('+86',
-                  style: TextStyle(color: Colors.white70, fontSize: 15)),
+              const Text(
+                '+86',
+                style: TextStyle(color: Colors.white70, fontSize: 15),
+              ),
               const SizedBox(width: 10),
               Expanded(
                 child: TextField(
@@ -380,14 +406,16 @@ class _LoginSheetState extends ConsumerState<LoginSheet>
               style: FilledButton.styleFrom(
                 backgroundColor: AppConstants.brandColor,
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(23)),
+                  borderRadius: BorderRadius.circular(23),
+                ),
               ),
               onPressed: ref.watch(authProvider.select((AuthState s) => s.busy))
                   ? null
                   : _phoneLogin,
-              child: const Text('登 录',
-                  style:
-                      TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+              child: const Text(
+                '登 录',
+                style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
+              ),
             ),
           ),
           const SizedBox(height: 12),
@@ -395,7 +423,9 @@ class _LoginSheetState extends ConsumerState<LoginSheet>
             '登录后可使用喜欢歌曲、评论点赞、我的歌单等功能',
             textAlign: TextAlign.center,
             style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.3), fontSize: 11.5),
+              color: Colors.white.withValues(alpha: 0.3),
+              fontSize: 11.5,
+            ),
           ),
         ],
       ),

@@ -34,15 +34,15 @@ import '../../player/providers/player_providers.dart';
 /// 历史日推可用日期（登录后可拉；失败/未登录回空列表）
 final FutureProvider<List<String>> historyRecommendDatesProvider =
     FutureProvider<List<String>>(
-  (Ref ref) => ref.read(neteaseRepositoryProvider).historyRecommendDates(),
-);
+      (Ref ref) => ref.read(neteaseRepositoryProvider).historyRecommendDates(),
+    );
 
 /// 指定日期的历史日推歌曲
 final FutureProviderFamily<List<Song>, String> historyRecommendSongsProvider =
     FutureProvider.family<List<Song>, String>(
-  (Ref ref, String date) =>
-      ref.read(neteaseRepositoryProvider).historyRecommendSongs(date),
-);
+      (Ref ref, String date) =>
+          ref.read(neteaseRepositoryProvider).historyRecommendSongs(date),
+    );
 
 class DailyHistoryPage extends ConsumerStatefulWidget {
   const DailyHistoryPage({super.key});
@@ -67,10 +67,9 @@ class _DailyHistoryPageState extends ConsumerState<DailyHistoryPage> {
   }
 
   void _playDate(List<Song> songs, String date) {
-    ref.read(playerProvider.notifier).playSongs(
-      <Track>[for (final Song s in songs) s.toTrack()],
-      queueTitle: '历史日推 · $date',
-    );
+    ref.read(playerProvider.notifier).playSongs(<Track>[
+      for (final Song s in songs) s.toTrack(),
+    ], queueTitle: '历史日推 · $date');
   }
 
   @override
@@ -78,8 +77,9 @@ class _DailyHistoryPageState extends ConsumerState<DailyHistoryPage> {
     final bool loggedIn = ref.watch(
       authProvider.select((AuthState s) => s.loggedIn),
     );
-    final AsyncValue<List<String>> dates =
-        ref.watch(historyRecommendDatesProvider);
+    final AsyncValue<List<String>> dates = ref.watch(
+      historyRecommendDatesProvider,
+    );
 
     return MingPage(
       title: '历史日推',
@@ -96,10 +96,7 @@ class _DailyHistoryPageState extends ConsumerState<DailyHistoryPage> {
           : dates.when(
               loading: () => const Center(child: ActivityIndicator(size: 24)),
               error: (Object e, StackTrace _) => Center(
-                child: MingEmpty(
-                  title: '加载失败',
-                  message: '$e\n下拉重试',
-                ),
+                child: MingEmpty(title: '加载失败', message: '$e\n下拉重试'),
               ),
               data: (List<String> list) {
                 if (list.isEmpty) {
@@ -138,8 +135,9 @@ class _HistoryBody extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final AsyncValue<List<Song>> songs =
-        ref.watch(historyRecommendSongsProvider(selected));
+    final AsyncValue<List<Song>> songs = ref.watch(
+      historyRecommendSongsProvider(selected),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -183,13 +181,12 @@ class _HistoryBody extends ConsumerWidget {
         Expanded(
           child: songs.when(
             loading: () => const Center(child: ActivityIndicator(size: 24)),
-            error: (Object e, StackTrace _) =>
-                Center(child: MingEmpty(title: '加载失败', message: '$e')),
+            error: (Object e, StackTrace _) => Center(
+              child: MingEmpty(title: '加载失败', message: '$e'),
+            ),
             data: (List<Song> list) {
               if (list.isEmpty) {
-                return const Center(
-                  child: MingEmpty(title: '当日无推荐歌曲'),
-                );
+                return const Center(child: MingEmpty(title: '当日无推荐歌曲'));
               }
               return ListView.builder(
                 padding: EdgeInsets.fromLTRB(

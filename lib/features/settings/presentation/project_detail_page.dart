@@ -34,11 +34,14 @@ import 'widgets/update_dialog.dart';
 import '../services/app_update_service.dart';
 
 import '../../../core/widgets/app_notify.dart';
+
 /// 从 repoUrl 解析 owner/repo（AppConstants 单一来源，不另写死）
 (String, String) _parseRepoSlug() {
   final Uri u = Uri.parse(AppConstants.repoUrl);
-  final List<String> seg =
-      u.path.split('/').where((String s) => s.isNotEmpty).toList();
+  final List<String> seg = u.path
+      .split('/')
+      .where((String s) => s.isNotEmpty)
+      .toList();
   if (seg.length >= 2) return (seg[0], seg[1]);
   return ('Ming-QWQ520', 'Ming-Music');
 }
@@ -80,13 +83,16 @@ class _GithubProjectPageState extends State<GithubProjectPage> {
     // release 时返回 404（此前 Future.wait 全部失败，整页报
     // 「GitHub API 404」）；仓库信息为必要数据，其余失败静默降级。
     final Object? repo = await _getJson(
-        'https://api.github.com/repos/${_slug.$1}/${_slug.$2}');
+      'https://api.github.com/repos/${_slug.$1}/${_slug.$2}',
+    );
     final Object? release = await _getJson(
-        'https://api.github.com/repos/${_slug.$1}/${_slug.$2}/releases/latest',
-        optional: true);
+      'https://api.github.com/repos/${_slug.$1}/${_slug.$2}/releases/latest',
+      optional: true,
+    );
     final Object? contributors = await _getJson(
-        'https://api.github.com/repos/${_slug.$1}/${_slug.$2}/contributors?per_page=30',
-        optional: true);
+      'https://api.github.com/repos/${_slug.$1}/${_slug.$2}/contributors?per_page=30',
+      optional: true,
+    );
     if (!mounted) return;
     if (repo is! Map<String, Object?>) {
       setState(() {
@@ -99,9 +105,9 @@ class _GithubProjectPageState extends State<GithubProjectPage> {
       _repo = repo;
       _release = release is Map<String, Object?> ? release : null;
       _contributors = contributors is List
-          ? contributors
-              .whereType<Map<String, Object?>>()
-              .toList(growable: false)
+          ? contributors.whereType<Map<String, Object?>>().toList(
+              growable: false,
+            )
           : const <Map<String, Object?>>[];
       _loading = false;
     });
@@ -111,7 +117,10 @@ class _GithubProjectPageState extends State<GithubProjectPage> {
 
   Future<void> _loadReleaseLog() async {
     final List<AppRelease> logs = await AppUpdateService.fetchReleases()
-        .timeout(const Duration(seconds: 25), onTimeout: () => const <AppRelease>[]);
+        .timeout(
+          const Duration(seconds: 25),
+          onTimeout: () => const <AppRelease>[],
+        );
     if (!mounted) return;
     setState(() => _releases = logs);
   }
@@ -122,8 +131,7 @@ class _GithubProjectPageState extends State<GithubProjectPage> {
     if (_checkingUpdate) return;
     setState(() => _checkingUpdate = true);
     try {
-      final AppRelease? latest =
-          await AppUpdateService.fetchLatestRelease();
+      final AppRelease? latest = await AppUpdateService.fetchLatestRelease();
       if (!mounted) return;
       if (latest == null) {
         AppNotify.show('暂未获取到更新信息，请稍后重试');
@@ -159,8 +167,8 @@ class _GithubProjectPageState extends State<GithubProjectPage> {
         final HttpClientRequest req = await client.getUrl(Uri.parse(candidate));
         req.headers.set('Accept', 'application/vnd.github+json');
         final HttpClientResponse resp = await req.close().timeout(
-              const Duration(seconds: 20),
-            );
+          const Duration(seconds: 20),
+        );
         if (resp.statusCode != 200) {
           // 404 等状态：直连与镜像结果一致，属数据本身缺失；镜像成功
           // 返回 200 则取镜像数据（直连被劫持/拦截的常见形态）
@@ -168,8 +176,9 @@ class _GithubProjectPageState extends State<GithubProjectPage> {
             // 直连 404 仍尝试镜像（部分网络劫持会把 200 改写成 404）
             continue;
           }
-          final Object? fail =
-              optional ? null : 'GitHub API ${resp.statusCode}';
+          final Object? fail = optional
+              ? null
+              : 'GitHub API ${resp.statusCode}';
           return fail;
         }
         final String body = await utf8.decodeStream(resp);
@@ -214,25 +223,31 @@ class _GithubProjectPageState extends State<GithubProjectPage> {
               ),
             )
           : _error != null
-              ? Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: <Widget>[
-                      const Icon(Icons.cloud_off_rounded,
-                          size: 44, color: Colors.white24),
-                      const SizedBox(height: 12),
-                      Text('无法获取 GitHub 数据\n$_error',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                              fontSize: 13,
-                              height: 1.6,
-                              color: theme.colorScheme.onSurfaceVariant)),
-                      const SizedBox(height: 14),
-                      OutlinedButton(onPressed: _load, child: const Text('重试')),
-                    ],
+          ? Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  const Icon(
+                    Icons.cloud_off_rounded,
+                    size: 44,
+                    color: Colors.white24,
                   ),
-                )
-              : _buildBody(theme),
+                  const SizedBox(height: 12),
+                  Text(
+                    '无法获取 GitHub 数据\n$_error',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.6,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  OutlinedButton(onPressed: _load, child: const Text('重试')),
+                ],
+              ),
+            )
+          : _buildBody(theme),
     );
   }
 
@@ -314,52 +329,60 @@ class _GithubProjectPageState extends State<GithubProjectPage> {
           children: <Widget>[
             Expanded(
               child: _StatCard(
-                  icon: Icons.star_rounded,
-                  label: 'Stars',
-                  value: _fmtCount(repo['stargazers_count'] as num?)),
+                icon: Icons.star_rounded,
+                label: 'Stars',
+                value: _fmtCount(repo['stargazers_count'] as num?),
+              ),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: _StatCard(
-                  icon: Icons.bug_report_rounded,
-                  label: 'Issues',
-                  value: _fmtCount(repo['open_issues_count'] as num?)),
+                icon: Icons.bug_report_rounded,
+                label: 'Issues',
+                value: _fmtCount(repo['open_issues_count'] as num?),
+              ),
             ),
           ],
         ),
         const SizedBox(height: 16),
 
         // ---- 信息分组行（需求：去除主语言/默认分支/创建时间/最近推送）----
-        _InfoSection(children: <Widget>[
-          _InfoRow(label: '作者', value: '${owner['login'] ?? '未知'}'),
-          _InfoRow(label: '开源协议', value: '${license?['spdx_id'] ?? '未声明'}'),
-          if (_release != null && '$_release' != 'null')
-            _InfoRow(
-              label: '最新发布',
-              value:
-                  '${_release!['tag_name'] ?? '未知'} · ${_fmtDate(_release!['published_at'] as String?)}',
+        _InfoSection(
+          children: <Widget>[
+            _InfoRow(label: '作者', value: '${owner['login'] ?? '未知'}'),
+            _InfoRow(label: '开源协议', value: '${license?['spdx_id'] ?? '未声明'}'),
+            if (_release != null && '$_release' != 'null')
+              _InfoRow(
+                label: '最新发布',
+                value:
+                    '${_release!['tag_name'] ?? '未知'} · ${_fmtDate(_release!['published_at'] as String?)}',
+              ),
+            _InfoLinkRow(
+              label: 'GitHub 仓库',
+              value: '${_slug.$1}/${_slug.$2}',
+              onTap: () =>
+                  _openRepo('${repo['html_url'] ?? AppConstants.repoUrl}'),
             ),
-          _InfoLinkRow(
-            label: 'GitHub 仓库',
-            value: '${_slug.$1}/${_slug.$2}',
-            onTap: () =>
-                _openRepo('${repo['html_url'] ?? AppConstants.repoUrl}'),
-          ),
-          // 检查更新（第十七批需求）：与启动自动检查同套逻辑，
-          // 手动触发不受「跳过此版本」限制
-          _ActionRow(
-            label: '检查更新',
-            value: _checkingUpdate ? '检查中…' : '当前 v${AppConstants.appVersion}',
-            busy: _checkingUpdate,
-            onTap: _checkingUpdate ? null : _checkUpdate,
-          ),
-        ]),
+            // 检查更新（第十七批需求）：与启动自动检查同套逻辑，
+            // 手动触发不受「跳过此版本」限制
+            _ActionRow(
+              label: '检查更新',
+              value: _checkingUpdate
+                  ? '检查中…'
+                  : '当前 v${AppConstants.appVersion}',
+              busy: _checkingUpdate,
+              onTap: _checkingUpdate ? null : _checkUpdate,
+            ),
+          ],
+        ),
 
         // ---- 贡献者（API 列表）----
         if (_contributors.isNotEmpty) ...<Widget>[
           const SizedBox(height: 20),
           _SectionHeader(
-              icon: Icons.groups_rounded, text: '贡献者（${_contributors.length}）'),
+            icon: Icons.groups_rounded,
+            text: '贡献者（${_contributors.length}）',
+          ),
           const SizedBox(height: 8),
           _InfoSection(
             children: <Widget>[
@@ -404,7 +427,9 @@ class _GithubProjectPageState extends State<GithubProjectPage> {
           child: Text(
             '数据实时来自 GitHub API，下拉无刷新 · 点击仓库行可跳转浏览器',
             style: TextStyle(
-                fontSize: 11, color: theme.colorScheme.onSurfaceVariant),
+              fontSize: 11,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
       ],
@@ -412,10 +437,13 @@ class _GithubProjectPageState extends State<GithubProjectPage> {
   }
 
   Widget _logoFallback(ThemeData theme) => Container(
-        color: theme.colorScheme.primaryContainer,
-        child: Icon(Icons.music_note_rounded,
-            size: 46, color: theme.colorScheme.primary),
-      );
+    color: theme.colorScheme.primaryContainer,
+    child: Icon(
+      Icons.music_note_rounded,
+      size: 46,
+      color: theme.colorScheme.primary,
+    ),
+  );
 
   /// 打开仓库（async gap 后仅用 State.context，并先判 State.mounted）
   Future<void> _openRepo(String url) async {
@@ -467,8 +495,9 @@ class _GhImageState extends State<_GhImage> {
             child: const Icon(Icons.person_rounded),
           );
     }
-    final String src =
-        _stage == 0 ? widget.url : 'https://gh-proxy.com/${widget.url}';
+    final String src = _stage == 0
+        ? widget.url
+        : 'https://gh-proxy.com/${widget.url}';
     return Image.network(
       src,
       fit: BoxFit.cover,
@@ -485,8 +514,11 @@ class _GhImageState extends State<_GhImage> {
 // ---------------------------------------------------------------- 子组件
 
 class _StatCard extends StatelessWidget {
-  const _StatCard(
-      {required this.icon, required this.label, required this.value});
+  const _StatCard({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
 
   final IconData icon;
   final String label;
@@ -499,21 +531,30 @@ class _StatCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 12),
         decoration: BoxDecoration(
-          color:
-              theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+          color: theme.colorScheme.surfaceContainerHighest.withValues(
+            alpha: 0.5,
+          ),
           borderRadius: BorderRadius.circular(14),
         ),
         child: Column(
           children: <Widget>[
             Icon(icon, size: 19, color: theme.colorScheme.primary),
             const SizedBox(height: 5),
-            Text(value,
-                style: const TextStyle(
-                    fontSize: 15.5, fontWeight: FontWeight.w800)),
+            Text(
+              value,
+              style: const TextStyle(
+                fontSize: 15.5,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
             const SizedBox(height: 1),
-            Text(label,
-                style: TextStyle(
-                    fontSize: 10.5, color: theme.colorScheme.onSurfaceVariant)),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 10.5,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
           ],
         ),
       ),
@@ -534,8 +575,10 @@ class _SectionHeader extends StatelessWidget {
       children: <Widget>[
         Icon(icon, size: 19, color: theme.colorScheme.primary),
         const SizedBox(width: 8),
-        Text(text,
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+        Text(
+          text,
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+        ),
       ],
     );
   }
@@ -573,11 +616,14 @@ class _InfoRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
         children: <Widget>[
-          Text(label,
-              style: TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w600,
-                  color: theme.colorScheme.onSurfaceVariant)),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w600,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
           const SizedBox(width: 16),
           Expanded(
             child: Text(
@@ -585,8 +631,10 @@ class _InfoRow extends StatelessWidget {
               textAlign: TextAlign.end,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style:
-                  const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+              style: const TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ],
@@ -616,11 +664,14 @@ class _InfoLinkRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 10),
         child: Row(
           children: <Widget>[
-            Text(label,
-                style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
-                    color: theme.colorScheme.onSurfaceVariant)),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
             const SizedBox(width: 16),
             Expanded(
               child: Text(
@@ -629,14 +680,18 @@ class _InfoLinkRow extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w800,
-                    color: theme.colorScheme.primary),
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                  color: theme.colorScheme.primary,
+                ),
               ),
             ),
             const SizedBox(width: 6),
-            Icon(Icons.open_in_new_rounded,
-                size: 16, color: theme.colorScheme.primary),
+            Icon(
+              Icons.open_in_new_rounded,
+              size: 16,
+              color: theme.colorScheme.primary,
+            ),
           ],
         ),
       ),
@@ -678,15 +733,23 @@ class _ContributorRow extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(login,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                    fontSize: 13.5, fontWeight: FontWeight.w700)),
+            child: Text(
+              login,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
           ),
-          Text('$commits 次提交',
-              style: TextStyle(
-                  fontSize: 11.5, color: theme.colorScheme.onSurfaceVariant)),
+          Text(
+            '$commits 次提交',
+            style: TextStyle(
+              fontSize: 11.5,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
         ],
       ),
     );
@@ -717,11 +780,14 @@ class _ActionRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 10),
         child: Row(
           children: <Widget>[
-            Text(label,
-                style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
-                    color: theme.colorScheme.onSurfaceVariant)),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
             const SizedBox(width: 16),
             Expanded(
               child: Text(
@@ -730,9 +796,10 @@ class _ActionRow extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w800,
-                    color: theme.colorScheme.primary),
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                  color: theme.colorScheme.primary,
+                ),
               ),
             ),
             const SizedBox(width: 6),
@@ -743,8 +810,11 @@ class _ActionRow extends StatelessWidget {
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
             else
-              Icon(Icons.refresh_rounded,
-                  size: 18, color: theme.colorScheme.primary),
+              Icon(
+                Icons.refresh_rounded,
+                size: 18,
+                color: theme.colorScheme.primary,
+              ),
           ],
         ),
       ),
@@ -789,7 +859,9 @@ class _ReleaseLogCardState extends State<_ReleaseLogCard> {
                   children: <Widget>[
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 2),
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
                       decoration: BoxDecoration(
                         color: theme.colorScheme.primary,
                         borderRadius: BorderRadius.circular(7),
@@ -797,9 +869,10 @@ class _ReleaseLogCardState extends State<_ReleaseLogCard> {
                       child: Text(
                         widget.release.tagName,
                         style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800),
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -809,20 +882,27 @@ class _ReleaseLogCardState extends State<_ReleaseLogCard> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                            fontSize: 13, fontWeight: FontWeight.w700),
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Text(widget.release.dateText,
-                        style: TextStyle(
-                            fontSize: 11.5,
-                            color: theme.colorScheme.onSurfaceVariant)),
+                    Text(
+                      widget.release.dateText,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                     AnimatedRotation(
                       turns: _expanded ? 0.0 : -0.25,
                       duration: const Duration(milliseconds: 200),
-                      child: Icon(Icons.expand_more_rounded,
-                          size: 18,
-                          color: theme.colorScheme.onSurfaceVariant),
+                      child: Icon(
+                        Icons.expand_more_rounded,
+                        size: 18,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ),
@@ -834,23 +914,34 @@ class _ReleaseLogCardState extends State<_ReleaseLogCard> {
                       data: body.isEmpty ? '（未提供发布说明）' : body,
                       styleSheet: MarkdownStyleSheet(
                         p: TextStyle(
-                            fontSize: 12.5, height: 1.55,
-                            color: theme.colorScheme.onSurface),
+                          fontSize: 12.5,
+                          height: 1.55,
+                          color: theme.colorScheme.onSurface,
+                        ),
                         listBullet: TextStyle(
-                            fontSize: 12.5, height: 1.5,
-                            color: theme.colorScheme.onSurface),
+                          fontSize: 12.5,
+                          height: 1.5,
+                          color: theme.colorScheme.onSurface,
+                        ),
                         h1: TextStyle(
-                            fontSize: 14.5, fontWeight: FontWeight.w800,
-                            color: theme.colorScheme.onSurface),
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w800,
+                          color: theme.colorScheme.onSurface,
+                        ),
                         h2: TextStyle(
-                            fontSize: 14, fontWeight: FontWeight.w800,
-                            color: theme.colorScheme.onSurface),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                          color: theme.colorScheme.onSurface,
+                        ),
                         h3: TextStyle(
-                            fontSize: 13.5, fontWeight: FontWeight.w700,
-                            color: theme.colorScheme.onSurface),
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: theme.colorScheme.onSurface,
+                        ),
                         code: TextStyle(
-                            fontSize: 11.5,
-                            backgroundColor: theme.colorScheme.surface),
+                          fontSize: 11.5,
+                          backgroundColor: theme.colorScheme.surface,
+                        ),
                       ),
                     ),
                   ),
@@ -913,7 +1004,9 @@ class _ReleaseCardState extends State<_ReleaseCard> {
                   children: <Widget>[
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 9, vertical: 3),
+                        horizontal: 9,
+                        vertical: 3,
+                      ),
                       decoration: BoxDecoration(
                         color: theme.colorScheme.primary,
                         borderRadius: BorderRadius.circular(8),
@@ -921,22 +1014,29 @@ class _ReleaseCardState extends State<_ReleaseCard> {
                       child: Text(
                         widget.tag,
                         style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w800),
+                          color: Colors.white,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Text(widget.date,
-                        style: TextStyle(
-                            fontSize: 12,
-                            color: theme.colorScheme.onSurfaceVariant)),
+                    Text(
+                      widget.date,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                     const Spacer(),
                     AnimatedRotation(
                       turns: _expanded ? 0.0 : -0.25,
                       duration: const Duration(milliseconds: 200),
-                      child: Icon(Icons.expand_more_rounded,
-                          size: 20, color: theme.colorScheme.onSurfaceVariant),
+                      child: Icon(
+                        Icons.expand_more_rounded,
+                        size: 20,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ),
@@ -967,8 +1067,9 @@ class _ReleaseCardState extends State<_ReleaseCard> {
                     child: Text(
                       '点击展开发布说明',
                       style: TextStyle(
-                          fontSize: 11,
-                          color: theme.colorScheme.onSurfaceVariant),
+                        fontSize: 11,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
               ],

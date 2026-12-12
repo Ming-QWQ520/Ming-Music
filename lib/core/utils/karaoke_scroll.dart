@@ -57,10 +57,11 @@ double karaokePostSingSettle({
 }) {
   if (!allSung || allSungAt == null) return anchorScrollX;
   if (maxScrollX <= anchorScrollX) return anchorScrollX;
-  final double t = ((position.inMilliseconds - allSungAt.inMilliseconds) /
-          settleDuration.inMilliseconds)
-      .clamp(0.0, 1.0)
-      .toDouble();
+  final double t =
+      ((position.inMilliseconds - allSungAt.inMilliseconds) /
+              settleDuration.inMilliseconds)
+          .clamp(0.0, 1.0)
+          .toDouble();
   return anchorScrollX + (maxScrollX - anchorScrollX) * t;
 }
 

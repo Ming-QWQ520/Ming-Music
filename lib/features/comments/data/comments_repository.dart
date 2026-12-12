@@ -37,8 +37,9 @@ class CommentItem {
 
   static CommentItem fromMap(Map<String, Object?> c) {
     final Object? userRaw = c['user'];
-    final Map<String, Object?> user =
-        userRaw is Map<String, Object?> ? userRaw : const <String, Object?>{};
+    final Map<String, Object?> user = userRaw is Map<String, Object?>
+        ? userRaw
+        : const <String, Object?>{};
     final Object? ipRaw = c['ipLocation'];
     String ip = '';
     if (ipRaw is Map<String, Object?>) {
@@ -48,16 +49,20 @@ class CommentItem {
     }
     ip = ip.isEmpty
         ? ((user['locationInfo'] is Map<String, Object?>
-                ? (user['locationInfo']! as Map<String, Object?>)['location']
-                : null) as String?) ??
-            ''
+                      ? (user['locationInfo']!
+                            as Map<String, Object?>)['location']
+                      : null)
+                  as String?) ??
+              ''
         : ip;
     // VIP 判定：vipRights.redVipLevel / associator.vipLevel > 0
     final Map<String, Object?>? vipRights =
         user['vipRights'] as Map<String, Object?>?;
     final int redVipLevel = safeIntOf(vipRights?['redVipLevel']) ?? 0;
-    final int associatorLevel = safeIntOf(
-            (vipRights?['associator'] as Map<String, Object?>?)?['vipLevel']) ??
+    final int associatorLevel =
+        safeIntOf(
+          (vipRights?['associator'] as Map<String, Object?>?)?['vipLevel'],
+        ) ??
         0;
     return CommentItem(
       commentId: safeIntOf(c['commentId']) ?? 0,
@@ -127,9 +132,9 @@ class CommentsRepository {
     final Object? list = payload['comments'];
     final List<CommentItem> comments = list is List<Object?>
         ? list
-            .whereType<Map<String, Object?>>()
-            .map(CommentItem.fromMap)
-            .toList(growable: false)
+              .whereType<Map<String, Object?>>()
+              .map(CommentItem.fromMap)
+              .toList(growable: false)
         : const <CommentItem>[];
     return CommentPage(
       comments: comments,
@@ -157,12 +162,15 @@ class CommentsRepository {
     };
     if (content != null && content.isNotEmpty) params['content'] = content;
     if (commentId != null) params['commentId'] = '$commentId';
-    final Map<String, Object?> res =
-        await _api.post('/comment', params, throwOnCode: false);
+    final Map<String, Object?> res = await _api.post(
+      '/comment',
+      params,
+      throwOnCode: false,
+    );
     final Map<String, Object?> payload = apiPayload(res);
     return (
       safeIntOf(payload['code']) ?? 0,
-      (payload['message'] as String?) ?? (payload['msg'] as String?) ?? ''
+      (payload['message'] as String?) ?? (payload['msg'] as String?) ?? '',
     );
   }
 
@@ -186,7 +194,7 @@ class CommentsRepository {
     final Map<String, Object?> payload = apiPayload(res);
     return (
       safeIntOf(payload['code']) ?? 0,
-      (payload['message'] as String?) ?? (payload['msg'] as String?) ?? ''
+      (payload['message'] as String?) ?? (payload['msg'] as String?) ?? '',
     );
   }
 }

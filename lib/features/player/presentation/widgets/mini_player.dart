@@ -79,8 +79,7 @@ class _MiniRingProgress extends ConsumerWidget {
         painter: _RingPainter(
           progress,
           stroke: 2.2,
-          progressColor:
-              dominant ?? Colors.white.withValues(alpha: 0.85),
+          progressColor: dominant ?? Colors.white.withValues(alpha: 0.85),
         ),
         size: const Size(44, 44),
       ),
@@ -89,10 +88,7 @@ class _MiniRingProgress extends ConsumerWidget {
 }
 
 class _RingPainter extends CustomPainter {
-  const _RingPainter(this.progress, {
-    required this.stroke,
-    this.progressColor,
-  });
+  const _RingPainter(this.progress, {required this.stroke, this.progressColor});
 
   final double progress;
   final double stroke;

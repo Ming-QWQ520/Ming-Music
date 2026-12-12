@@ -26,14 +26,17 @@ Future<void> openMvPlayer(
   required int mvId,
   required String fallbackTitle,
 }) {
-  return GoRouter.of(context).push<void>(
-    '/mv/$mvId?title=${Uri.encodeComponent(fallbackTitle)}',
-  );
+  return GoRouter.of(
+    context,
+  ).push<void>('/mv/$mvId?title=${Uri.encodeComponent(fallbackTitle)}');
 }
 
 class MvPlayerPage extends ConsumerStatefulWidget {
-  const MvPlayerPage(
-      {super.key, required this.mvId, required this.fallbackTitle});
+  const MvPlayerPage({
+    super.key,
+    required this.mvId,
+    required this.fallbackTitle,
+  });
 
   final int mvId;
   final String fallbackTitle;
@@ -82,8 +85,9 @@ class _MvPlayerPageState extends ConsumerState<MvPlayerPage> {
       if (url.isEmpty) {
         throw Exception('该 MV 暂无可播放的地址（版权或地区限制）');
       }
-      final VideoPlayerController controller =
-          VideoPlayerController.networkUrl(Uri.parse(url));
+      final VideoPlayerController controller = VideoPlayerController.networkUrl(
+        Uri.parse(url),
+      );
       await controller.initialize();
       if (!mounted) {
         await controller.dispose();
@@ -125,8 +129,9 @@ class _MvPlayerPageState extends ConsumerState<MvPlayerPage> {
         });
         _scheduleHide();
       } else {
-        await SystemChrome.setPreferredOrientations(
-            <DeviceOrientation>[DeviceOrientation.portraitUp]);
+        await SystemChrome.setPreferredOrientations(<DeviceOrientation>[
+          DeviceOrientation.portraitUp,
+        ]);
         if (!mounted) return;
         setState(() {
           _landscape = false;
@@ -165,8 +170,9 @@ class _MvPlayerPageState extends ConsumerState<MvPlayerPage> {
   void dispose() {
     _hideTimer?.cancel();
     // 恢复竖屏 + 系统栏（防横屏态直接退出页面后全局方向残留）
-    SystemChrome.setPreferredOrientations(
-        <DeviceOrientation>[DeviceOrientation.portraitUp]);
+    SystemChrome.setPreferredOrientations(<DeviceOrientation>[
+      DeviceOrientation.portraitUp,
+    ]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     _controller?.dispose();
     super.dispose();
@@ -204,8 +210,10 @@ class _MvPlayerPageState extends ConsumerState<MvPlayerPage> {
             child: Row(
               children: <Widget>[
                 IconButton(
-                  icon: const Icon(Icons.arrow_back_rounded,
-                      color: Colors.white),
+                  icon: const Icon(
+                    Icons.arrow_back_rounded,
+                    color: Colors.white,
+                  ),
                   onPressed: () => Navigator.of(context).pop(),
                 ),
                 Expanded(
@@ -214,20 +222,23 @@ class _MvPlayerPageState extends ConsumerState<MvPlayerPage> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600),
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
                 // 需求：MV 播放页横屏播放入口（与返回键同排右上角）
                 IconButton(
                   tooltip: '横屏播放',
-                  icon: const Icon(Icons.fullscreen_rounded,
-                      color: Colors.white, size: 26),
-                  onPressed:
-                      (_controller?.value.isInitialized ?? false)
-                          ? _toggleLandscape
-                          : null,
+                  icon: const Icon(
+                    Icons.fullscreen_rounded,
+                    color: Colors.white,
+                    size: 26,
+                  ),
+                  onPressed: (_controller?.value.isInitialized ?? false)
+                      ? _toggleLandscape
+                      : null,
                 ),
               ],
             ),
@@ -247,9 +258,10 @@ class _MvPlayerPageState extends ConsumerState<MvPlayerPage> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700),
+                    color: Colors.white,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Row(
@@ -260,19 +272,23 @@ class _MvPlayerPageState extends ConsumerState<MvPlayerPage> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.6),
-                            fontSize: 13),
+                          color: Colors.white.withValues(alpha: 0.6),
+                          fontSize: 13,
+                        ),
                       ),
                     ),
-                    Icon(Icons.play_arrow_rounded,
-                        size: 15,
-                        color: Colors.white.withValues(alpha: 0.55)),
+                    Icon(
+                      Icons.play_arrow_rounded,
+                      size: 15,
+                      color: Colors.white.withValues(alpha: 0.55),
+                    ),
                     const SizedBox(width: 2),
                     Text(
                       '${_formatCount(_playCount)}次播放',
                       style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.55),
-                          fontSize: 12),
+                        color: Colors.white.withValues(alpha: 0.55),
+                        fontSize: 12,
+                      ),
                     ),
                   ],
                 ),
@@ -327,8 +343,10 @@ class _MvPlayerPageState extends ConsumerState<MvPlayerPage> {
                     child: Row(
                       children: <Widget>[
                         IconButton(
-                          icon: const Icon(Icons.arrow_back_rounded,
-                              color: Colors.white),
+                          icon: const Icon(
+                            Icons.arrow_back_rounded,
+                            color: Colors.white,
+                          ),
                           onPressed: () => Navigator.of(context).pop(),
                         ),
                         Expanded(
@@ -337,15 +355,19 @@ class _MvPlayerPageState extends ConsumerState<MvPlayerPage> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 15.5,
-                                fontWeight: FontWeight.w600),
+                              color: Colors.white,
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                         IconButton(
                           tooltip: '退出横屏',
-                          icon: const Icon(Icons.fullscreen_exit_rounded,
-                              color: Colors.white, size: 24),
+                          icon: const Icon(
+                            Icons.fullscreen_exit_rounded,
+                            color: Colors.white,
+                            size: 24,
+                          ),
                           onPressed: _toggleLandscape,
                         ),
                       ],
@@ -401,16 +423,20 @@ class _MvPlayerPageState extends ConsumerState<MvPlayerPage> {
             Text(
               _formatDuration(pos),
               style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.75), fontSize: 11.5),
+                color: Colors.white.withValues(alpha: 0.75),
+                fontSize: 11.5,
+              ),
             ),
             Expanded(
               child: SliderTheme(
                 data: SliderTheme.of(context).copyWith(
                   trackHeight: 2.5,
-                  thumbShape:
-                      const RoundSliderThumbShape(enabledThumbRadius: 6),
-                  overlayShape:
-                      const RoundSliderOverlayShape(overlayRadius: 12),
+                  thumbShape: const RoundSliderThumbShape(
+                    enabledThumbRadius: 6,
+                  ),
+                  overlayShape: const RoundSliderOverlayShape(
+                    overlayRadius: 12,
+                  ),
                 ),
                 child: Slider(
                   value: progress.clamp(0.0, 1.0),
@@ -425,7 +451,9 @@ class _MvPlayerPageState extends ConsumerState<MvPlayerPage> {
             Text(
               _formatDuration(dur),
               style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.75), fontSize: 11.5),
+                color: Colors.white.withValues(alpha: 0.75),
+                fontSize: 11.5,
+              ),
             ),
           ],
         );
@@ -438,14 +466,19 @@ class _MvPlayerPageState extends ConsumerState<MvPlayerPage> {
   Widget _buildVideo() {
     if (_loading) {
       return const CircularProgressIndicator(
-          strokeWidth: 2.4, color: AppConstants.brandColor);
+        strokeWidth: 2.4,
+        color: AppConstants.brandColor,
+      );
     }
     if (_error != null) {
       return Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Icon(Icons.videocam_off_rounded,
-              size: 44, color: Colors.white.withValues(alpha: 0.4)),
+          Icon(
+            Icons.videocam_off_rounded,
+            size: 44,
+            color: Colors.white.withValues(alpha: 0.4),
+          ),
           const SizedBox(height: 12),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 32),
@@ -453,7 +486,9 @@ class _MvPlayerPageState extends ConsumerState<MvPlayerPage> {
               _error!,
               textAlign: TextAlign.center,
               style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.55), fontSize: 13),
+                color: Colors.white.withValues(alpha: 0.55),
+                fontSize: 13,
+              ),
             ),
           ),
           const SizedBox(height: 14),
@@ -475,10 +510,7 @@ class _MvPlayerPageState extends ConsumerState<MvPlayerPage> {
     }
     // 竖屏/横屏统一 AspectRatio（contain）：横屏 Stack 铺满下自动
     // 撑到可用区域上限，竖屏 Expanded 内按原始宽高比呈现
-    return AspectRatio(
-      aspectRatio: c.value.aspectRatio,
-      child: VideoPlayer(c),
-    );
+    return AspectRatio(aspectRatio: c.value.aspectRatio, child: VideoPlayer(c));
   }
 
   Widget _buildControlRow() {
@@ -514,16 +546,20 @@ class _MvPlayerPageState extends ConsumerState<MvPlayerPage> {
             Text(
               _formatDuration(pos),
               style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.7), fontSize: 11),
+                color: Colors.white.withValues(alpha: 0.7),
+                fontSize: 11,
+              ),
             ),
             Expanded(
               child: SliderTheme(
                 data: SliderTheme.of(context).copyWith(
                   trackHeight: 2.5,
-                  thumbShape:
-                      const RoundSliderThumbShape(enabledThumbRadius: 6),
-                  overlayShape:
-                      const RoundSliderOverlayShape(overlayRadius: 12),
+                  thumbShape: const RoundSliderThumbShape(
+                    enabledThumbRadius: 6,
+                  ),
+                  overlayShape: const RoundSliderOverlayShape(
+                    overlayRadius: 12,
+                  ),
                 ),
                 child: Slider(
                   value: progress.clamp(0.0, 1.0),
@@ -537,7 +573,9 @@ class _MvPlayerPageState extends ConsumerState<MvPlayerPage> {
             Text(
               _formatDuration(dur),
               style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.7), fontSize: 11),
+                color: Colors.white.withValues(alpha: 0.7),
+                fontSize: 11,
+              ),
             ),
           ],
         );

@@ -34,7 +34,8 @@ Future<T?> showMingSheet<T>(
   bool isDismissible = true,
   String barrierLabel = 'MingMusic sheet',
 }) {
-  final NavigatorState? nav = rootNavigatorKey.currentState ??
+  final NavigatorState? nav =
+      rootNavigatorKey.currentState ??
       Navigator.maybeOf(context, rootNavigator: true);
   // 理论上 rootNavigatorKey 恒非空（MaterialApp.router 挂载）；双保险：
   // 万一极早期调用（Navigator 未挂载）静默放弃，绝不抛异常打断播放流程。
@@ -79,15 +80,13 @@ class GlassSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final bool glass = ref.watch(glassEnabledProvider);
 
-    final Widget content = Padding(
-      padding: padding,
-      child: child,
-    );
+    final Widget content = Padding(padding: padding, child: child);
 
     Widget panel = glass
         ? ClipRRect(
-            borderRadius:
-                BorderRadius.vertical(top: Radius.circular(borderRadius)),
+            borderRadius: BorderRadius.vertical(
+              top: Radius.circular(borderRadius),
+            ),
             child: BackdropFilter(
               filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
               child: _paint(content, glass: true),

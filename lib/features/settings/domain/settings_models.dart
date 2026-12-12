@@ -24,10 +24,10 @@ class BackgroundConfig {
 
   /// 用于 AnimatedSwitcher 的 ValueKey：任一维度变化即触发平滑过渡
   Object get identityKey => switch (type) {
-        BackgroundType.blurCover => 'blurCover',
-        BackgroundType.fluid => 'fluid',
-        BackgroundType.image => 'image-${imagePath ?? 'none'}',
-      };
+    BackgroundType.blurCover => 'blurCover',
+    BackgroundType.fluid => 'fluid',
+    BackgroundType.image => 'image-${imagePath ?? 'none'}',
+  };
 
   BackgroundConfig copyWith({
     BackgroundType? type,
@@ -43,10 +43,10 @@ class BackgroundConfig {
   }
 
   Map<String, Object?> toMap() => <String, Object?>{
-        'type': type.name,
-        'gradientIndex': gradientIndex,
-        'imagePath': imagePath,
-      };
+    'type': type.name,
+    'gradientIndex': gradientIndex,
+    'imagePath': imagePath,
+  };
 
   factory BackgroundConfig.fromMap(Map<Object?, Object?> map) {
     final String typeName = map['type'] as String? ?? 'blurCover';
@@ -74,10 +74,10 @@ enum GlassMode { none, standard, ultra }
 
 extension GlassModeX on GlassMode {
   String get label => switch (this) {
-        GlassMode.none => '关闭',
-        GlassMode.standard => '开启',
-        GlassMode.ultra => '开启',
-      };
+    GlassMode.none => '关闭',
+    GlassMode.standard => '开启',
+    GlassMode.ultra => '开启',
+  };
 
   /// 旧档迁移（第三十二批前为 auto/on/off）：
   /// auto/on 原本开玻璃 → 迁移为标准档；off → 关闭。
@@ -121,9 +121,9 @@ enum LibraryPlaylistLayout { grid, list }
 
 extension LibraryPlaylistLayoutX on LibraryPlaylistLayout {
   String get label => switch (this) {
-        LibraryPlaylistLayout.grid => '宫格',
-        LibraryPlaylistLayout.list => '列表',
-      };
+    LibraryPlaylistLayout.grid => '宫格',
+    LibraryPlaylistLayout.list => '列表',
+  };
 }
 
 /// 玻璃效果标准档的最低降级判定阈值（仅用于低端机能力探测）。
@@ -153,9 +153,9 @@ enum MusicFetchMode { redirectOnly, onDemand }
 
 extension MusicFetchModeX on MusicFetchMode {
   String get label => switch (this) {
-        MusicFetchMode.redirectOnly => '重定向',
-        MusicFetchMode.onDemand => '按需',
-      };
+    MusicFetchMode.redirectOnly => '重定向',
+    MusicFetchMode.onDemand => '按需',
+  };
 
   static MusicFetchMode fromName(String? name) {
     switch (name) {
@@ -193,56 +193,56 @@ enum AudioQuality {
 extension AudioQualityX on AudioQuality {
   /// 选择面板/更多菜单的完整展示名
   String get label => switch (this) {
-        AudioQuality.standard => '标准 (128K)',
-        AudioQuality.higher => '较高 (192K)',
-        AudioQuality.exhigh => '极高 (320K)',
-        AudioQuality.lossless => '无损 FLAC',
-        AudioQuality.hires => 'Hi-Res',
-        AudioQuality.jyeffect => '高清臻音',
-        AudioQuality.dolby => '杜比全景声',
-        AudioQuality.vivid => '臻音全景声',
-        AudioQuality.jymaster => '超清母带',
-        AudioQuality.sky => '沉浸环绕声',
-      };
+    AudioQuality.standard => '标准 (128K)',
+    AudioQuality.higher => '较高 (192K)',
+    AudioQuality.exhigh => '极高 (320K)',
+    AudioQuality.lossless => '无损 FLAC',
+    AudioQuality.hires => 'Hi-Res',
+    AudioQuality.jyeffect => '高清臻音',
+    AudioQuality.dolby => '杜比全景声',
+    AudioQuality.vivid => '臻音全景声',
+    AudioQuality.jymaster => '超清母带',
+    AudioQuality.sky => '沉浸环绕声',
+  };
 
   /// 进度行中央音质胶囊的短名（宽度敏感）
   String get shortLabel => switch (this) {
-        AudioQuality.standard => '标准',
-        AudioQuality.higher => '较高',
-        AudioQuality.exhigh => '极高',
-        AudioQuality.lossless => '无损',
-        AudioQuality.hires => 'Hi-Res',
-        AudioQuality.jyeffect => '臻音',
-        AudioQuality.dolby => '杜比',
-        AudioQuality.vivid => '全景声',
-        AudioQuality.jymaster => '母带',
-        AudioQuality.sky => '环绕声',
-      };
+    AudioQuality.standard => '标准',
+    AudioQuality.higher => '较高',
+    AudioQuality.exhigh => '极高',
+    AudioQuality.lossless => '无损',
+    AudioQuality.hires => 'Hi-Res',
+    AudioQuality.jyeffect => '臻音',
+    AudioQuality.dolby => '杜比',
+    AudioQuality.vivid => '全景声',
+    AudioQuality.jymaster => '母带',
+    AudioQuality.sky => '环绕声',
+  };
 
   String get apiValue => name;
 
   static AudioQuality fromName(String? name) => AudioQuality.values.firstWhere(
-        (AudioQuality q) => q.name == name,
-        orElse: () => AudioQuality.standard,
-      );
+    (AudioQuality q) => q.name == name,
+    orElse: () => AudioQuality.standard,
+  );
 }
 
 /// /song/url/v1 返回的 level（实际下发档位）→ 展示名。
 /// 用于播放设置「音质」项展示当前播放歌曲的**真实品质**
 ///（请求档位因权限回落时与请求值不同，如未登录请求无损实际返回极高）。
 String audioQualityLevelLabel(String? level) => switch (level) {
-      'standard' => '标准',
-      'higher' => '较高',
-      'exhigh' => '极高',
-      'lossless' => '无损',
-      'hires' => 'Hi-Res',
-      'jyeffect' => '高清臻音',
-      'dolby' => '杜比全景声',
-      'vivid' => '臻音全景声',
-      'jymaster' => '超清母带',
-      'sky' => '沉浸环绕声',
-      _ => (level == null || level.isEmpty) ? '' : level,
-    };
+  'standard' => '标准',
+  'higher' => '较高',
+  'exhigh' => '极高',
+  'lossless' => '无损',
+  'hires' => 'Hi-Res',
+  'jyeffect' => '高清臻音',
+  'dolby' => '杜比全景声',
+  'vivid' => '臻音全景声',
+  'jymaster' => '超清母带',
+  'sky' => '沉浸环绕声',
+  _ => (level == null || level.isEmpty) ? '' : level,
+};
 
 /// 采样率 Hz → 展示串：44100 → 44.1kHz / 48000 → 48kHz / 96000 → 96kHz。
 /// 用于播放设置「音质」项展示当前播放歌曲的**真实频率**。

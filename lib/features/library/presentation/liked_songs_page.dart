@@ -22,6 +22,7 @@ import '../../library/domain/track.dart';
 import '../../player/providers/player_providers.dart';
 
 import '../../../core/widgets/app_notify.dart';
+
 class LikedSongsPage extends ConsumerStatefulWidget {
   const LikedSongsPage({super.key});
 
@@ -51,7 +52,8 @@ class _LikedSongsPageState extends ConsumerState<LikedSongsPage> {
       for (int i = 0; i < ids.length; i += 200) {
         final List<int> chunk = ids.sublist(i, (i + 200).clamp(0, ids.length));
         out.addAll(
-            await ref.read(neteaseRepositoryProvider).songDetails(chunk));
+          await ref.read(neteaseRepositoryProvider).songDetails(chunk),
+        );
       }
       if (!mounted) return;
       setState(() => _songs = out);
@@ -109,8 +111,9 @@ class _LikedSongsPageState extends ConsumerState<LikedSongsPage> {
   void _playAll(int index) {
     final List<Song>? songs = _songs;
     if (songs == null || songs.isEmpty) return;
-    final List<Track> tracks =
-        songs.map((Song s) => s.toTrack()).toList(growable: false);
+    final List<Track> tracks = songs
+        .map((Song s) => s.toTrack())
+        .toList(growable: false);
     ref
         .read(playerProvider.notifier)
         .playSongs(tracks, startIndex: index, queueTitle: '我喜欢的音乐');
@@ -126,8 +129,11 @@ class _LikedSongsPageState extends ConsumerState<LikedSongsPage> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: <Widget>[
-                  const Icon(Icons.favorite_border_rounded,
-                      size: 48, color: Colors.white24),
+                  const Icon(
+                    Icons.favorite_border_rounded,
+                    size: 48,
+                    color: Colors.white24,
+                  ),
                   const SizedBox(height: 12),
                   const Text('登录后可查看喜欢的音乐'),
                   const SizedBox(height: 14),
@@ -179,13 +185,20 @@ class _LikedSongsPageState extends ConsumerState<LikedSongsPage> {
                 CircleAvatar(
                   radius: 17,
                   backgroundColor: AppConstants.brandColor,
-                  child: const Icon(Icons.play_arrow_rounded,
-                      color: Colors.white, size: 24),
+                  child: const Icon(
+                    Icons.play_arrow_rounded,
+                    color: Colors.white,
+                    size: 24,
+                  ),
                 ),
                 const SizedBox(width: 10),
-                Text('播放全部 (${songs.length})',
-                    style: const TextStyle(
-                        fontSize: 15, fontWeight: FontWeight.w700)),
+                Text(
+                  '播放全部 (${songs.length})',
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ],
             ),
           ),
@@ -204,7 +217,8 @@ class _LikedSongsPageState extends ConsumerState<LikedSongsPage> {
         // 第十六批需求：底部留出冗余，防 Mini 条遮挡末尾行无法交互
         SliverPadding(
           padding: EdgeInsets.only(
-              bottom: MediaQuery.paddingOf(context).bottom + 96),
+            bottom: MediaQuery.paddingOf(context).bottom + 96,
+          ),
         ),
       ],
     );

@@ -23,8 +23,7 @@ void main() {
           '{"id":1969519579,"url":"http://m801.music.126.net/x.mp3",'
           '"br":320000,"size":8798445,"type":"mp3","fee":8,'
           '"level":"exhigh","sr":48000}';
-      final SongUrlInfo info =
-          SongUrlInfo.fromJson(parseJsonMap(payload));
+      final SongUrlInfo info = SongUrlInfo.fromJson(parseJsonMap(payload));
       expect(info.level, 'exhigh');
       expect(info.sr, 48000);
       expect(info.br, 320000);
@@ -34,8 +33,7 @@ void main() {
     test('缺失 level/sr 的旧结构不崩（字段可空）', () {
       const String payload =
           '{"id":123,"url":"https://m7.music.126.net/y.flac","br":995000}';
-      final SongUrlInfo info =
-          SongUrlInfo.fromJson(parseJsonMap(payload));
+      final SongUrlInfo info = SongUrlInfo.fromJson(parseJsonMap(payload));
       expect(info.level, isNull);
       expect(info.sr, isNull);
     });
@@ -116,10 +114,7 @@ void main() {
     test('lastUserId 键已注册（离线拆分创建/收藏歌单依赖）', () {
       expect(PrefsKeys.lastUserId, 'library.lastUserId');
       // 缓存键与登出清理键保持一致（防漂移）
-      expect(
-        PrefsKeys.libraryUserPlaylistsCache,
-        'library.userPlaylistsCache',
-      );
+      expect(PrefsKeys.libraryUserPlaylistsCache, 'library.userPlaylistsCache');
     });
 
     test('NeteaseUserPlaylist 缓存往返保留 creatorUserId', () {
@@ -130,8 +125,9 @@ void main() {
         trackCount: 12,
         creatorUserId: 192413597,
       );
-      final NeteaseUserPlaylist back =
-          NeteaseUserPlaylist.fromCacheMap(p.toCacheMap());
+      final NeteaseUserPlaylist back = NeteaseUserPlaylist.fromCacheMap(
+        p.toCacheMap(),
+      );
       expect(back.id, 888);
       expect(back.name, '我的离线歌单');
       expect(back.creatorUserId, 192413597);

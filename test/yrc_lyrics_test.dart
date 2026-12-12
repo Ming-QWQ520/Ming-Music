@@ -47,8 +47,9 @@ void main() {
     });
 
     test('容错：非法 JSON 行被丢弃', () {
-      final List<YrcLine> lines =
-          parseYrc('{bad json}\n[100,200](100,200,0)你好');
+      final List<YrcLine> lines = parseYrc(
+        '{bad json}\n[100,200](100,200,0)你好',
+      );
       expect(lines.length, 1);
       expect(lines.single.text, '你好');
     });
@@ -58,24 +59,15 @@ void main() {
     final List<YrcLine> lines = parseYrc(sample);
 
     test('未开始返回 -1', () {
-      expect(
-        activeYrcIndex(lines, const Duration(milliseconds: -2000)),
-        -1,
-      );
+      expect(activeYrcIndex(lines, const Duration(milliseconds: -2000)), -1);
     });
 
     test('命中逐字行', () {
-      expect(
-        activeYrcIndex(lines, const Duration(milliseconds: 13000)),
-        3,
-      );
+      expect(activeYrcIndex(lines, const Duration(milliseconds: 13000)), 3);
     });
 
     test('前奏区间命中占位行', () {
-      expect(
-        activeYrcIndex(lines, const Duration(milliseconds: 6000)),
-        2,
-      );
+      expect(activeYrcIndex(lines, const Duration(milliseconds: 6000)), 2);
     });
   });
 
@@ -84,14 +76,8 @@ void main() {
       final List<YrcLine> lines = parseYrc(sample);
       final YrcWord w = lines[3].words[1];
       expect(w.progress(const Duration(milliseconds: 12900)), 0.0);
-      expect(
-        w.progress(const Duration(milliseconds: 13200)),
-        greaterThan(0),
-      );
-      expect(
-        w.progress(const Duration(milliseconds: 15000)),
-        1.0,
-      );
+      expect(w.progress(const Duration(milliseconds: 13200)), greaterThan(0));
+      expect(w.progress(const Duration(milliseconds: 15000)), 1.0);
     });
   });
 }

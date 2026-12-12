@@ -69,18 +69,18 @@ class _LocalMusicPageState extends ConsumerState<LocalMusicPage> {
   }
 
   List<Track> _asTracks(List<Map<String, Object?>> files) => <Track>[
-        for (final Map<String, Object?> f in files)
-          Track(
-            id: 'local_${f['id']}',
-            title: '${f['title'] ?? '未知曲目'}',
-            artist: '${f['artist'] ?? '未知歌手'}',
-            album: '${f['album'] ?? '本地音乐'}',
-            source: '${f['path'] ?? ''}',
-            durationMs: (f['duration'] as num?)?.toInt(),
-            isNetwork: false,
-            isCustom: false,
-          ),
-      ];
+    for (final Map<String, Object?> f in files)
+      Track(
+        id: 'local_${f['id']}',
+        title: '${f['title'] ?? '未知曲目'}',
+        artist: '${f['artist'] ?? '未知歌手'}',
+        album: '${f['album'] ?? '本地音乐'}',
+        source: '${f['path'] ?? ''}',
+        durationMs: (f['duration'] as num?)?.toInt(),
+        isNetwork: false,
+        isCustom: false,
+      ),
+  ];
 
   void _playAt(int index) {
     final List<Map<String, Object?>>? files = _files;
@@ -114,8 +114,11 @@ class _LocalMusicPageState extends ConsumerState<LocalMusicPage> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: <Widget>[
-                  const Icon(Icons.folder_off_rounded,
-                      size: 46, color: Colors.white24),
+                  const Icon(
+                    Icons.folder_off_rounded,
+                    size: 46,
+                    color: Colors.white24,
+                  ),
                   const SizedBox(height: 12),
                   const Text('需要「音频」权限以扫描本地音乐'),
                   const SizedBox(height: 14),
@@ -164,13 +167,20 @@ class _LocalMusicPageState extends ConsumerState<LocalMusicPage> {
               CircleAvatar(
                 radius: 17,
                 backgroundColor: AppConstants.brandColor,
-                child: const Icon(Icons.play_arrow_rounded,
-                    color: Colors.white, size: 24),
+                child: const Icon(
+                  Icons.play_arrow_rounded,
+                  color: Colors.white,
+                  size: 24,
+                ),
               ),
               const SizedBox(width: 10),
-              Text('播放全部 (${files.length})',
-                  style: const TextStyle(
-                      fontSize: 15, fontWeight: FontWeight.w700)),
+              Text(
+                '播放全部 (${files.length})',
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ],
           ),
         ),
@@ -178,7 +188,8 @@ class _LocalMusicPageState extends ConsumerState<LocalMusicPage> {
           child: ListView.builder(
             // 第十六批：底部留白防 Mini 条遮挡末尾行
             padding: EdgeInsets.only(
-                bottom: MediaQuery.paddingOf(context).bottom + 96),
+              bottom: MediaQuery.paddingOf(context).bottom + 96,
+            ),
             itemCount: files.length,
             itemBuilder: (BuildContext context, int index) {
               final Map<String, Object?> f = files[index];
@@ -187,8 +198,9 @@ class _LocalMusicPageState extends ConsumerState<LocalMusicPage> {
                   width: 46,
                   height: 46,
                   decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerHighest
-                        .withValues(alpha: 0.6),
+                    color: theme.colorScheme.surfaceContainerHighest.withValues(
+                      alpha: 0.6,
+                    ),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: const Icon(Icons.music_note_rounded, size: 22),
@@ -204,15 +216,18 @@ class _LocalMusicPageState extends ConsumerState<LocalMusicPage> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                      fontSize: 12.5,
-                      color: theme.colorScheme.onSurfaceVariant),
+                    fontSize: 12.5,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
                 trailing: Text(
-                  Duration(milliseconds: (f['duration'] as num?)?.toInt() ?? 0)
-                      .clock,
+                  Duration(
+                    milliseconds: (f['duration'] as num?)?.toInt() ?? 0,
+                  ).clock,
                   style: TextStyle(
-                      fontSize: 11.5,
-                      color: theme.colorScheme.onSurfaceVariant),
+                    fontSize: 11.5,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
                 onTap: () => _playAt(index),
               );

@@ -37,19 +37,21 @@ import 'widgets/song_actions_sheet.dart';
 import 'widgets/song_tile.dart';
 
 import '../../../core/widgets/app_notify.dart';
+
 // ---------------------------------------------------------------- 搜索历史
 
 /// 搜索历史（需求：本地持久化，最多 20 条，新词置顶去重）
 final NotifierProvider<SearchHistoryNotifier, List<String>>
-    searchHistoryProvider =
-    NotifierProvider<SearchHistoryNotifier, List<String>>(
-        SearchHistoryNotifier.new);
+searchHistoryProvider = NotifierProvider<SearchHistoryNotifier, List<String>>(
+  SearchHistoryNotifier.new,
+);
 
 class SearchHistoryNotifier extends Notifier<List<String>> {
   @override
   List<String> build() {
-    final String? raw =
-        ref.watch(sharedPreferencesProvider).getString(PrefsKeys.searchHistory);
+    final String? raw = ref
+        .watch(sharedPreferencesProvider)
+        .getString(PrefsKeys.searchHistory);
     if (raw != null && raw.isNotEmpty) {
       try {
         final Object? decoded = jsonDecode(raw);
@@ -77,7 +79,7 @@ class SearchHistoryNotifier extends Notifier<List<String>> {
     if (kw.isEmpty) return;
     final List<String> next = <String>[
       kw,
-      ...state.where((String s) => s != kw)
+      ...state.where((String s) => s != kw),
     ];
     state = next.length > 20 ? next.sublist(0, 20) : next;
     _persist();
@@ -227,9 +229,12 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   void _playAt(int index, {List<Song>? from}) {
     final List<Song> pool = from ?? _songs;
     if (index < 0 || index >= pool.length) return;
-    final List<Track> tracks =
-        pool.map((Song s) => s.toTrack()).toList(growable: false);
-    ref.read(playerProvider.notifier).playSongs(
+    final List<Track> tracks = pool
+        .map((Song s) => s.toTrack())
+        .toList(growable: false);
+    ref
+        .read(playerProvider.notifier)
+        .playSongs(
           tracks,
           startIndex: index,
           queueTitle: '搜索：${_controller.text.trim()}',
@@ -254,10 +259,13 @@ class _SearchPageState extends ConsumerState<SearchPage> {
             hintText: '搜索歌曲、歌手、专辑、MV、用户',
             isDense: true,
             filled: true,
-            fillColor: theme.colorScheme.surfaceContainerHighest
-                .withValues(alpha: 0.6),
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            fillColor: theme.colorScheme.surfaceContainerHighest.withValues(
+              alpha: 0.6,
+            ),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 10,
+            ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(24),
               borderSide: BorderSide.none,
@@ -284,20 +292,23 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         bottom: _showResults
             ? PreferredSize(
                 preferredSize: const Size.fromHeight(46),
-                child: _SearchTypeBar(current: _searchType, onSelect: _switchType),
+                child: _SearchTypeBar(
+                  current: _searchType,
+                  onSelect: _switchType,
+                ),
               )
             : null,
       ),
       body: !_showResults
           ? (_suggest != null && !_suggest!.isEmpty
-              ? _SuggestList(
-                  suggest: _suggest!,
-                  onTap: (String kw) {
-                    _controller.text = kw;
-                    _doSearch(kw);
-                  },
-                )
-              : _SearchHome(onWord: _doSearch))
+                ? _SuggestList(
+                    suggest: _suggest!,
+                    onTap: (String kw) {
+                      _controller.text = kw;
+                      _doSearch(kw);
+                    },
+                  )
+                : _SearchHome(onWord: _doSearch))
           : _buildResults(theme),
     );
   }
@@ -324,7 +335,9 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     final SearchResults? bundle = _bundle;
     if (bundle == null || bundle.isEmpty) {
       return const _MessagePanel(
-          icon: Icons.search_off_rounded, message: '没有找到相关内容');
+        icon: Icons.search_off_rounded,
+        message: '没有找到相关内容',
+      );
     }
     // 第十四批需求：按分类渲染
     switch (_searchType) {
@@ -380,8 +393,9 @@ Widget _songRow(
     key: ValueKey<String>('search_${s.id}_$index'),
     confirmDismiss: (DismissDirection dir) async {
       if (dir == DismissDirection.startToEnd) {
-        final String? err =
-            await ref.read(playerProvider.notifier).insertNext(s.toTrack());
+        final String? err = await ref
+            .read(playerProvider.notifier)
+            .insertNext(s.toTrack());
         if (!context.mounted) return false;
         AppNotify.show(err ?? '已添加至下一首播放：${s.name}');
       } else {
@@ -437,8 +451,9 @@ class _SearchTypeBar extends StatelessWidget {
           return Material(
             color: selected
                 ? AppConstants.brandColor
-                : theme.colorScheme.surfaceContainerHighest
-                    .withValues(alpha: 0.55),
+                : theme.colorScheme.surfaceContainerHighest.withValues(
+                    alpha: 0.55,
+                  ),
             borderRadius: BorderRadius.circular(16),
             child: InkWell(
               borderRadius: BorderRadius.circular(16),
@@ -478,7 +493,8 @@ class _SongResults extends ConsumerWidget {
     return ListView.builder(
       // 第十六批：底部留白防 Mini 条遮挡末尾行（单曲/歌词分类共用）
       padding: EdgeInsets.only(
-          bottom: MediaQuery.paddingOf(context).bottom + 96),
+        bottom: MediaQuery.paddingOf(context).bottom + 96,
+      ),
       itemCount: songs.length,
       itemBuilder: (BuildContext context, int index) {
         final Song s = songs[index];
@@ -507,7 +523,9 @@ class _PlaylistResults extends StatelessWidget {
     return ListView.builder(
       // 第十六批：底部留白防 Mini 条遮挡末尾行
       padding: EdgeInsets.only(
-          top: 6, bottom: MediaQuery.paddingOf(context).bottom + 96),
+        top: 6,
+        bottom: MediaQuery.paddingOf(context).bottom + 96,
+      ),
       itemCount: playlists.length,
       itemBuilder: (BuildContext context, int index) {
         final PlaylistMeta p = playlists[index];
@@ -516,10 +534,12 @@ class _PlaylistResults extends StatelessWidget {
             borderRadius: BorderRadius.circular(8),
             child: CoverImage(src: p.coverUrl, size: 52, radius: 8),
           ),
-          title: Text(p.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 14.5)),
+          title: Text(
+            p.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 14.5),
+          ),
           subtitle: Padding(
             padding: const EdgeInsets.only(top: 2),
             child: Text(
@@ -528,8 +548,9 @@ class _PlaylistResults extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                  fontSize: 12,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant),
+                fontSize: 12,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
           onTap: () => context.push('/playlist/${p.id}'),
@@ -550,24 +571,28 @@ class _AlbumResults extends StatelessWidget {
     return ListView.builder(
       // 第十六批：底部留白防 Mini 条遮挡末尾行
       padding: EdgeInsets.only(
-          top: 6, bottom: MediaQuery.paddingOf(context).bottom + 96),
+        top: 6,
+        bottom: MediaQuery.paddingOf(context).bottom + 96,
+      ),
       itemCount: albums.length,
       itemBuilder: (BuildContext context, int index) {
         final SearchAlbum a = albums[index];
         final String? year = a.publishTime == null || a.publishTime! <= 0
             ? null
-            : DateTime.fromMillisecondsSinceEpoch(a.publishTime!)
-                .year
-                .toString();
+            : DateTime.fromMillisecondsSinceEpoch(
+                a.publishTime!,
+              ).year.toString();
         return ListTile(
           leading: ClipRRect(
             borderRadius: BorderRadius.circular(8),
             child: CoverImage(src: a.picUrl, size: 52, radius: 8),
           ),
-          title: Text(a.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 14.5)),
+          title: Text(
+            a.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 14.5),
+          ),
           subtitle: Padding(
             padding: const EdgeInsets.only(top: 2),
             child: Text(
@@ -579,12 +604,14 @@ class _AlbumResults extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                  fontSize: 12,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant),
+                fontSize: 12,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
-          onTap: () => context
-              .push('/album/${a.id}?name=${Uri.encodeComponent(a.name)}'),
+          onTap: () => context.push(
+            '/album/${a.id}?name=${Uri.encodeComponent(a.name)}',
+          ),
         );
       },
     );
@@ -602,7 +629,11 @@ class _ArtistResults extends StatelessWidget {
     return GridView.builder(
       // 第十六批：底部留白防 Mini 条遮挡末尾行
       padding: EdgeInsets.fromLTRB(
-          16, 12, 16, MediaQuery.paddingOf(context).bottom + 96),
+        16,
+        12,
+        16,
+        MediaQuery.paddingOf(context).bottom + 96,
+      ),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 3,
         childAspectRatio: 0.86,
@@ -614,8 +645,9 @@ class _ArtistResults extends StatelessWidget {
         final SearchArtist a = artists[index];
         return InkWell(
           borderRadius: BorderRadius.circular(14),
-          onTap: () => context
-              .push('/artist/${a.id}?name=${Uri.encodeComponent(a.name)}'),
+          onTap: () => context.push(
+            '/artist/${a.id}?name=${Uri.encodeComponent(a.name)}',
+          ),
           child: Column(
             children: <Widget>[
               CoverImage(src: a.picUrl, size: 92, radius: 46),
@@ -625,7 +657,9 @@ class _ArtistResults extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                    fontSize: 13.5, fontWeight: FontWeight.w600),
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               if (a.alias.isNotEmpty)
                 Text(
@@ -633,8 +667,9 @@ class _ArtistResults extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                      fontSize: 11,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant),
+                    fontSize: 11,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
             ],
           ),
@@ -655,7 +690,9 @@ class _MvResults extends StatelessWidget {
     return ListView.builder(
       // 第十六批：底部留白防 Mini 条遮挡末尾行
       padding: EdgeInsets.only(
-          top: 8, bottom: MediaQuery.paddingOf(context).bottom + 96),
+        top: 8,
+        bottom: MediaQuery.paddingOf(context).bottom + 96,
+      ),
       itemCount: mvs.length,
       itemBuilder: (BuildContext context, int index) {
         final SearchMv m = mvs[index];
@@ -673,13 +710,19 @@ class _MvResults extends StatelessWidget {
                     children: <Widget>[
                       ClipRRect(
                         borderRadius: BorderRadius.circular(9),
-                        child:
-                            CoverImage(src: m.coverUrl, size: 124, radius: 9),
+                        child: CoverImage(
+                          src: m.coverUrl,
+                          size: 124,
+                          radius: 9,
+                        ),
                       ),
                       const Positioned.fill(
                         child: Center(
-                          child: Icon(Icons.play_circle_fill_rounded,
-                              size: 30, color: Colors.white70),
+                          child: Icon(
+                            Icons.play_circle_fill_rounded,
+                            size: 30,
+                            color: Colors.white70,
+                          ),
                         ),
                       ),
                     ],
@@ -690,11 +733,15 @@ class _MvResults extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text(m.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                              fontSize: 14.5, fontWeight: FontWeight.w600)),
+                      Text(
+                        m.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                       const SizedBox(height: 3),
                       Text(
                         <String>[
@@ -705,9 +752,9 @@ class _MvResults extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                            fontSize: 12,
-                            color:
-                                Theme.of(context).colorScheme.onSurfaceVariant),
+                          fontSize: 12,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),
@@ -732,27 +779,33 @@ class _UserResults extends StatelessWidget {
     return ListView.builder(
       // 第十六批：底部留白防 Mini 条遮挡末尾行
       padding: EdgeInsets.only(
-          top: 6, bottom: MediaQuery.paddingOf(context).bottom + 96),
+        top: 6,
+        bottom: MediaQuery.paddingOf(context).bottom + 96,
+      ),
       itemCount: users.length,
       itemBuilder: (BuildContext context, int index) {
         final SearchUser u = users[index];
         return ListTile(
           leading: CoverImage(src: u.avatarUrl, size: 44, radius: 22),
-          title: Text(u.nickname,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 14.5)),
+          title: Text(
+            u.nickname,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 14.5),
+          ),
           subtitle: u.signature.isEmpty
               ? null
               : Padding(
                   padding: const EdgeInsets.only(top: 2),
-                  child: Text(u.signature,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          fontSize: 12,
-                          color:
-                              Theme.of(context).colorScheme.onSurfaceVariant)),
+                  child: Text(
+                    u.signature,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
                 ),
         );
       },
@@ -786,164 +839,204 @@ class _CompositeResults extends ConsumerWidget {
       switch (key) {
         case 'song':
           if (bundle.songs.isEmpty) break;
-          final List<Song> pool =
-              bundle.songs.take(_kSongs).toList(growable: false);
+          final List<Song> pool = bundle.songs
+              .take(_kSongs)
+              .toList(growable: false);
           sections.add(_SectionHeader(title: '单曲', onMore: () => onMore(1)));
           for (int i = 0; i < pool.length; i++) {
-            sections.add(_songRow(
-              context,
-              ref,
-              s: pool[i],
-              index: i,
-              pool: pool,
-              onPlay: () => onPlayAt(i, pool),
-            ));
+            sections.add(
+              _songRow(
+                context,
+                ref,
+                s: pool[i],
+                index: i,
+                pool: pool,
+                onPlay: () => onPlayAt(i, pool),
+              ),
+            );
           }
         case 'playList':
           if (bundle.playlists.isEmpty) break;
           sections.add(_SectionHeader(title: '歌单', onMore: () => onMore(1000)));
           for (final PlaylistMeta p in bundle.playlists.take(_kOthers)) {
-            sections.add(ListTile(
-              dense: true,
-              leading: ClipRRect(
-                borderRadius: BorderRadius.circular(7),
-                child: CoverImage(src: p.coverUrl, size: 44, radius: 7),
-              ),
-              title: Text(p.name,
+            sections.add(
+              ListTile(
+                dense: true,
+                leading: ClipRRect(
+                  borderRadius: BorderRadius.circular(7),
+                  child: CoverImage(src: p.coverUrl, size: 44, radius: 7),
+                ),
+                title: Text(
+                  p.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 13.5)),
-              subtitle: Text(
-                '${p.creator ?? ''} · ${_formatCount(p.playCount ?? 0)}次播放',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontSize: 11.5, color: theme.colorScheme.onSurfaceVariant),
+                  style: const TextStyle(fontSize: 13.5),
+                ),
+                subtitle: Text(
+                  '${p.creator ?? ''} · ${_formatCount(p.playCount ?? 0)}次播放',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                onTap: () => context.push('/playlist/${p.id}'),
               ),
-              onTap: () => context.push('/playlist/${p.id}'),
-            ));
+            );
           }
         case 'artist':
           if (bundle.artists.isEmpty) break;
           sections.add(_SectionHeader(title: '歌手', onMore: () => onMore(100)));
-          final List<SearchArtist> list =
-              bundle.artists.take(6).toList(growable: false);
-          sections.add(SizedBox(
-            height: 118,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              itemCount: list.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 18),
-              itemBuilder: (BuildContext context, int index) {
-                final SearchArtist a = list[index];
-                return InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: () => context.push(
-                      '/artist/${a.id}?name=${Uri.encodeComponent(a.name)}'),
-                  child: SizedBox(
-                    width: 64,
-                    child: Column(
-                      children: <Widget>[
-                        CoverImage(src: a.picUrl, size: 64, radius: 32),
-                        const SizedBox(height: 5),
-                        Text(a.name,
+          final List<SearchArtist> list = bundle.artists
+              .take(6)
+              .toList(growable: false);
+          sections.add(
+            SizedBox(
+              height: 118,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                itemCount: list.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 18),
+                itemBuilder: (BuildContext context, int index) {
+                  final SearchArtist a = list[index];
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => context.push(
+                      '/artist/${a.id}?name=${Uri.encodeComponent(a.name)}',
+                    ),
+                    child: SizedBox(
+                      width: 64,
+                      child: Column(
+                        children: <Widget>[
+                          CoverImage(src: a.picUrl, size: 64, radius: 32),
+                          const SizedBox(height: 5),
+                          Text(
+                            a.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 12)),
-                      ],
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             ),
-          ));
+          );
         case 'album':
           if (bundle.albums.isEmpty) break;
           sections.add(_SectionHeader(title: '专辑', onMore: () => onMore(10)));
           for (final SearchAlbum a in bundle.albums.take(_kOthers)) {
-            sections.add(ListTile(
-              dense: true,
-              leading: ClipRRect(
-                borderRadius: BorderRadius.circular(7),
-                child: CoverImage(src: a.picUrl, size: 44, radius: 7),
-              ),
-              title: Text(a.name,
+            sections.add(
+              ListTile(
+                dense: true,
+                leading: ClipRRect(
+                  borderRadius: BorderRadius.circular(7),
+                  child: CoverImage(src: a.picUrl, size: 44, radius: 7),
+                ),
+                title: Text(
+                  a.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 13.5)),
-              subtitle: Text(a.artist,
+                  style: const TextStyle(fontSize: 13.5),
+                ),
+                subtitle: Text(
+                  a.artist,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                      fontSize: 11.5,
-                      color: theme.colorScheme.onSurfaceVariant)),
-              onTap: () => context
-                  .push('/album/${a.id}?name=${Uri.encodeComponent(a.name)}'),
-            ));
+                    fontSize: 11.5,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                onTap: () => context.push(
+                  '/album/${a.id}?name=${Uri.encodeComponent(a.name)}',
+                ),
+              ),
+            );
           }
         case 'mv':
           if (bundle.mvs.isEmpty) break;
           sections.add(_SectionHeader(title: 'MV', onMore: () => onMore(1004)));
           for (final SearchMv m in bundle.mvs.take(_kOthers)) {
-            sections.add(ListTile(
-              dense: true,
-              leading: SizedBox(
-                width: 76,
-                height: 44,
-                child: Stack(
-                  children: <Widget>[
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(6),
-                      child: CoverImage(src: m.coverUrl, size: 76, radius: 6),
-                    ),
-                    const Positioned.fill(
-                      child: Center(
-                        child: Icon(Icons.play_circle_fill_rounded,
-                            size: 22, color: Colors.white70),
+            sections.add(
+              ListTile(
+                dense: true,
+                leading: SizedBox(
+                  width: 76,
+                  height: 44,
+                  child: Stack(
+                    children: <Widget>[
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(6),
+                        child: CoverImage(src: m.coverUrl, size: 76, radius: 6),
                       ),
-                    ),
-                  ],
+                      const Positioned.fill(
+                        child: Center(
+                          child: Icon(
+                            Icons.play_circle_fill_rounded,
+                            size: 22,
+                            color: Colors.white70,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              title: Text(m.name,
+                title: Text(
+                  m.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 13.5)),
-              subtitle: Text(
-                <String>[
-                  if (m.artistName.isNotEmpty) m.artistName,
-                  if (m.playCount != null) '${_formatCount(m.playCount!)}次播放',
-                ].join(' · '),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontSize: 11.5, color: theme.colorScheme.onSurfaceVariant),
+                  style: const TextStyle(fontSize: 13.5),
+                ),
+                subtitle: Text(
+                  <String>[
+                    if (m.artistName.isNotEmpty) m.artistName,
+                    if (m.playCount != null) '${_formatCount(m.playCount!)}次播放',
+                  ].join(' · '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                onTap: () => context.push(
+                  '/mv/${m.id}?title=${Uri.encodeComponent(m.name)}',
+                ),
               ),
-              onTap: () => context
-                  .push('/mv/${m.id}?title=${Uri.encodeComponent(m.name)}'),
-            ));
+            );
           }
         case 'user':
           if (bundle.users.isEmpty) break;
           sections.add(_SectionHeader(title: '用户', onMore: () => onMore(1002)));
           for (final SearchUser u in bundle.users.take(_kOthers)) {
-            sections.add(ListTile(
-              dense: true,
-              leading: CoverImage(src: u.avatarUrl, size: 38, radius: 19),
-              title: Text(u.nickname,
+            sections.add(
+              ListTile(
+                dense: true,
+                leading: CoverImage(src: u.avatarUrl, size: 38, radius: 19),
+                title: Text(
+                  u.nickname,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 13.5)),
-              subtitle: u.signature.isEmpty
-                  ? null
-                  : Text(u.signature,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
+                  style: const TextStyle(fontSize: 13.5),
+                ),
+                subtitle: u.signature.isEmpty
+                    ? null
+                    : Text(
+                        u.signature,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
                           fontSize: 11.5,
-                          color: theme.colorScheme.onSurfaceVariant)),
-            ));
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+              ),
+            );
           }
         default:
           break; // sim_query / voice / new_mlog 等未知区块不展示
@@ -952,11 +1045,15 @@ class _CompositeResults extends ConsumerWidget {
 
     if (sections.isEmpty) {
       return const _MessagePanel(
-          icon: Icons.search_off_rounded, message: '没有找到相关内容');
+        icon: Icons.search_off_rounded,
+        message: '没有找到相关内容',
+      );
     }
     return ListView(
       padding: EdgeInsets.only(
-          top: 2, bottom: MediaQuery.paddingOf(context).bottom + 96),
+        top: 2,
+        bottom: MediaQuery.paddingOf(context).bottom + 96,
+      ),
       children: sections,
     );
   }
@@ -975,9 +1072,10 @@ class _SectionHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(18, 14, 8, 4),
       child: Row(
         children: <Widget>[
-          Text(title,
-              style:
-                  const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+          Text(
+            title,
+            style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
+          ),
           const Spacer(),
           TextButton(
             style: TextButton.styleFrom(
@@ -988,10 +1086,13 @@ class _SectionHeader extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                Text('更多',
-                    style: TextStyle(
-                        fontSize: 12,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                Text(
+                  '更多',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
                 const Icon(Icons.chevron_right_rounded, size: 16),
               ],
             ),
@@ -1051,10 +1152,9 @@ class _SearchHomeState extends ConsumerState<_SearchHome> {
             label: Text(kw, style: const TextStyle(fontSize: 13)),
             backgroundColor: editing
                 ? AppConstants.brandColor.withValues(alpha: 0.14)
-                : Theme.of(context)
-                    .colorScheme
-                    .surfaceContainerHighest
-                    .withValues(alpha: 0.5),
+                : Theme.of(
+                    context,
+                  ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
             side: BorderSide.none,
             // 编辑态下点词条本体 = 退出编辑态（防误触跳转）
             onPressed: editing
@@ -1080,8 +1180,11 @@ class _SearchHomeState extends ConsumerState<_SearchHome> {
                   shape: BoxShape.circle,
                   border: Border.all(color: Colors.white, width: 1.5),
                 ),
-                child: const Icon(Icons.close_rounded,
-                    size: 13, color: Colors.white),
+                child: const Icon(
+                  Icons.close_rounded,
+                  size: 13,
+                  color: Colors.white,
+                ),
               ),
             ),
           ),
@@ -1096,7 +1199,9 @@ class _SearchHomeState extends ConsumerState<_SearchHome> {
 
     return ListView(
       padding: EdgeInsets.only(
-          top: 6, bottom: MediaQuery.paddingOf(context).bottom + 96),
+        top: 6,
+        bottom: MediaQuery.paddingOf(context).bottom + 96,
+      ),
       children: <Widget>[
         // ---------------- 搜索历史（需求） ----------------
         if (history.isNotEmpty)
@@ -1105,9 +1210,11 @@ class _SearchHomeState extends ConsumerState<_SearchHome> {
             trailing: IconButton(
               tooltip: '清空历史',
               visualDensity: VisualDensity.compact,
-              icon: Icon(Icons.delete_outline_rounded,
-                  size: 19,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant),
+              icon: Icon(
+                Icons.delete_outline_rounded,
+                size: 19,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
               onPressed: () async {
                 final bool? ok = await showDialog<bool>(
                   context: context,
@@ -1116,11 +1223,13 @@ class _SearchHomeState extends ConsumerState<_SearchHome> {
                     content: const Text('确定清空全部搜索历史吗？'),
                     actions: <Widget>[
                       TextButton(
-                          onPressed: () => Navigator.of(ctx).pop(false),
-                          child: const Text('取消')),
+                        onPressed: () => Navigator.of(ctx).pop(false),
+                        child: const Text('取消'),
+                      ),
                       FilledButton(
                         style: FilledButton.styleFrom(
-                            backgroundColor: AppConstants.brandColor),
+                          backgroundColor: AppConstants.brandColor,
+                        ),
                         onPressed: () => Navigator.of(ctx).pop(true),
                         child: const Text('清空'),
                       ),
@@ -1149,8 +1258,10 @@ class _SearchHomeState extends ConsumerState<_SearchHome> {
         hot.maybeWhen(
           data: (List<HotWord> words) {
             if (words.length < 8) return const SizedBox.shrink();
-            final List<HotWord> guess =
-                words.sublist(6, words.length < 14 ? words.length : 12);
+            final List<HotWord> guess = words.sublist(
+              6,
+              words.length < 14 ? words.length : 12,
+            );
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
@@ -1163,12 +1274,15 @@ class _SearchHomeState extends ConsumerState<_SearchHome> {
                     children: <Widget>[
                       for (final HotWord w in guess)
                         ActionChip(
-                          label: Text(w.word,
-                              style: TextStyle(
-                                  fontSize: 13,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant)),
+                          label: Text(
+                            w.word,
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
+                            ),
+                          ),
                           backgroundColor: Theme.of(context)
                               .colorScheme
                               .surfaceContainerHighest
@@ -1206,9 +1320,10 @@ class _HeaderRow extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 14, 12, 12),
       child: Row(
         children: <Widget>[
-          Text(title,
-              style:
-                  const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+          Text(
+            title,
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+          ),
           const Spacer(),
           if (trailing != null) trailing!,
         ],
@@ -1235,8 +1350,10 @@ class _HotChartRail extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // 卡高：小屏至少 520，大屏至多 780，其余随屏幕余量伸缩
-    final double height =
-        (MediaQuery.sizeOf(context).height - 300).clamp(520.0, 780.0);
+    final double height = (MediaQuery.sizeOf(context).height - 300).clamp(
+      520.0,
+      780.0,
+    );
     return SizedBox(
       height: height,
       child: ListView.separated(
@@ -1249,11 +1366,7 @@ class _HotChartRail extends ConsumerWidget {
             return _HotSearchColumn(onWord: onWord);
           }
           final ToplistConf t = kToplists[index - 1];
-          return _ChartColumn(
-            id: t.id,
-            name: t.name,
-            color: Color(t.color),
-          );
+          return _ChartColumn(id: t.id, name: t.name, color: Color(t.color));
         },
       ),
     );
@@ -1287,9 +1400,7 @@ class _HotSearchColumn extends ConsumerWidget {
           return ListView(
             padding: const EdgeInsets.only(bottom: 6),
             children: <Widget>[
-              for (int i = 0;
-                  i < words.length && i < _kChartRowCount;
-                  i++)
+              for (int i = 0; i < words.length && i < _kChartRowCount; i++)
                 _ChartRow(
                   rank: i + 1,
                   text: words[i].word,
@@ -1330,10 +1441,9 @@ class _ChartColumn extends ConsumerWidget {
       onPlay: songs.isEmpty
           ? null
           : () {
-              ref.read(playerProvider.notifier).playSongs(
-                    <Track>[for (final Song s in songs) s.toTrack()],
-                    queueTitle: name,
-                  );
+              ref.read(playerProvider.notifier).playSongs(<Track>[
+                for (final Song s in songs) s.toTrack(),
+              ], queueTitle: name);
             },
       child: state.when(
         loading: () => const _ColumnLoading(),
@@ -1343,19 +1453,19 @@ class _ChartColumn extends ConsumerWidget {
           return ListView(
             padding: const EdgeInsets.only(bottom: 6),
             children: <Widget>[
-              for (int i = 0;
-                  i < songs.length && i < _kChartRowCount;
-                  i++)
+              for (int i = 0; i < songs.length && i < _kChartRowCount; i++)
                 _ChartRow(
                   rank: i + 1,
                   text: songs[i].name,
                   subText: songs[i].artists,
                   onTap: () {
-                    ref.read(playerProvider.notifier).playSongs(
-                      <Track>[for (final Song s in songs) s.toTrack()],
-                      startIndex: i,
-                      queueTitle: name,
-                    );
+                    ref
+                        .read(playerProvider.notifier)
+                        .playSongs(
+                          <Track>[for (final Song s in songs) s.toTrack()],
+                          startIndex: i,
+                          queueTitle: name,
+                        );
                   },
                 ),
             ],
@@ -1395,10 +1505,9 @@ class _ChartCard extends StatelessWidget {
     return Container(
       width: width,
       decoration: BoxDecoration(
-        color: Theme.of(context)
-            .colorScheme
-            .surfaceContainerHighest
-            .withValues(alpha: 0.30),
+        color: Theme.of(
+          context,
+        ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.30),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -1426,7 +1535,9 @@ class _ChartCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                          fontSize: 15.5, fontWeight: FontWeight.w800),
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                   // 「▶ 播放」胶囊（截图同款：灰底圆胶囊，一键播整榜）
@@ -1438,41 +1549,45 @@ class _ChartCard extends StatelessWidget {
                         onTap: onPlay,
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 5),
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
                           decoration: BoxDecoration(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurface
-                                .withValues(alpha: 0.08),
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurface.withValues(alpha: 0.08),
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: <Widget>[
-                              Icon(Icons.play_arrow_rounded,
-                                  size: 15,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurface
-                                      .withValues(alpha: 0.85)),
+                              Icon(
+                                Icons.play_arrow_rounded,
+                                size: 15,
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurface.withValues(alpha: 0.85),
+                              ),
                               const SizedBox(width: 3),
                               Text(
                                 '播放',
                                 style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurface
-                                        .withValues(alpha: 0.85)),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: Theme.of(context).colorScheme.onSurface
+                                      .withValues(alpha: 0.85),
+                                ),
                               ),
                             ],
                           ),
                         ),
                       ),
                     ),
-                  const Icon(Icons.chevron_right_rounded,
-                      size: 17, color: Colors.white38),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    size: 17,
+                    color: Colors.white38,
+                  ),
                 ],
               ),
             ),
@@ -1508,11 +1623,11 @@ class _ChartRow extends StatelessWidget {
   final VoidCallback? onTap;
 
   Color get _rankColor => switch (rank) {
-        1 => const Color(0xFFE2483D),
-        2 => const Color(0xFFFF8A3D),
-        3 => const Color(0xFFF5A623),
-        _ => Colors.white38,
-      };
+    1 => const Color(0xFFE2483D),
+    2 => const Color(0xFFFF8A3D),
+    3 => const Color(0xFFF5A623),
+    _ => Colors.white38,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -1547,25 +1662,22 @@ class _ChartRow extends StatelessWidget {
                       text: text,
                       style: TextStyle(
                         fontSize: 13.5,
-                        fontWeight:
-                            rank <= 3 ? FontWeight.w700 : FontWeight.w400,
-                        color: Theme.of(context)
-                            .colorScheme
-                            .onSurface
+                        fontWeight: rank <= 3
+                            ? FontWeight.w700
+                            : FontWeight.w400,
+                        color: Theme.of(context).colorScheme.onSurface
                             .withValues(alpha: rank <= 3 ? 0.96 : 0.80),
                       ),
                     ),
                     if (subText != null && subText!.isNotEmpty) ...<InlineSpan>[
-                      const WidgetSpan(
-                          child: SizedBox(width: 6)),
+                      const WidgetSpan(child: SizedBox(width: 6)),
                       TextSpan(
                         text: subText,
                         style: TextStyle(
                           fontSize: 12,
-                          color: Theme.of(context)
-                              .colorScheme
-                              .onSurface
-                              .withValues(alpha: 0.38),
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.onSurface.withValues(alpha: 0.38),
                         ),
                       ),
                     ],
@@ -1584,15 +1696,19 @@ class _ChartRow extends StatelessWidget {
                 child: Text(
                   badge!,
                   style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 9.5,
-                      fontWeight: FontWeight.w700),
+                    color: Colors.white,
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ] else if (rising) ...<Widget>[
               const SizedBox(width: 6),
-              const Icon(Icons.north_rounded,
-                  size: 14, color: AppConstants.brandColor),
+              const Icon(
+                Icons.north_rounded,
+                size: 14,
+                color: AppConstants.brandColor,
+              ),
             ],
           ],
         ),
@@ -1662,26 +1778,21 @@ class _SuggestList extends ConsumerWidget {
             song: suggest.directHit!.directHit!,
             onPlay: () {
               final Song s = suggest.directHit!.directHit!;
-              ref.read(playerProvider.notifier).playSongs(
-                    <Track>[s.toTrack()],
-                    queueTitle: '搜索直达：${s.name}',
-                  );
+              ref.read(playerProvider.notifier).playSongs(<Track>[
+                s.toTrack(),
+              ], queueTitle: '搜索直达：${s.name}');
             },
           ),
         // ---- 歌手卡（web 联想第 0 位歌手，圆形头像，点击进歌手页） ----
         for (final SearchArtist a in suggest.artists)
           _SuggestArtistCard(artist: a),
-        if (suggest.directHit?.directHit != null ||
-            suggest.artists.isNotEmpty)
+        if (suggest.directHit?.directHit != null || suggest.artists.isNotEmpty)
           const Divider(height: 10, indent: 16, endIndent: 16),
         // ---- 补全词行（需求第二十四批：/search/suggest/mobile 官方
         // 补全词，highLightInfo 红色分段高亮，无类型徽标，与网易云 App
         // 联想列表同源同观感） ----
         for (final SuggestWord w in words)
-          _SuggestWordRow(
-            word: w,
-            onTap: () => onTap(w.keyword),
-          ),
+          _SuggestWordRow(word: w, onTap: () => onTap(w.keyword)),
         // ---- 相关搜索 ----
         if (suggest.recs.isNotEmpty) ...<Widget>[
           Padding(
@@ -1736,7 +1847,9 @@ class _DirectHitCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                        fontSize: 15, fontWeight: FontWeight.w700),
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   const SizedBox(height: 2),
                   Text(
@@ -1744,8 +1857,9 @@ class _DirectHitCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                        fontSize: 12,
-                        color: theme.colorScheme.onSurfaceVariant),
+                      fontSize: 12,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ],
               ),
@@ -1760,13 +1874,19 @@ class _DirectHitCard extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  const Icon(Icons.play_arrow_rounded,
-                      size: 16, color: AppConstants.brandColor),
-                  Text('播放',
-                      style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                          color: AppConstants.brandColor)),
+                  const Icon(
+                    Icons.play_arrow_rounded,
+                    size: 16,
+                    color: AppConstants.brandColor,
+                  ),
+                  Text(
+                    '播放',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppConstants.brandColor,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -1787,8 +1907,9 @@ class _SuggestArtistCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return InkWell(
-      onTap: () => context
-          .push('/artist/${artist.id}?name=${Uri.encodeComponent(artist.name)}'),
+      onTap: () => context.push(
+        '/artist/${artist.id}?name=${Uri.encodeComponent(artist.name)}',
+      ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 7, 16, 7),
         child: Row(
@@ -1804,7 +1925,9 @@ class _SuggestArtistCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                        fontSize: 14.5, fontWeight: FontWeight.w600),
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   // 副标题（联想演示同款）：别名 + 音乐/专辑作品数
                   //（接口不返回粉丝数，不虚构）
@@ -1820,16 +1943,16 @@ class _SuggestArtistCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                          fontSize: 12,
-                          color: theme.colorScheme.onSurfaceVariant),
+                        fontSize: 12,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                 ],
               ),
             ),
             const SizedBox(width: 8),
             Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
               decoration: BoxDecoration(
                 color: AppConstants.brandColor.withValues(alpha: 0.13),
                 borderRadius: BorderRadius.circular(6),
@@ -1837,9 +1960,10 @@ class _SuggestArtistCard extends StatelessWidget {
               child: const Text(
                 '歌手',
                 style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
-                    color: AppConstants.brandColor),
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppConstants.brandColor,
+                ),
               ),
             ),
           ],
@@ -1866,8 +1990,7 @@ class _SuggestWordRow extends StatelessWidget {
           text: seg.text,
           style: TextStyle(
             fontSize: 14.5,
-            fontWeight:
-                seg.highlighted ? FontWeight.w600 : FontWeight.w400,
+            fontWeight: seg.highlighted ? FontWeight.w600 : FontWeight.w400,
             color: seg.highlighted
                 ? AppConstants.brandColor
                 : theme.colorScheme.onSurface,
@@ -1877,8 +2000,7 @@ class _SuggestWordRow extends StatelessWidget {
       if (word.segments.isEmpty)
         TextSpan(
           text: word.keyword,
-          style: TextStyle(
-              fontSize: 14.5, color: theme.colorScheme.onSurface),
+          style: TextStyle(fontSize: 14.5, color: theme.colorScheme.onSurface),
         ),
     ];
     return ListTile(
@@ -1886,14 +2008,16 @@ class _SuggestWordRow extends StatelessWidget {
       title: RichText(
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        text: TextSpan(children: spans, style: DefaultTextStyle.of(context).style),
+        text: TextSpan(
+          children: spans,
+          style: DefaultTextStyle.of(context).style,
+        ),
       ),
       dense: true,
       trailing: word.tag == null
           ? null
           : Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
               decoration: BoxDecoration(
                 color: AppConstants.brandColor.withValues(alpha: 0.13),
                 borderRadius: BorderRadius.circular(6),
@@ -1901,9 +2025,10 @@ class _SuggestWordRow extends StatelessWidget {
               child: Text(
                 word.tag!,
                 style: const TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
-                    color: AppConstants.brandColor),
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppConstants.brandColor,
+                ),
               ),
             ),
       onTap: onTap,
@@ -1937,21 +2062,27 @@ class _SearchSwipeBg extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           if (alignRight) ...<Widget>[
-            Text(label,
-                style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600)),
+            Text(
+              label,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
             const SizedBox(width: 6),
           ],
           Icon(icon, color: Colors.white, size: 20),
           if (!alignRight) ...<Widget>[
             const SizedBox(width: 6),
-            Text(label,
-                style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600)),
+            Text(
+              label,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ],
         ],
       ),
@@ -1977,9 +2108,11 @@ class _MessagePanel extends StatelessWidget {
           const SizedBox(height: 10),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 32),
-            child: Text(message,
-                textAlign: TextAlign.center,
-                style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
+            child: Text(
+              message,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+            ),
           ),
           if (action != null) ...<Widget>[
             const SizedBox(height: 12),

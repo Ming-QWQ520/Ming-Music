@@ -20,6 +20,7 @@ import '../../settings/providers/settings_providers.dart'
 import '../../../core/widgets/sheet_host.dart' show showMingSheet;
 
 import '../../../core/widgets/app_notify.dart';
+
 /// 打开「添加至歌单」弹窗。返回操作结果（关闭弹窗后 toast）。
 Future<void> showAddToPlaylistSheet(
   BuildContext context,
@@ -76,14 +77,21 @@ class _AddToPlaylistSheetState extends ConsumerState<_AddToPlaylistSheet> {
       final List<NeteaseUserPlaylist> all = await ref
           .read(neteaseAuthRepositoryProvider)
           .userPlaylists(auth.profile!.userId)
-          .then((List<NeteaseUserPlaylist> list) => list
-              .where((NeteaseUserPlaylist p) =>
-                  p.creatorUserId == auth.profile!.userId)
-              .toList(growable: false));
+          .then(
+            (List<NeteaseUserPlaylist> list) => list
+                .where(
+                  (NeteaseUserPlaylist p) =>
+                      p.creatorUserId == auth.profile!.userId,
+                )
+                .toList(growable: false),
+          );
       if (!mounted) return;
       // 第十六批需求：上次使用的歌单置顶（本地记忆，不改云端排序）
       _lastUsedId =
-          ref.read(sharedPreferencesProvider).getInt(PrefsKeys.addToPlaylistLast) ?? 0;
+          ref
+              .read(sharedPreferencesProvider)
+              .getInt(PrefsKeys.addToPlaylistLast) ??
+          0;
       final List<NeteaseUserPlaylist> ordered = <NeteaseUserPlaylist>[
         for (final NeteaseUserPlaylist p in all)
           if (_lastUsedId > 0 && p.id == _lastUsedId) p,
@@ -100,7 +108,9 @@ class _AddToPlaylistSheetState extends ConsumerState<_AddToPlaylistSheet> {
     if (_busyId != null) return;
     setState(() => _busyId = playlistId);
     try {
-      await ref.read(neteaseRepositoryProvider).playlistTracks(
+      await ref
+          .read(neteaseRepositoryProvider)
+          .playlistTracks(
             playlistId: playlistId,
             trackIds: widget.trackIds,
             add: true,
@@ -150,8 +160,9 @@ class _AddToPlaylistSheetState extends ConsumerState<_AddToPlaylistSheet> {
     if (name == null || name.isEmpty) return;
     setState(() => _creating = true);
     try {
-      final int id =
-          await ref.read(neteaseRepositoryProvider).playlistCreate(name);
+      final int id = await ref
+          .read(neteaseRepositoryProvider)
+          .playlistCreate(name);
       if (!mounted) return;
       await _addTo(id, name);
     } catch (e) {
@@ -191,8 +202,9 @@ class _AddToPlaylistSheetState extends ConsumerState<_AddToPlaylistSheet> {
               alignment: Alignment.centerLeft,
               child: Text(
                 '添加到歌单',
-                style: theme.textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w700),
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ),
@@ -200,75 +212,88 @@ class _AddToPlaylistSheetState extends ConsumerState<_AddToPlaylistSheet> {
             child: _error != null
                 ? Padding(
                     padding: const EdgeInsets.all(24),
-                    child: Text(_error!,
-                        style: TextStyle(
-                            color: theme.colorScheme.onSurfaceVariant,
-                            fontSize: 13.5)),
+                    child: Text(
+                      _error!,
+                      style: TextStyle(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontSize: 13.5,
+                      ),
+                    ),
                   )
                 : _mine == null
-                    ? const Center(
-                        child: SizedBox(
-                          width: 26,
-                          height: 26,
-                          child: CircularProgressIndicator(strokeWidth: 2.4),
-                        ),
-                      )
-                    : ListView(
-                        shrinkWrap: true,
-                        padding: const EdgeInsets.only(bottom: 20),
-                        children: <Widget>[
-                          ListTile(
-                            leading: Container(
-                              width: 44,
-                              height: 44,
-                              decoration: BoxDecoration(
-                                color:
-                                    theme.colorScheme.surfaceContainerHighest,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: _creating
-                                  ? const Padding(
-                                      padding: EdgeInsets.all(12),
-                                      child: CircularProgressIndicator(
-                                          strokeWidth: 2.2),
-                                    )
-                                  : const Icon(Icons.add_rounded, size: 24),
-                            ),
-                            title: const Text('新建歌单',
-                                style: TextStyle(fontSize: 15)),
-                            onTap: _creating ? null : _createNew,
+                ? const Center(
+                    child: SizedBox(
+                      width: 26,
+                      height: 26,
+                      child: CircularProgressIndicator(strokeWidth: 2.4),
+                    ),
+                  )
+                : ListView(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.only(bottom: 20),
+                    children: <Widget>[
+                      ListTile(
+                        leading: Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.surfaceContainerHighest,
+                            borderRadius: BorderRadius.circular(8),
                           ),
-                          for (final NeteaseUserPlaylist p in _mine!)
-                            ListTile(
-                              leading: CoverImage(
-                                  src: p.coverUrl, size: 44, radius: 8),
-                              title: Text(p.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 15)),
-                              subtitle: Text(
-                                  p.id == _lastUsedId
-                                      ? '${p.trackCount}首 · 上次添加'
-                                      : '${p.trackCount}首',
-                                  style: TextStyle(
-                                      fontSize: 11.5,
-                                      color: p.id == _lastUsedId
-                                          ? AppConstants.brandColor
-                                          : theme.colorScheme.onSurfaceVariant)),
-                              trailing: _busyId == p.id
-                                  ? const SizedBox(
-                                      width: 18,
-                                      height: 18,
-                                      child: CircularProgressIndicator(
-                                          strokeWidth: 2),
-                                    )
-                                  : null,
-                              onTap: _busyId == null
-                                  ? () => _addTo(p.id, p.name)
-                                  : null,
-                            ),
-                        ],
+                          child: _creating
+                              ? const Padding(
+                                  padding: EdgeInsets.all(12),
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.2,
+                                  ),
+                                )
+                              : const Icon(Icons.add_rounded, size: 24),
+                        ),
+                        title: const Text(
+                          '新建歌单',
+                          style: TextStyle(fontSize: 15),
+                        ),
+                        onTap: _creating ? null : _createNew,
                       ),
+                      for (final NeteaseUserPlaylist p in _mine!)
+                        ListTile(
+                          leading: CoverImage(
+                            src: p.coverUrl,
+                            size: 44,
+                            radius: 8,
+                          ),
+                          title: Text(
+                            p.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 15),
+                          ),
+                          subtitle: Text(
+                            p.id == _lastUsedId
+                                ? '${p.trackCount}首 · 上次添加'
+                                : '${p.trackCount}首',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: p.id == _lastUsedId
+                                  ? AppConstants.brandColor
+                                  : theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          trailing: _busyId == p.id
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : null,
+                          onTap: _busyId == null
+                              ? () => _addTo(p.id, p.name)
+                              : null,
+                        ),
+                    ],
+                  ),
           ),
         ],
       ),

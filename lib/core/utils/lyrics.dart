@@ -27,8 +27,10 @@ List<LyricLine> parseLrc(String raw) {
     final Iterable<RegExpMatch> tags = _tagExp.allMatches(line);
     if (tags.isEmpty) continue;
 
-    final String text =
-        line.substring(tags.last.end).trim().replaceAll(_curlyQuoteExp, "'");
+    final String text = line
+        .substring(tags.last.end)
+        .trim()
+        .replaceAll(_curlyQuoteExp, "'");
     if (text.isEmpty) continue;
 
     for (final RegExpMatch m in tags) {

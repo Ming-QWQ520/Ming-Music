@@ -22,8 +22,6 @@ abstract final class MingGlyphs {
   /// 我的：人形 —— 头部圆 + 肩部弧线。
   static const Glyph profile = Glyph(<GlyphShape>[
     GlyphCircle(12, 8.2, 3.6),
-    GlyphPath(
-      'M 4.9 20.2 c 0 -3.93 3.18 -7.1 7.1 -7.1 s 7.1 3.17 7.1 7.1',
-    ),
+    GlyphPath('M 4.9 20.2 c 0 -3.93 3.18 -7.1 7.1 -7.1 s 7.1 3.17 7.1 7.1'),
   ]);
 }

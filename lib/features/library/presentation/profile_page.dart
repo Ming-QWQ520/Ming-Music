@@ -31,6 +31,7 @@ import '../../library/domain/track.dart';
 import '../../player/providers/player_providers.dart';
 
 import '../../../core/widgets/app_notify.dart';
+
 class ProfilePage extends ConsumerStatefulWidget {
   const ProfilePage({super.key});
 
@@ -120,9 +121,12 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
 
   void unawaitedRefresh() {
     final NeteaseAuthRepository repo = ref.read(neteaseAuthRepositoryProvider);
-    repo.yunbeiInfo().then((NeteaseYunbeiInfo info) {
-      if (mounted) setState(() => _yunbei = info);
-    }).catchError((Object _) {});
+    repo
+        .yunbeiInfo()
+        .then((NeteaseYunbeiInfo info) {
+          if (mounted) setState(() => _yunbei = info);
+        })
+        .catchError((Object _) {});
   }
 
   // ---------------------------------------------------------------- build
@@ -142,7 +146,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
               const SizedBox(height: 12),
               FilledButton(
                 style: FilledButton.styleFrom(
-                    backgroundColor: AppConstants.brandColor),
+                  backgroundColor: AppConstants.brandColor,
+                ),
                 onPressed: () => showLoginSheet(context),
                 child: const Text('立即登录'),
               ),
@@ -158,8 +163,10 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 20,
-        title: const Text('个人主页',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+        title: const Text(
+          '个人主页',
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+        ),
         actions: <Widget>[
           Padding(
             padding: const EdgeInsets.only(right: 16),
@@ -174,11 +181,15 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                       width: 14,
                       height: 14,
                       child: CircularProgressIndicator(
-                          strokeWidth: 2, color: Colors.white))
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
                   : const Icon(Icons.edit_calendar_rounded, size: 15),
-              label: const Text('签到',
-                  style:
-                      TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+              label: const Text(
+                '签到',
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+              ),
             ),
           ),
         ],
@@ -236,8 +247,8 @@ class _UserCard extends ConsumerWidget {
     final AuthState auth = ref.watch(authProvider);
     final String vipText = (auth.vip?.isVip ?? false)
         ? (auth.vip!.redVipLevel > 0
-            ? '黑胶 VIP·${auth.vip!.redVipLevel}'
-            : '黑胶 VIP')
+              ? '黑胶 VIP·${auth.vip!.redVipLevel}'
+              : '黑胶 VIP')
         : (profile.isVip ? 'VIP' : '');
     final List<String> facts = <String>[
       if ((detail?.createDays ?? 0) > 0) '已加入 ${detail!.createDays} 天',
@@ -276,27 +287,34 @@ class _UserCard extends ConsumerWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                                fontSize: 19, fontWeight: FontWeight.w800),
+                              fontSize: 19,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
                         ),
                         if (vipText.isNotEmpty) ...<Widget>[
                           const SizedBox(width: 6),
                           Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 6, vertical: 2),
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
                             decoration: BoxDecoration(
-                              gradient: const LinearGradient(colors: <Color>[
-                                Color(0xFFB8873B),
-                                Color(0xFFE8B45C),
-                              ]),
+                              gradient: const LinearGradient(
+                                colors: <Color>[
+                                  Color(0xFFB8873B),
+                                  Color(0xFFE8B45C),
+                                ],
+                              ),
                               borderRadius: BorderRadius.circular(5),
                             ),
                             child: Text(
                               vipText,
                               style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w800),
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                           ),
                         ],
@@ -327,16 +345,21 @@ class _UserCard extends ConsumerWidget {
               children: <Widget>[
                 for (final String f in facts)
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: Text(f,
-                        style: TextStyle(
-                            fontSize: 11,
-                            color: Colors.white.withValues(alpha: 0.72))),
+                    child: Text(
+                      f,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Colors.white.withValues(alpha: 0.72),
+                      ),
+                    ),
                   ),
               ],
             ),
@@ -357,8 +380,9 @@ class _ListenStatsCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData theme = Theme.of(context);
-    final int listenSeconds =
-        ref.watch(authProvider.select((AuthState s) => s.listenSeconds));
+    final int listenSeconds = ref.watch(
+      authProvider.select((AuthState s) => s.listenSeconds),
+    );
     final String listenText = _formatListen(listenSeconds);
     // 局部提升：final 字段无法自动空提升，先落到局部变量
     final NeteaseLevel? lv = level;
@@ -374,13 +398,18 @@ class _ListenStatsCard extends ConsumerWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              Icon(Icons.headphones_rounded,
-                  size: 16, color: theme.colorScheme.onSurfaceVariant),
+              Icon(
+                Icons.headphones_rounded,
+                size: 16,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
               const SizedBox(width: 6),
               Text(
                 listenText.isEmpty ? '累计听歌时长加载中…' : '累计听歌 $listenText',
                 style: const TextStyle(
-                    fontSize: 13.5, fontWeight: FontWeight.w600),
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ],
           ),
@@ -388,11 +417,14 @@ class _ListenStatsCard extends ConsumerWidget {
             const SizedBox(height: 10),
             Row(
               children: <Widget>[
-                Text('Lv.${lv.level}',
-                    style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        color: AppConstants.brandColor)),
+                Text(
+                  'Lv.${lv.level}',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: AppConstants.brandColor,
+                  ),
+                ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: ClipRRect(
@@ -407,10 +439,13 @@ class _ListenStatsCard extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(width: 10),
-                Text('${lv.progress}%',
-                    style: TextStyle(
-                        fontSize: 11,
-                        color: theme.colorScheme.onSurfaceVariant)),
+                Text(
+                  '${lv.progress}%',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
               ],
             ),
           ],
@@ -468,11 +503,7 @@ class _SignBenefitsCard extends StatelessWidget {
 }
 
 class _Chip extends StatelessWidget {
-  const _Chip({
-    required this.icon,
-    required this.label,
-    required this.hint,
-  });
+  const _Chip({required this.icon, required this.label, required this.hint});
 
   final IconData icon;
   final String label;
@@ -490,15 +521,22 @@ class _Chip extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(label,
-                    style: const TextStyle(
-                        fontSize: 12.5, fontWeight: FontWeight.w700)),
-                Text(hint,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                        fontSize: 10.5,
-                        color: theme.colorScheme.onSurfaceVariant)),
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  hint,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
               ],
             ),
           ),
@@ -519,8 +557,10 @@ class _SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: Text(text,
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+      child: Text(
+        text,
+        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+      ),
     );
   }
 }
@@ -571,8 +611,9 @@ class _PlaylistScroller extends ConsumerWidget {
                   Text(
                     '${p.trackCount}首',
                     style: TextStyle(
-                        fontSize: 10.5,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant),
+                      fontSize: 10.5,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ],
               ),
@@ -603,10 +644,13 @@ class _RecentColumn extends ConsumerWidget {
             if (items != null && items!.isNotEmpty)
               GestureDetector(
                 onTap: () => context.push('/recent-songs'),
-                child: Text('全部',
-                    style: TextStyle(
-                        fontSize: 11.5,
-                        color: theme.colorScheme.onSurfaceVariant)),
+                child: Text(
+                  '全部',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
               ),
           ],
         ),
@@ -638,10 +682,13 @@ class _WeekRankColumn extends ConsumerWidget {
             if (items != null && items!.isNotEmpty)
               GestureDetector(
                 onTap: () => context.push('/listen-rank'),
-                child: Text('全部',
-                    style: TextStyle(
-                        fontSize: 11.5,
-                        color: theme.colorScheme.onSurfaceVariant)),
+                child: Text(
+                  '全部',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
               ),
           ],
         ),
@@ -666,9 +713,9 @@ class _MiniSongRow extends ConsumerWidget {
     final Song s = record.song;
     return InkWell(
       borderRadius: BorderRadius.circular(8),
-      onTap: () => ref
-          .read(playerProvider.notifier)
-          .playSongs(<Track>[s.toTrack()], queueTitle: '单曲播放'),
+      onTap: () => ref.read(playerProvider.notifier).playSongs(<Track>[
+        s.toTrack(),
+      ], queueTitle: '单曲播放'),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 5),
         child: Row(
@@ -693,17 +740,21 @@ class _MiniSongRow extends ConsumerWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                        fontSize: 10.5,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant),
+                      fontSize: 10.5,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ],
               ),
             ),
             if (record.score > 0)
-              Text('${record.score}次',
-                  style: TextStyle(
-                      fontSize: 10,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant)),
+              Text(
+                '${record.score}次',
+                style: TextStyle(
+                  fontSize: 10,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
           ],
         ),
       ),
@@ -723,7 +774,9 @@ class _MiniSkeleton extends StatelessWidget {
           width: 18,
           height: 18,
           child: CircularProgressIndicator(
-              strokeWidth: 2, color: AppConstants.brandColor),
+            strokeWidth: 2,
+            color: AppConstants.brandColor,
+          ),
         ),
       ),
     );
@@ -742,8 +795,9 @@ class _EmptyHint extends StatelessWidget {
       child: Text(
         text,
         style: TextStyle(
-            fontSize: 12,
-            color: Theme.of(context).colorScheme.onSurfaceVariant),
+          fontSize: 12,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
       ),
     );
   }

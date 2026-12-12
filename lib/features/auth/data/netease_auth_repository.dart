@@ -28,14 +28,14 @@ class NeteaseVipInfo {
     if (raw is! Map<String, Object?>) return null;
     final int associatorLevel =
         ((raw['associator'] as Map<String, Object?>?)?['vipLevel'] as num?)
-                ?.toInt() ??
-            0;
+            ?.toInt() ??
+        0;
     final bool isVip = raw['isVip'] == true || associatorLevel > 0;
     if (!isVip) return null;
     final int redVipLevel = (raw['redVipLevel'] as num?)?.toInt() ?? 0;
     final Object? expire =
         (raw['associator'] as Map<String, Object?>?)?['expireTime'] ??
-            (raw['musicPackage'] as Map<String, Object?>?)?['expireTime'];
+        (raw['musicPackage'] as Map<String, Object?>?)?['expireTime'];
     String expireText = '';
     if (expire is num && expire > 0) {
       final DateTime d = DateTime.fromMillisecondsSinceEpoch(expire.toInt());
@@ -43,7 +43,10 @@ class NeteaseVipInfo {
           '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
     }
     return NeteaseVipInfo(
-        isVip: isVip, redVipLevel: redVipLevel, expireText: expireText);
+      isVip: isVip,
+      redVipLevel: redVipLevel,
+      expireText: expireText,
+    );
   }
 }
 
@@ -74,13 +77,13 @@ class NeteaseProfile {
 
   /// 本地资料缓存用（离线恢复登录态）
   Map<String, Object?> toMap() => <String, Object?>{
-        'userId': userId,
-        'nickname': nickname,
-        'avatarUrl': avatarUrl,
-        'signature': signature,
-        'backgroundUrl': backgroundUrl,
-        'vipType': vipType,
-      };
+    'userId': userId,
+    'nickname': nickname,
+    'avatarUrl': avatarUrl,
+    'signature': signature,
+    'backgroundUrl': backgroundUrl,
+    'vipType': vipType,
+  };
 
   static NeteaseProfile? fromMap(Object? raw, {Object? account}) {
     if (raw is! Map<String, Object?>) return null;
@@ -161,14 +164,14 @@ class NeteaseUserPlaylist {
 
   /// 本地缓存序列化（第十七批需求：我的页歌单重启直显）
   Map<String, Object?> toCacheMap() => <String, Object?>{
-        'id': id,
-        'name': name,
-        'coverImgUrl': coverUrl,
-        'trackCount': trackCount,
-        'userId': creatorUserId,
-        'playCount': playCount,
-        'description': description,
-      };
+    'id': id,
+    'name': name,
+    'coverImgUrl': coverUrl,
+    'trackCount': trackCount,
+    'userId': creatorUserId,
+    'playCount': playCount,
+    'description': description,
+  };
 
   /// 从缓存反序列化（与 toCacheMap 对成；fromMap 兼容官方 JSON 结构）
   static NeteaseUserPlaylist fromCacheMap(Map<String, Object?> j) =>
@@ -212,8 +215,8 @@ class NeteaseUserDetail {
     final int createTimeMs = (raw['createTime'] as num?)?.toInt() ?? 0;
     final int days = createTimeMs > 0
         ? DateTime.now()
-            .difference(DateTime.fromMillisecondsSinceEpoch(createTimeMs))
-            .inDays
+              .difference(DateTime.fromMillisecondsSinceEpoch(createTimeMs))
+              .inDays
         : 0;
     return NeteaseUserDetail(
       signature: (raw['signature'] as String?) ?? '',
@@ -226,10 +229,10 @@ class NeteaseUserDetail {
   }
 
   String get genderLabel => switch (gender) {
-        1 => '男',
-        2 => '女',
-        _ => '',
-      };
+    1 => '男',
+    2 => '女',
+    _ => '',
+  };
 }
 
 /// 云贝信息（/yunbei/info）
@@ -243,8 +246,9 @@ class NeteaseYunbeiInfo {
     final Object? data = j['data'] is Map<String, Object?> ? j['data'] : j;
     final Map<String, Object?> m =
         data as Map<String, Object?>? ?? const <String, Object?>{};
-    final Object? user =
-        m['userPoint'] is Map<String, Object?> ? m['userPoint'] : m;
+    final Object? user = m['userPoint'] is Map<String, Object?>
+        ? m['userPoint']
+        : m;
     final Map<String, Object?> p =
         user as Map<String, Object?>? ?? const <String, Object?>{};
     return NeteaseYunbeiInfo(
@@ -256,15 +260,19 @@ class NeteaseYunbeiInfo {
 
 /// VIP 成长值（/vip/growthpoint）
 class NeteaseVipGrowth {
-  const NeteaseVipGrowth(
-      {this.growthPoint = 0, this.level = 0, this.levelName = ''});
+  const NeteaseVipGrowth({
+    this.growthPoint = 0,
+    this.level = 0,
+    this.levelName = '',
+  });
 
   final int growthPoint;
   final int level;
   final String levelName;
 
   static NeteaseVipGrowth fromMap(Map<String, Object?> j) {
-    final Object? userLevel = j['userLevel'] ??
+    final Object? userLevel =
+        j['userLevel'] ??
         (j['data'] is Map<String, Object?>
             ? (j['data'] as Map<String, Object?>)['userLevel']
             : null);
@@ -455,15 +463,18 @@ class NeteaseAuthRepository {
       throwOnCode: false,
     );
     return NeteaseUserDetail.fromMap(
-        apiPayload(res)['profile'] ?? apiPayload(res));
+      apiPayload(res)['profile'] ?? apiPayload(res),
+    );
   }
 
   // -------------------------------------------------------- signin (Zephyr)
 
   /// 每日签到（/daily_signin，type=0 安卓端）。重复签到服务端返回 -2
   Future<int> dailySignin() async {
-    final Map<String, Object?> res =
-        await _api.get('/daily_signin', const <String, String>{'type': '0'});
+    final Map<String, Object?> res = await _api.get(
+      '/daily_signin',
+      const <String, String>{'type': '0'},
+    );
     return (res['code'] as num?)?.toInt() ?? 0;
   }
 
@@ -556,11 +567,10 @@ class NeteaseAuthRepository {
 
   /// 喜欢 / 取消喜欢歌曲（需登录）
   Future<bool> likeSong(int id, {required bool like}) async {
-    final Map<String, Object?> res = await _api.get(
-      '/like',
-      <String, String>{'id': '$id', 'like': like ? 'true' : 'false'},
-      throwOnCode: false,
-    );
+    final Map<String, Object?> res = await _api.get('/like', <String, String>{
+      'id': '$id',
+      'like': like ? 'true' : 'false',
+    }, throwOnCode: false);
     final Map<String, Object?> payload = apiPayload(res);
     return (payload['code'] ?? res['code']) == 200;
   }

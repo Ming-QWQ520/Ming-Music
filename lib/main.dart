@@ -41,7 +41,8 @@ Future<void> main() async {
   await Diag.init();
   Diag.milestone('binding ready');
   Diag.log(
-      '设备: ${Platform.operatingSystem} ${Platform.operatingSystemVersion}');
+    '设备: ${Platform.operatingSystem} ${Platform.operatingSystemVersion}',
+  );
 
   // 0.5) 全局 HTTP User-Agent 覆写（网易 CDN 403 的全局兑底）：
   // 网易 CDN 对 Dart 默认 UA（Dart/x.x）风控 403 —— 任何遗漏 UA 的
@@ -51,8 +52,9 @@ Future<void> main() async {
 
   // 1) 沉浸式边到边布局（失败仅影响观感，不阻塞）
   try {
-    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge)
-        .timeout(const Duration(seconds: 3));
+    await SystemChrome.setEnabledSystemUIMode(
+      SystemUiMode.edgeToEdge,
+    ).timeout(const Duration(seconds: 3));
   } catch (e) {
     Diag.log('edgeToEdge 失败（忽略）: $e');
   }
@@ -61,9 +63,9 @@ Future<void> main() async {
   // 1.5) 全局默认竖屏（需求第十六批：横屏播放仅在全屏播放页开放 ——
   // 进入播放页临时解锁全部方向，退出恢复竖屏；失败仅影响方向策略）
   try {
-    await SystemChrome.setPreferredOrientations(
-      <DeviceOrientation>[DeviceOrientation.portraitUp],
-    );
+    await SystemChrome.setPreferredOrientations(<DeviceOrientation>[
+      DeviceOrientation.portraitUp,
+    ]);
   } catch (e) {
     Diag.log('竖屏锁定失败（忽略）: $e');
   }
@@ -75,8 +77,9 @@ Future<void> main() async {
   // visibleForTesting，生产代码改用平台接口直接注入，语义相同）。
   SharedPreferences prefs;
   try {
-    prefs = await SharedPreferences.getInstance()
-        .timeout(const Duration(seconds: 5));
+    prefs = await SharedPreferences.getInstance().timeout(
+      const Duration(seconds: 5),
+    );
   } catch (e) {
     Diag.log('SharedPreferences 异常，降级为内存存储: $e');
     SharedPreferencesStorePlatform.instance =
@@ -90,8 +93,9 @@ Future<void> main() async {
   //    电话铃声打断时自动淡出暂停、被打断恢复后继续播放。
   //    just_audio 检测到 audio_session 依赖后自动接管焦点事件。
   try {
-    final AudioSession session =
-        await AudioSession.instance.timeout(const Duration(seconds: 3));
+    final AudioSession session = await AudioSession.instance.timeout(
+      const Duration(seconds: 3),
+    );
     await session
         .configure(const AudioSessionConfiguration.music())
         .timeout(const Duration(seconds: 3));
@@ -142,7 +146,8 @@ Future<void> main() async {
     } catch (e2, st2) {
       Diag.log('裸内核构造也失败: $e2');
       Diag.log(
-          '  stack(首5帧): ${st2.toString().split('\n').take(5).join(' | ')}');
+        '  stack(首5帧): ${st2.toString().split('\n').take(5).join(' | ')}',
+      );
       rethrow;
     }
   }
@@ -211,7 +216,8 @@ class _MingMusicBootstrapState extends ConsumerState<_MingMusicBootstrap> {
         } catch (e, st) {
           Diag.log('restoreQueue 异常: $e');
           Diag.log(
-              '  stack(首5帧): ${st.toString().split('\n').take(5).join(' | ')}');
+            '  stack(首5帧): ${st.toString().split('\n').take(5).join(' | ')}',
+          );
         }
       }();
     });

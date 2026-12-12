@@ -19,9 +19,7 @@ import 'package:ming_music/features/settings/providers/settings_providers.dart';
 
 ProviderContainer _container(SharedPreferences prefs) {
   final ProviderContainer container = ProviderContainer(
-    overrides: <Override>[
-      sharedPreferencesProvider.overrideWithValue(prefs),
-    ],
+    overrides: <Override>[sharedPreferencesProvider.overrideWithValue(prefs)],
   );
   return container;
 }
@@ -54,19 +52,17 @@ void main() {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       final SharedPreferences prefs = await SharedPreferences.getInstance();
       final ProviderContainer container = _container(prefs);
-      container.read(dockGlassStyleProvider.notifier).set(
-            pri.DockGlassPreset.crystal,
-          );
-      container.read(dockFrostAmountProvider.notifier).set(0.55);
       container
-          .read(dockRefractionAmountProvider.notifier)
-          .set(0.60);
-      expect(
-        prefs.getString(PrefsKeys.dockGlassStyle),
-        'crystal',
-      );
+          .read(dockGlassStyleProvider.notifier)
+          .set(pri.DockGlassPreset.crystal);
+      container.read(dockFrostAmountProvider.notifier).set(0.55);
+      container.read(dockRefractionAmountProvider.notifier).set(0.60);
+      expect(prefs.getString(PrefsKeys.dockGlassStyle), 'crystal');
       expect(prefs.getDouble(PrefsKeys.dockFrostAmount), 0.55);
-      expect(prefs.getDouble(PrefsKeys.dockRefractionAmount), closeTo(0.6, 1e-9));
+      expect(
+        prefs.getDouble(PrefsKeys.dockRefractionAmount),
+        closeTo(0.6, 1e-9),
+      );
       container.dispose();
 
       // 同一 prefs 重建 → 读回（持久化生效）
@@ -77,10 +73,7 @@ void main() {
         pri.DockGlassPreset.crystal,
       );
       expect(container2.read(dockFrostAmountProvider), 0.55);
-      expect(
-        container2.read(dockRefractionAmountProvider),
-        closeTo(0.6, 1e-9),
-      );
+      expect(container2.read(dockRefractionAmountProvider), closeTo(0.6, 1e-9));
     });
 
     test('脏数据（超范围数值/未知样式名）回默认', () async {
@@ -110,8 +103,7 @@ void main() {
       expect(container.read(navigationDockGlassStyleProvider), isNull);
     });
 
-    test('玻璃开 + prism 磨砂 → prism 胶囊语义（refraction=1/frost=0）',
-        () async {
+    test('玻璃开 + prism 磨砂 → prism 胶囊语义（refraction=1/frost=0）', () async {
       SharedPreferences.setMockInitialValues(<String, Object>{
         PrefsKeys.glassPref: 'standard',
       });
@@ -119,8 +111,9 @@ void main() {
       final ProviderContainer container = _container(prefs);
       addTearDown(container.dispose);
 
-      final pri.NavigationDockGlassStyle? style =
-          container.read(navigationDockGlassStyleProvider);
+      final pri.NavigationDockGlassStyle? style = container.read(
+        navigationDockGlassStyleProvider,
+      );
       expect(style, isNotNull);
       expect(style!.isCrystal, isFalse);
       expect(style.preset, pri.DockGlassPreset.prism);
@@ -139,8 +132,9 @@ void main() {
       final ProviderContainer container = _container(prefs);
       addTearDown(container.dispose);
 
-      final pri.NavigationDockGlassStyle? style =
-          container.read(navigationDockGlassStyleProvider);
+      final pri.NavigationDockGlassStyle? style = container.read(
+        navigationDockGlassStyleProvider,
+      );
       expect(style, isNotNull);
       expect(style!.isCrystal, isTrue);
       expect(style.preset, pri.DockGlassPreset.crystal);

@@ -37,8 +37,9 @@ class _RecentSongsPageState extends ConsumerState<RecentSongsPage> {
       _items = null;
     });
     try {
-      final List<PlayRecordSong> items =
-          await ref.read(neteaseRepositoryProvider).recentSongs(limit: 100);
+      final List<PlayRecordSong> items = await ref
+          .read(neteaseRepositoryProvider)
+          .recentSongs(limit: 100);
       if (!mounted) return;
       setState(() => _items = items);
     } catch (e) {
@@ -48,9 +49,9 @@ class _RecentSongsPageState extends ConsumerState<RecentSongsPage> {
   }
 
   List<Track> _asTracks() => <Track>[
-        for (final PlayRecordSong r in _items ?? const <PlayRecordSong>[])
-          r.song.toTrack(),
-      ];
+    for (final PlayRecordSong r in _items ?? const <PlayRecordSong>[])
+      r.song.toTrack(),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -62,8 +63,11 @@ class _RecentSongsPageState extends ConsumerState<RecentSongsPage> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: <Widget>[
-                  const Icon(Icons.history_rounded,
-                      size: 48, color: Colors.white24),
+                  const Icon(
+                    Icons.history_rounded,
+                    size: 48,
+                    color: Colors.white24,
+                  ),
                   const SizedBox(height: 12),
                   const Text('登录后可查看最近播放'),
                   const SizedBox(height: 14),
@@ -87,10 +91,13 @@ class _RecentSongsPageState extends ConsumerState<RecentSongsPage> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            Text('加载失败：$_error',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant)),
+            Text(
+              '加载失败：$_error',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
             const SizedBox(height: 12),
             OutlinedButton(onPressed: _load, child: const Text('重试')),
           ],
@@ -127,13 +134,20 @@ class _RecentSongsPageState extends ConsumerState<RecentSongsPage> {
                 CircleAvatar(
                   radius: 17,
                   backgroundColor: AppConstants.brandColor,
-                  child: const Icon(Icons.play_arrow_rounded,
-                      color: Colors.white, size: 24),
+                  child: const Icon(
+                    Icons.play_arrow_rounded,
+                    color: Colors.white,
+                    size: 24,
+                  ),
                 ),
                 const SizedBox(width: 10),
-                Text('播放全部 (${items.length})',
-                    style: const TextStyle(
-                        fontSize: 15, fontWeight: FontWeight.w700)),
+                Text(
+                  '播放全部 (${items.length})',
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ],
             ),
           ),
@@ -144,7 +158,9 @@ class _RecentSongsPageState extends ConsumerState<RecentSongsPage> {
             final Song s = items[index].song;
             return SongTile(
               song: s,
-              onPlay: () => ref.read(playerProvider.notifier).playSongs(
+              onPlay: () => ref
+                  .read(playerProvider.notifier)
+                  .playSongs(
                     _asTracks(),
                     startIndex: index,
                     queueTitle: '最近播放',
@@ -158,7 +174,8 @@ class _RecentSongsPageState extends ConsumerState<RecentSongsPage> {
         // 第十六批需求：底部留出冗余，防 Mini 条遮挡末尾行无法交互
         SliverPadding(
           padding: EdgeInsets.only(
-              bottom: MediaQuery.paddingOf(context).bottom + 96),
+            bottom: MediaQuery.paddingOf(context).bottom + 96,
+          ),
         ),
       ],
     );

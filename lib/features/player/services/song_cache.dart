@@ -150,9 +150,12 @@ class SongCacheService {
       if (decoded is! Map<String, Object?>) {
         return const <String, Map<String, Object?>>{};
       }
-      return decoded.map<String, Map<String, Object?>>((String k, Object? v) =>
-          MapEntry<String, Map<String, Object?>>(
-              k, v is Map<String, Object?> ? v : const <String, Object?>{}));
+      return decoded.map<String, Map<String, Object?>>(
+        (String k, Object? v) => MapEntry<String, Map<String, Object?>>(
+          k,
+          v is Map<String, Object?> ? v : const <String, Object?>{},
+        ),
+      );
     } catch (_) {
       return const <String, Map<String, Object?>>{};
     }
@@ -163,7 +166,9 @@ class SongCacheService {
   /// 会留下半截 JSON，下次解析失败即整表清零（歌名/封面全部丢失的
   /// 隐性根因之一）。先写临时文件再 rename，rename 同目录内原子生效。
   Future<void> _writeMeta(
-      Directory dir, Map<String, Map<String, Object?>> meta) async {
+    Directory dir,
+    Map<String, Map<String, Object?>> meta,
+  ) async {
     try {
       final File f = File(_metaPath(dir));
       final File tmp = File('${_metaPath(dir)}.tmp');
@@ -201,7 +206,8 @@ class SongCacheService {
         'title': pick(title, 'title'),
         'artist': pick(artist, 'artist'),
         'cover': pick(cover, 'cover'),
-        'at': (old['at'] as num?)?.toInt() ??
+        'at':
+            (old['at'] as num?)?.toInt() ??
             DateTime.now().millisecondsSinceEpoch,
       };
       await _writeMeta(dir, meta);
@@ -253,8 +259,7 @@ class SongCacheService {
         try {
           found.add((
             path: e.path,
-            level: name.substring(
-                prefix.length, name.length - '.done'.length),
+            level: name.substring(prefix.length, name.length - '.done'.length),
             at: e.lastModifiedSync(),
           ));
         } catch (_) {}
@@ -266,7 +271,8 @@ class SongCacheService {
         if (idx < 0 || reqIdx < 0) return 1 << 30; // 档位名不可识别：最后兜底
         if (idx == reqIdx) return 0; // 精确命中
         return idx > reqIdx
-            ? idx - reqIdx // 更高档：距离越小越优
+            ? idx -
+                  reqIdx // 更高档：距离越小越优
             : 1000 + (reqIdx - idx); // 更低档：次优（离线可播优先）
       }
 
@@ -381,19 +387,22 @@ class SongCacheService {
         // 规范键 = `${songId}_$level`（与 saveEntryMeta/removeEntry 一致）
         final String key = keyFor(songId, level);
         final Map<String, Object?> m = meta[key] ?? const <String, Object?>{};
-        out.add(CacheEntry(
-          key: key,
-          songId: songId,
-          level: level,
-          path: e.path,
-          sizeBytes: e.lengthSync(),
-          cachedAt: DateTime.fromMillisecondsSinceEpoch(
+        out.add(
+          CacheEntry(
+            key: key,
+            songId: songId,
+            level: level,
+            path: e.path,
+            sizeBytes: e.lengthSync(),
+            cachedAt: DateTime.fromMillisecondsSinceEpoch(
               (m['at'] as num?)?.toInt() ??
-                  e.lastModifiedSync().millisecondsSinceEpoch),
-          title: (m['title'] as String?) ?? '',
-          artist: (m['artist'] as String?) ?? '',
-          cover: (m['cover'] as String?) ?? '',
-        ));
+                  e.lastModifiedSync().millisecondsSinceEpoch,
+            ),
+            title: (m['title'] as String?) ?? '',
+            artist: (m['artist'] as String?) ?? '',
+            cover: (m['cover'] as String?) ?? '',
+          ),
+        );
       }
     } catch (_) {}
     out.sort((CacheEntry a, CacheEntry b) => b.cachedAt.compareTo(a.cachedAt));
@@ -524,17 +533,16 @@ class SongCacheService {
         try {
           final FileStat st = e.statSync();
           if (st.type != FileSystemEntityType.file) continue;
-          files.add(_CacheMeta(
-            path: e.path,
-            size: st.size,
-            lastUsedAt: st.modified,
-          ));
+          files.add(
+            _CacheMeta(path: e.path, size: st.size, lastUsedAt: st.modified),
+          );
           total += st.size;
         } catch (_) {}
       }
       if (total <= _maxTotalBytes) return;
       files.sort(
-          (_CacheMeta a, _CacheMeta b) => a.lastUsedAt.compareTo(b.lastUsedAt));
+        (_CacheMeta a, _CacheMeta b) => a.lastUsedAt.compareTo(b.lastUsedAt),
+      );
       final int beforePrune = total;
       for (final _CacheMeta m in files) {
         if (total <= _maxTotalBytes) break;
@@ -556,7 +564,8 @@ class SongCacheService {
                     .replaceAll('.done', ''),
           };
           final List<String> orphans = <String>[
-            for (final String k in meta.keys) if (!alive.contains(k)) k,
+            for (final String k in meta.keys)
+              if (!alive.contains(k)) k,
           ];
           if (orphans.isNotEmpty) {
             for (final String k in orphans) {

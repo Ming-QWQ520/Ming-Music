@@ -20,8 +20,8 @@ class ParsedLyrics {
     this.lrcLines = const <LyricLine>[],
     this.translations = const <int, String>{},
     this.romanizations = const <int, String>{},
-  })  : _transKeys = translations.keys.toList()..sort(),
-        _romaKeys = romanizations.keys.toList()..sort();
+  }) : _transKeys = translations.keys.toList()..sort(),
+       _romaKeys = romanizations.keys.toList()..sort();
 
   /// 默认空对象（歌词未加载/加载失败/无曲目）
   static final ParsedLyrics empty = ParsedLyrics();
@@ -92,14 +92,16 @@ class ParsedLyrics {
 /// 歌词原始数据（按网易云歌曲 id 缓存）
 final FutureProviderFamily<LyricData, int> lyricDataProvider =
     FutureProvider.family<LyricData, int>((Ref ref, int songId) {
-  return ref.read(neteaseRepositoryProvider).lyric(songId);
-});
+      return ref.read(neteaseRepositoryProvider).lyric(songId);
+    });
 
 /// 当前曲目的已解析歌词
-final Provider<ParsedLyrics> currentLyricsProvider =
-    Provider<ParsedLyrics>((Ref ref) {
+final Provider<ParsedLyrics> currentLyricsProvider = Provider<ParsedLyrics>((
+  Ref ref,
+) {
   final int? songId = ref.watch(
-      playerProvider.select((PlayerState s) => s.currentTrack?.neteaseId));
+    playerProvider.select((PlayerState s) => s.currentTrack?.neteaseId),
+  );
   if (songId == null) return ParsedLyrics.empty;
 
   final AsyncValue<LyricData> async = ref.watch(lyricDataProvider(songId));
@@ -142,8 +144,9 @@ final Provider<ParsedLyrics> currentLyricsProvider =
           );
         }
       }
-      final List<LyricLine> lines =
-          data.hasLrc ? parseLrc(data.lrcText!) : const <LyricLine>[];
+      final List<LyricLine> lines = data.hasLrc
+          ? parseLrc(data.lrcText!)
+          : const <LyricLine>[];
       return ParsedLyrics(
         lrcLines: lines,
         translations: translationsOf(),

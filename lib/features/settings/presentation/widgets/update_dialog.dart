@@ -54,8 +54,8 @@ class _UpdateDialogState extends State<_UpdateDialog> {
     if (Platform.isWindows || Platform.isLinux) {
       try {
         final Uri url = Uri.parse(
-            'https://github.com/${AppConstants.repoUrl
-                .replaceAll(RegExp(r'https?://github.com/'), '')}/releases/latest');
+          'https://github.com/${AppConstants.repoUrl.replaceAll(RegExp(r'https?://github.com/'), '')}/releases/latest',
+        );
         if (Platform.isWindows) {
           await Process.run('cmd', <String>['/c', 'start', '', url.toString()]);
         } else {
@@ -64,15 +64,15 @@ class _UpdateDialogState extends State<_UpdateDialog> {
         if (mounted) Navigator.of(context).pop();
       } catch (e) {
         if (mounted) {
-          setState(() => _error =
-              '请到 GitHub Releases 页面手动下载: $e');
+          setState(() => _error = '请到 GitHub Releases 页面手动下载: $e');
         }
       }
       return;
     }
     try {
       final AppReleaseAsset? asset = await AppUpdateService.pickAssetForDevice(
-          widget.release.assets);
+        widget.release.assets,
+      );
       if (!mounted) return;
       if (asset == null) {
         setState(() => _error = '该版本未提供可安装的 APK 附件');
@@ -108,8 +108,10 @@ class _UpdateDialogState extends State<_UpdateDialog> {
   Future<void> _skipThisVersion() async {
     try {
       final SharedPreferences prefs = await SharedPreferences.getInstance();
-      await prefs.setString(PrefsKeys.updaterSkippedVersion,
-          widget.release.tagName);
+      await prefs.setString(
+        PrefsKeys.updaterSkippedVersion,
+        widget.release.tagName,
+      );
     } catch (_) {
       // 存储失败时仅当本次「跳过」处理
     }
@@ -131,14 +133,18 @@ class _UpdateDialogState extends State<_UpdateDialog> {
       title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          const Text('发现新版本',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+          const Text(
+            '发现新版本',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+          ),
           const SizedBox(height: 4),
           Text(
             'v${AppConstants.appVersion} → ${widget.release.tagName}'
             '　${widget.release.dateText}',
             style: TextStyle(
-                fontSize: 12, color: theme.colorScheme.onSurfaceVariant),
+              fontSize: 12,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
         ],
       ),
@@ -150,11 +156,14 @@ class _UpdateDialogState extends State<_UpdateDialog> {
           children: <Widget>[
             Padding(
               padding: const EdgeInsets.only(top: 6, bottom: 2),
-              child: Text('更新新增功能',
-                  style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: theme.colorScheme.onSurfaceVariant)),
+              child: Text(
+                '更新新增功能',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
             ),
             // release body 原文（Markdown）滚动渲染，超高不撑爆弹窗
             Flexible(
@@ -164,24 +173,35 @@ class _UpdateDialogState extends State<_UpdateDialog> {
                   selectable: false,
                   styleSheet: MarkdownStyleSheet(
                     p: TextStyle(
-                        fontSize: 13, height: 1.55,
-                        color: theme.colorScheme.onSurface),
+                      fontSize: 13,
+                      height: 1.55,
+                      color: theme.colorScheme.onSurface,
+                    ),
                     h1: TextStyle(
-                        fontSize: 16, fontWeight: FontWeight.w800,
-                        color: theme.colorScheme.onSurface),
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: theme.colorScheme.onSurface,
+                    ),
                     h2: TextStyle(
-                        fontSize: 15, fontWeight: FontWeight.w800,
-                        color: theme.colorScheme.onSurface),
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: theme.colorScheme.onSurface,
+                    ),
                     h3: TextStyle(
-                        fontSize: 14, fontWeight: FontWeight.w700,
-                        color: theme.colorScheme.onSurface),
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: theme.colorScheme.onSurface,
+                    ),
                     listBullet: TextStyle(
-                        fontSize: 13, height: 1.5,
-                        color: theme.colorScheme.onSurface),
+                      fontSize: 13,
+                      height: 1.5,
+                      color: theme.colorScheme.onSurface,
+                    ),
                     code: TextStyle(
-                        fontSize: 12,
-                        backgroundColor: theme
-                            .colorScheme.surfaceContainerHighest),
+                      fontSize: 12,
+                      backgroundColor:
+                          theme.colorScheme.surfaceContainerHighest,
+                    ),
                   ),
                 ),
               ),
@@ -196,39 +216,54 @@ class _UpdateDialogState extends State<_UpdateDialog> {
                       child: LinearProgressIndicator(
                         value: _progress,
                         minHeight: 6,
-                        backgroundColor: theme
-                            .colorScheme.surfaceContainerHighest,
+                        backgroundColor:
+                            theme.colorScheme.surfaceContainerHighest,
                         valueColor: const AlwaysStoppedAnimation<Color>(
-                            AppConstants.brandColor),
+                          AppConstants.brandColor,
+                        ),
                       ),
                     ),
                   ),
                   const SizedBox(width: 10),
-                  Text('${(_progress! * 100).toStringAsFixed(0)}%',
-                      style: const TextStyle(
-                          fontSize: 12, fontWeight: FontWeight.w700)),
+                  Text(
+                    '${(_progress! * 100).toStringAsFixed(0)}%',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: 4),
-              Text('正在下载适配本机的安装包…',
-                  style: TextStyle(
-                      fontSize: 11,
-                      color: theme.colorScheme.onSurfaceVariant)),
+              Text(
+                '正在下载适配本机的安装包…',
+                style: TextStyle(
+                  fontSize: 11,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
             ],
             if (_installing)
               Padding(
                 padding: const EdgeInsets.only(top: 10),
-                child: Text('下载完成，已拉起系统安装器…',
-                    style: TextStyle(
-                        fontSize: 12,
-                        color: theme.colorScheme.onSurfaceVariant)),
+                child: Text(
+                  '下载完成，已拉起系统安装器…',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
               ),
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.only(top: 10),
-                child: Text('更新失败：$_error',
-                    style: const TextStyle(
-                        fontSize: 12, color: AppConstants.brandColor)),
+                child: Text(
+                  '更新失败：$_error',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppConstants.brandColor,
+                  ),
+                ),
               ),
             const SizedBox(height: 6),
           ],
@@ -257,7 +292,8 @@ class _UpdateDialogState extends State<_UpdateDialog> {
         if (!_installing)
           FilledButton(
             style: FilledButton.styleFrom(
-                backgroundColor: AppConstants.brandColor),
+              backgroundColor: AppConstants.brandColor,
+            ),
             onPressed: _busy ? null : _startUpdate,
             child: Text(_progress != null ? '下载中…' : '立即更新'),
           ),

@@ -75,8 +75,10 @@ class _SongActionsSheetState extends ConsumerState<_SongActionsSheet> {
         .toggleLikeSong(widget.track.neteaseId ?? 0);
     if (!mounted) return;
     if (error == null) {
-      final bool liked =
-          ref.read(authProvider).likedIds.contains(widget.track.neteaseId);
+      final bool liked = ref
+          .read(authProvider)
+          .likedIds
+          .contains(widget.track.neteaseId);
       _toast(liked ? '已加入「我喜欢的音乐」' : '已取消喜欢');
     } else {
       _toast(error);
@@ -95,8 +97,9 @@ class _SongActionsSheetState extends ConsumerState<_SongActionsSheet> {
   /// 需求「下一首播放」：插入当前曲目之后，不打断正在播放的歌曲
   Future<void> _playNext() async {
     Navigator.of(context).pop();
-    final String? error =
-        await ref.read(playerProvider.notifier).insertNext(widget.track);
+    final String? error = await ref
+        .read(playerProvider.notifier)
+        .insertNext(widget.track);
     _toast(error ?? '已添加到下一首播放');
   }
 
@@ -110,11 +113,13 @@ class _SongActionsSheetState extends ConsumerState<_SongActionsSheet> {
         content: Text('确定将「${widget.track.title}」从当前歌单中移除吗？'),
         actions: <Widget>[
           TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('取消')),
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('取消'),
+          ),
           FilledButton(
             style: FilledButton.styleFrom(
-                backgroundColor: AppConstants.brandColor),
+              backgroundColor: AppConstants.brandColor,
+            ),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('移除'),
           ),
@@ -124,7 +129,9 @@ class _SongActionsSheetState extends ConsumerState<_SongActionsSheet> {
     if (ok != true || !mounted) return;
     setState(() => _removing = true);
     try {
-      await ref.read(neteaseRepositoryProvider).playlistTracks(
+      await ref
+          .read(neteaseRepositoryProvider)
+          .playlistTracks(
             playlistId: widget.playlistId!,
             trackIds: <int>[widget.track.neteaseId!],
             add: false,
@@ -148,7 +155,8 @@ class _SongActionsSheetState extends ConsumerState<_SongActionsSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final bool liked = _isNetease &&
+    final bool liked =
+        _isNetease &&
         ref
             .watch(authProvider.select((AuthState s) => s.likedIds))
             .contains(widget.track.neteaseId);
@@ -203,7 +211,9 @@ class _SongActionsSheetState extends ConsumerState<_SongActionsSheet> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                                fontSize: 15.5, fontWeight: FontWeight.w700),
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                           const SizedBox(height: 3),
                           Text(
@@ -252,7 +262,7 @@ class _SongActionsSheetState extends ConsumerState<_SongActionsSheet> {
                   final int? id = widget.track.neteaseId;
                   final String text = id != null && id > 0
                       ? '${widget.track.title} - ${widget.track.artist} '
-                          'https://music.163.com/#/song?id=$id'
+                            'https://music.163.com/#/song?id=$id'
                       : '${widget.track.title} - ${widget.track.artist}';
                   final bool ok = await PlatformActions.shareText(text);
                   if (!ok && mounted) _toast('分享不可用');
@@ -261,10 +271,11 @@ class _SongActionsSheetState extends ConsumerState<_SongActionsSheet> {
               _ActionRow(
                 icon: Icons.person_outline_rounded,
                 label: '歌手',
-                onTap: widget.track.artistId != null &&
-                        widget.track.artistId! > 0
+                onTap:
+                    widget.track.artistId != null && widget.track.artistId! > 0
                     ? () => _push(
-                        '/artist/${widget.track.artistId}?name=${Uri.encodeComponent(widget.track.artist)}')
+                        '/artist/${widget.track.artistId}?name=${Uri.encodeComponent(widget.track.artist)}',
+                      )
                     : () => _toast('暂无歌手信息'),
               ),
               _ActionRow(
@@ -279,7 +290,8 @@ class _SongActionsSheetState extends ConsumerState<_SongActionsSheet> {
                 label: '专辑',
                 onTap: widget.track.albumId != null && widget.track.albumId! > 0
                     ? () => _push(
-                        '/album/${widget.track.albumId}?name=${Uri.encodeComponent(widget.track.album)}')
+                        '/album/${widget.track.albumId}?name=${Uri.encodeComponent(widget.track.album)}',
+                      )
                     : () => _toast('暂无专辑信息'),
               ),
               _ActionRow(
@@ -323,14 +335,17 @@ class _ActionRow extends StatelessWidget {
     final bool disabled = onTap == null;
     return ListTile(
       visualDensity: VisualDensity.compact,
-      leading: Icon(icon,
-          size: 22,
-          color: disabled
-              ? (color ?? Colors.white70).withValues(alpha: 0.35)
-              : color ?? Colors.white70),
-      title: Text(label,
-          style:
-              TextStyle(fontSize: 15, color: disabled ? Colors.white38 : null)),
+      leading: Icon(
+        icon,
+        size: 22,
+        color: disabled
+            ? (color ?? Colors.white70).withValues(alpha: 0.35)
+            : color ?? Colors.white70,
+      ),
+      title: Text(
+        label,
+        style: TextStyle(fontSize: 15, color: disabled ? Colors.white38 : null),
+      ),
       onTap: onTap,
     );
   }

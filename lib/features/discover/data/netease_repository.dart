@@ -12,8 +12,11 @@ import '../../../core/api/netease_models.dart';
 
 /// 榜单入口（官方固定 id）
 class ToplistConf {
-  const ToplistConf(
-      {required this.id, required this.name, required this.color});
+  const ToplistConf({
+    required this.id,
+    required this.name,
+    required this.color,
+  });
 
   final int id;
   final String name;
@@ -61,8 +64,9 @@ class NeteaseRepository {
     try {
       final Map<String, Object?> res = await _api.get('/search', params);
       final Object? result = res['result'];
-      final Object? songs =
-          (result is Map<String, Object?>) ? result['songs'] : null;
+      final Object? songs = (result is Map<String, Object?>)
+          ? result['songs']
+          : null;
       parsed = _songsFrom(songs);
     } catch (_) {
       // 主接口抖动 → 走 cloudsearch 兜底
@@ -70,8 +74,9 @@ class NeteaseRepository {
     if (parsed.isEmpty) {
       final Map<String, Object?> res = await _api.get('/cloudsearch', params);
       final Object? data = res['data'];
-      final Object? songs =
-          (data is Map<String, Object?>) ? data['songs'] : null;
+      final Object? songs = (data is Map<String, Object?>)
+          ? data['songs']
+          : null;
       parsed = _songsFrom(songs);
     }
     return _fillMissingCovers(parsed);
@@ -112,13 +117,19 @@ class NeteaseRepository {
         return SearchResults(type: type, albums: _albumsFrom(result['albums']));
       case 100: // 歌手
         return SearchResults(
-            type: type, artists: _artistsFrom(result['artists']));
+          type: type,
+          artists: _artistsFrom(result['artists']),
+        );
       case 1000: // 歌单
         return SearchResults(
-            type: type, playlists: _playlistsFrom(result['playlists']));
+          type: type,
+          playlists: _playlistsFrom(result['playlists']),
+        );
       case 1002: // 用户（键名 userprofiles）
         return SearchResults(
-            type: type, users: _usersFrom(result['userprofiles']));
+          type: type,
+          users: _usersFrom(result['userprofiles']),
+        );
       case 1004: // MV
         return SearchResults(type: type, mvs: _mvsFrom(result['mvs']));
       case 1018: // 综合：order + 各区块
@@ -148,8 +159,9 @@ class NeteaseRepository {
   Future<List<Song>> _searchRawSongs(Map<String, String> params) async {
     final Map<String, Object?> res = await _api.get('/search', params);
     final Object? result = res['result'];
-    final Object? songs =
-        (result is Map<String, Object?>) ? result['songs'] : null;
+    final Object? songs = (result is Map<String, Object?>)
+        ? result['songs']
+        : null;
     return _fillMissingCovers(_songsFrom(songs));
   }
 
@@ -209,8 +221,10 @@ class NeteaseRepository {
     try {
       final Map<int, String> covers = <int, String>{};
       for (int i = 0; i < missing.length; i += 100) {
-        final List<int> chunk =
-            missing.sublist(i, (i + 100).clamp(0, missing.length));
+        final List<int> chunk = missing.sublist(
+          i,
+          (i + 100).clamp(0, missing.length),
+        );
         final List<Song> filled = await songDetails(chunk);
         for (final Song f in filled) {
           if (f.coverUrl != null && f.coverUrl!.isNotEmpty) {
@@ -242,11 +256,12 @@ class NeteaseRepository {
   Future<KeywordSuggest> searchKeywordSuggest(String keyword) async {
     final String kw = keyword.trim();
     if (kw.isEmpty) return const KeywordSuggest();
-    final List<KeywordSuggest> parts =
-        await Future.wait(<Future<KeywordSuggest>>[
-      _mobileKeywordSuggest(kw), // ① 补全词主列表（网易云 App 同源）
-      _webSuggestEntities(kw), // ② 实体卡（直 hit 歌曲卡 + 歌手卡）
-    ]);
+    final List<KeywordSuggest> parts = await Future.wait(
+      <Future<KeywordSuggest>>[
+        _mobileKeywordSuggest(kw), // ① 补全词主列表（网易云 App 同源）
+        _webSuggestEntities(kw), // ② 实体卡（直 hit 歌曲卡 + 歌手卡）
+      ],
+    );
     final KeywordSuggest mobile = parts[0];
     final KeywordSuggest web = parts[1];
 
@@ -293,7 +308,8 @@ class NeteaseRepository {
       );
       if (res['result'] is Map<String, Object?>) {
         return await _fillEntityCovers(
-            KeywordSuggest.entitiesFromWebSuggest(res, kw));
+          KeywordSuggest.entitiesFromWebSuggest(res, kw),
+        );
       }
     } catch (_) {
       // 官方直连失败（网络受限/风控）：走服务代理
@@ -307,7 +323,8 @@ class NeteaseRepository {
       );
       if (res['result'] is Map<String, Object?>) {
         return await _fillEntityCovers(
-            KeywordSuggest.entitiesFromWebSuggest(res, kw));
+          KeywordSuggest.entitiesFromWebSuggest(res, kw),
+        );
       }
     } catch (_) {
       // 代理也失败：返回空包（词行仍由 mobile 主列表提供）
@@ -332,10 +349,11 @@ class NeteaseRepository {
   /// 空包不抛异常）
   Future<KeywordSuggest> _mobileKeywordSuggest(String kw) async {
     try {
-      return _parseKeywordSuggest(await _api.get(
-        '/search/suggest/mobile',
-        <String, String>{'keyword': kw},
-      ));
+      return _parseKeywordSuggest(
+        await _api.get('/search/suggest/mobile', <String, String>{
+          'keyword': kw,
+        }),
+      );
     } catch (_) {
       return const KeywordSuggest();
     }
@@ -350,8 +368,10 @@ class NeteaseRepository {
     Map<String, String> params,
   ) async {
     final String query = params.entries
-        .map((MapEntry<String, String> e) =>
-            '${e.key}=${Uri.encodeQueryComponent(e.value)}')
+        .map(
+          (MapEntry<String, String> e) =>
+              '${e.key}=${Uri.encodeQueryComponent(e.value)}',
+        )
         .join('&');
     final HttpClient client = HttpClient()
       ..connectionTimeout = const Duration(seconds: 8);
@@ -359,8 +379,9 @@ class NeteaseRepository {
       final HttpClientRequest req = await client
           .getUrl(Uri.parse('https://$host$path?$query'))
           .timeout(const Duration(seconds: 10));
-      final HttpClientResponse res =
-          await req.close().timeout(const Duration(seconds: 10));
+      final HttpClientResponse res = await req.close().timeout(
+        const Duration(seconds: 10),
+      );
       if (res.statusCode != 200) {
         await res.listen(null).cancel();
         throw ApiException('官方联想接口 HTTP ${res.statusCode}');
@@ -419,8 +440,10 @@ class NeteaseRepository {
 
   /// 热搜词（详细版，带icon与热度）
   Future<List<HotWord>> hotSearch() async {
-    final Map<String, Object?> res =
-        await _api.get('/search/hot/detail', const <String, String>{});
+    final Map<String, Object?> res = await _api.get(
+      '/search/hot/detail',
+      const <String, String>{},
+    );
     final Object? data = res['data'];
     if (data is! List<Object?>) return const <HotWord>[];
     return data
@@ -432,8 +455,10 @@ class NeteaseRepository {
 
   /// 推荐歌单（游客可用）
   Future<List<PlaylistMeta>> personalized({int limit = 10}) async {
-    final Map<String, Object?> res =
-        await _api.get('/personalized', <String, String>{'limit': '$limit'});
+    final Map<String, Object?> res = await _api.get(
+      '/personalized',
+      <String, String>{'limit': '$limit'},
+    );
     final Object? result = res['result'];
     if (result is! List<Object?>) return const <PlaylistMeta>[];
     return result
@@ -447,8 +472,10 @@ class NeteaseRepository {
 
   /// 推荐新音乐（/personalized/newsong → result[]，每项 {song:{...}}）
   Future<List<Song>> personalizedNewSongs({int limit = 12}) async {
-    final Map<String, Object?> res = await _api
-        .get('/personalized/newsong', <String, String>{'limit': '$limit'});
+    final Map<String, Object?> res = await _api.get(
+      '/personalized/newsong',
+      <String, String>{'limit': '$limit'},
+    );
     final Object? result = res['result'];
     if (result is! List<Object?>) return const <Song>[];
     final List<Song> out = <Song>[];
@@ -466,8 +493,10 @@ class NeteaseRepository {
   /// {code, more, artists}；需求第二十四批：发现页扩充「热门歌手」
   /// 头像横滑板块 —— 对齐网易云首页「艺人热门金曲」板块入口）
   Future<List<SearchArtist>> topArtists({int limit = 20}) async {
-    final Map<String, Object?> res =
-        await _api.get('/top/artists', <String, String>{'limit': '$limit'});
+    final Map<String, Object?> res = await _api.get(
+      '/top/artists',
+      <String, String>{'limit': '$limit'},
+    );
     final Map<String, Object?> payload = apiPayload(res);
     // 兼容两种包裹：顶层 artists[]（实测）与 result.artists[]（文档）
     for (final Map<String, Object?> src in <Map<String, Object?>>[
@@ -488,8 +517,10 @@ class NeteaseRepository {
 
   /// 新歌速递（/top/song → data[]；type: 0全部 7华语 96欧美 8日本 16韩国）
   Future<List<Song>> topSongs({int type = 0, int limit = 30}) async {
-    final Map<String, Object?> res = await _api
-        .get('/top/song', <String, String>{'type': '$type', 'limit': '$limit'});
+    final Map<String, Object?> res = await _api.get(
+      '/top/song',
+      <String, String>{'type': '$type', 'limit': '$limit'},
+    );
     final Object? data = res['data'];
     if (data is! List<Object?>) return const <Song>[];
     return data
@@ -501,18 +532,23 @@ class NeteaseRepository {
 
   /// 每日推荐歌曲（/recommend/songs → data.dailySongs，需登录）
   Future<List<Song>> recommendSongs() async {
-    final Map<String, Object?> res =
-        await _api.get('/recommend/songs', const <String, String>{});
+    final Map<String, Object?> res = await _api.get(
+      '/recommend/songs',
+      const <String, String>{},
+    );
     final Object? data = res['data'];
-    final Object? songs =
-        (data is Map<String, Object?>) ? data['dailySongs'] : null;
+    final Object? songs = (data is Map<String, Object?>)
+        ? data['dailySongs']
+        : null;
     return _songsFrom(songs);
   }
 
   /// 私人漫游/私人 FM（/personal_fm → data[]，需登录）
   Future<List<Song>> personalFm() async {
-    final Map<String, Object?> res =
-        await _api.get('/personal_fm', const <String, String>{});
+    final Map<String, Object?> res = await _api.get(
+      '/personal_fm',
+      const <String, String>{},
+    );
     return _songsFrom(res['data']);
   }
 
@@ -526,8 +562,10 @@ class NeteaseRepository {
   /// /history/recommend/songs，需登录）。
   /// 兼容两种返回形态：`data` 为字符串数组，或 `data.list[].date`。
   Future<List<String>> historyRecommendDates() async {
-    final Map<String, Object?> res =
-        await _api.get('/history/recommend/songs', const <String, String>{});
+    final Map<String, Object?> res = await _api.get(
+      '/history/recommend/songs',
+      const <String, String>{},
+    );
     final Object? data = res['data'];
     if (data is List<Object?>) {
       return data
@@ -551,8 +589,10 @@ class NeteaseRepository {
   /// /history/recommend/songs/detail?date=yyyy-MM-dd，需登录）。
   /// 兼容 `data.dailySongs` / `data.songs` 两种字段形态。
   Future<List<Song>> historyRecommendSongs(String date) async {
-    final Map<String, Object?> res = await _api
-        .get('/history/recommend/songs/detail', <String, String>{'date': date});
+    final Map<String, Object?> res = await _api.get(
+      '/history/recommend/songs/detail',
+      <String, String>{'date': date},
+    );
     final Object? data = res['data'];
     if (data is! Map<String, Object?>) return const <Song>[];
     final Object? songs = data['dailySongs'] ?? data['songs'];
@@ -563,8 +603,10 @@ class NeteaseRepository {
   /// 每日乐签文本，需登录；返回原始 data，UI 层取 title/content 展示）。
   Future<Map<String, Object?>?> happyInfoSign() async {
     try {
-      final Map<String, Object?> res =
-          await _api.get('/sign/happy/info', const <String, String>{});
+      final Map<String, Object?> res = await _api.get(
+        '/sign/happy/info',
+        const <String, String>{},
+      );
       final Object? data = res['data'];
       return data is Map<String, Object?> ? data : null;
     } catch (_) {
@@ -572,12 +614,13 @@ class NeteaseRepository {
     }
   }
 
-
   /// 每日推荐歌单（/recommend/resource → recommend[]，需登录；
   /// 发现页「雷达歌单」入口数据源）
   Future<List<PlaylistMeta>> recommendPlaylists() async {
-    final Map<String, Object?> res =
-        await _api.get('/recommend/resource', const <String, String>{});
+    final Map<String, Object?> res = await _api.get(
+      '/recommend/resource',
+      const <String, String>{},
+    );
     final Object? recommend = res['recommend'];
     if (recommend is! List<Object?>) return const <PlaylistMeta>[];
     return recommend
@@ -590,8 +633,10 @@ class NeteaseRepository {
   /// 榜单预览（/playlist/track/all，轻量只取前 N 行 —— 发现页榜单卡片
   /// 与搜索页热榜列用；不触发全量 trackIds 补全请求）
   Future<List<Song>> toplistPreview(int id, {int limit = 10}) async {
-    final Map<String, Object?> res = await _api.get('/playlist/track/all',
-        <String, String>{'id': '$id', 'limit': '$limit', 'offset': '0'});
+    final Map<String, Object?> res = await _api.get(
+      '/playlist/track/all',
+      <String, String>{'id': '$id', 'limit': '$limit', 'offset': '0'},
+    );
     return _songsFrom(res['songs']);
   }
 
@@ -599,8 +644,10 @@ class NeteaseRepository {
   /// 只取 /playlist/detail 的 meta（封面/名称/曲目数），**不触发**
   /// trackIds 全量补全，避免为一张封面拉整个歌单）。
   Future<PlaylistMeta> playlistMetaLite(int id) async {
-    final Map<String, Object?> res =
-        await _api.get('/playlist/detail', <String, String>{'id': '$id'});
+    final Map<String, Object?> res = await _api.get(
+      '/playlist/detail',
+      <String, String>{'id': '$id'},
+    );
     final Object? playlist = res['playlist'];
     if (playlist is! Map<String, Object?>) {
       throw ApiException('歌单不存在或已下架');
@@ -613,8 +660,10 @@ class NeteaseRepository {
   /// 残缺且搜索加入的歌（不在前 8）无封面；按 trackIds 批量
   /// /song/detail 补全全量曲目（含 al.picUrl）。
   Future<PlaylistDetail> playlistDetail(int id) async {
-    final Map<String, Object?> res =
-        await _api.get('/playlist/detail', <String, String>{'id': '$id'});
+    final Map<String, Object?> res = await _api.get(
+      '/playlist/detail',
+      <String, String>{'id': '$id'},
+    );
     final Object? playlist = res['playlist'];
     if (playlist is! Map<String, Object?>) {
       throw ApiException('歌单不存在或已下架');
@@ -641,7 +690,7 @@ class NeteaseRepository {
         final List<Song> more = await _songsByIds(rest);
         if (more.isNotEmpty) {
           final Map<int, Song> byId = <int, Song>{
-            for (final Song s in more) s.id: s
+            for (final Song s in more) s.id: s,
           };
           final List<Song> merged = <Song>[...tracks];
           for (final int tid in trackIds) {
@@ -678,29 +727,34 @@ class NeteaseRepository {
   /// 大歌单/全专辑入队时按 100 个一批分块请求，避免 URL 过长被网关拒。
   /// 需求（songurl.txt）：杜比全景声需要 cookie 传入 os=pc 才能返回
   /// 正常码率的 url，其余档位不加（与文档约定一致）。
-  Future<List<SongUrlInfo>> songUrls(List<int> ids,
-      {String level = 'standard'}) async {
+  Future<List<SongUrlInfo>> songUrls(
+    List<int> ids, {
+    String level = 'standard',
+  }) async {
     if (ids.isEmpty) return const <SongUrlInfo>[];
     const int chunkSize = 100;
     final List<SongUrlInfo> out = <SongUrlInfo>[];
-    final Map<String, String>? cookieKv =
-        level == 'dolby' ? <String, String>{'os': 'pc'} : null;
+    final Map<String, String>? cookieKv = level == 'dolby'
+        ? <String, String>{'os': 'pc'}
+        : null;
     for (int i = 0; i < ids.length; i += chunkSize) {
-      final List<int> chunk =
-          ids.sublist(i, (i + chunkSize).clamp(0, ids.length));
+      final List<int> chunk = ids.sublist(
+        i,
+        (i + chunkSize).clamp(0, ids.length),
+      );
       final Map<String, Object?> res = await _api.get(
-          '/song/url/v1',
-          <String, String>{
-            'id': chunk.join(','),
-            'level': level,
-          },
-          cookieKv: cookieKv);
+        '/song/url/v1',
+        <String, String>{'id': chunk.join(','), 'level': level},
+        cookieKv: cookieKv,
+      );
       final Object? data = res['data'];
       if (data is! List<Object?>) continue;
-      out.addAll(data
-          .whereType<Map<String, Object?>>()
-          .map(SongUrlInfo.fromJson)
-          .toList(growable: false));
+      out.addAll(
+        data
+            .whereType<Map<String, Object?>>()
+            .map(SongUrlInfo.fromJson)
+            .toList(growable: false),
+      );
     }
     return out;
   }
@@ -711,24 +765,26 @@ class NeteaseRepository {
   /// 只允许单个 id（文档约定）；杜比档位补 cookie=os=pc（与批量解析
   /// 同约定，端点直拼查询串，cookie 值需 URL 编码）。
   String songUrlRedirectEndpoint(int id, {String level = 'standard'}) {
-    final Map<String, String> q = <String, String>{
-      'id': '$id',
-      'level': level,
-    };
+    final Map<String, String> q = <String, String>{'id': '$id', 'level': level};
     if (level == 'dolby') q['cookie'] = 'os=pc';
-    final StringBuffer sb =
-        StringBuffer('${NeteaseApi.baseUrl}/song/url/v1/302?');
+    final StringBuffer sb = StringBuffer(
+      '${NeteaseApi.baseUrl}/song/url/v1/302?',
+    );
     q.forEach((String k, String v) {
-      sb.write('${Uri.encodeQueryComponent(k)}='
-          '${Uri.encodeQueryComponent(v)}&');
+      sb.write(
+        '${Uri.encodeQueryComponent(k)}='
+        '${Uri.encodeQueryComponent(v)}&',
+      );
     });
     return sb.toString().substring(0, sb.length - 1);
   }
 
   /// 歌词：一次请求拿 yrc（逐字）+ lrc + 翻译 + 音译
   Future<LyricData> lyric(int id) async {
-    final Map<String, Object?> res =
-        await _api.get('/lyric/new', <String, String>{'id': '$id'});
+    final Map<String, Object?> res = await _api.get(
+      '/lyric/new',
+      <String, String>{'id': '$id'},
+    );
     final Object? yrc = res['yrc'];
     final Object? lrc = res['lrc'];
     final Object? tlyric = res['tlyric'];
@@ -746,8 +802,10 @@ class NeteaseRepository {
   /// 取首个 startTime 即歌曲高潮点（进度条白点 + 点击跳转）。
   /// 无数据返回 null（部分歌曲无副歌标注）。
   Future<int?> chorusStartMs(int id) async {
-    final Map<String, Object?> res =
-        await _api.get('/song/chorus', <String, String>{'id': '$id'});
+    final Map<String, Object?> res = await _api.get(
+      '/song/chorus',
+      <String, String>{'id': '$id'},
+    );
     final Object? raw = res['chorus'] ?? res['data'];
     if (raw is! List<Object?> || raw.isEmpty) return null;
     for (final Object? item in raw) {
@@ -762,8 +820,10 @@ class NeteaseRepository {
   /// 响应 {code, data:{count, countDesc}}，取 data.count（服务端给的
   /// countDesc 形如「100w+」精度太粗，由上层自行格式化）。
   Future<int> songRedCount(int id) async {
-    final Map<String, Object?> res =
-        await _api.get('/song/red/count', <String, String>{'id': '$id'});
+    final Map<String, Object?> res = await _api.get(
+      '/song/red/count',
+      <String, String>{'id': '$id'},
+    );
     final Map<String, Object?> payload = apiPayload(res);
     final Object? count = payload['count'];
     if (count is num) return count.round();
@@ -835,8 +895,10 @@ class NeteaseRepository {
   /// 歌曲详情批量补全（搜索结果之外的 id 场景备用）
   Future<List<Song>> songDetails(List<int> ids) async {
     if (ids.isEmpty) return const <Song>[];
-    final Map<String, Object?> res =
-        await _api.get('/song/detail', <String, String>{'ids': ids.join(',')});
+    final Map<String, Object?> res = await _api.get(
+      '/song/detail',
+      <String, String>{'ids': ids.join(',')},
+    );
     return _songsFrom(res['songs']);
   }
 
@@ -848,10 +910,7 @@ class NeteaseRepository {
     final Map<String, Object?> res = await _officialGet(
       'music.163.com',
       '/api/song/detail',
-      <String, String>{
-        'id': ids.first.toString(),
-        'ids': '[${ids.join(',')}]',
-      },
+      <String, String>{'id': ids.first.toString(), 'ids': '[${ids.join(',')}]'},
     );
     return _songsFrom(res['songs']);
   }
@@ -860,47 +919,58 @@ class NeteaseRepository {
 
   /// 相似歌曲（/simi/song → songs，旧版字段 artists/album/duration）
   Future<List<Song>> simiSongs(int id) async {
-    final Map<String, Object?> res =
-        await _api.get('/simi/song', <String, String>{'id': '$id'});
+    final Map<String, Object?> res = await _api.get(
+      '/simi/song',
+      <String, String>{'id': '$id'},
+    );
     return _songsFrom(res['songs']);
   }
 
   /// 歌曲百科（/song/wiki/summary）：曲风/推荐标签/获奖成就/影视节目/乐评
   Future<SongWikiSummary> songWiki(int id) async {
-    final Map<String, Object?> res =
-        await _api.get('/song/wiki/summary', <String, String>{'id': '$id'});
+    final Map<String, Object?> res = await _api.get(
+      '/song/wiki/summary',
+      <String, String>{'id': '$id'},
+    );
     final Map<String, Object?> payload = apiPayload(res);
     return SongWikiSummary.fromJson(payload);
   }
 
   /// MV 播放地址（/mv/url → data.url，r 为分辨率）
   Future<MvUrlInfo> mvUrl(int id) async {
-    final Map<String, Object?> res =
-        await _api.get('/mv/url', <String, String>{'id': '$id'});
+    final Map<String, Object?> res = await _api.get('/mv/url', <String, String>{
+      'id': '$id',
+    });
     final Map<String, Object?> payload = apiPayload(res);
     return MvUrlInfo.fromJson(payload);
   }
 
   /// MV 详情（/mv/detail → data：标题/艺人/封面/时长/播放量）
   Future<MvDetail> mvDetail(int mvid) async {
-    final Map<String, Object?> res =
-        await _api.get('/mv/detail', <String, String>{'mvid': '$mvid'});
+    final Map<String, Object?> res = await _api.get(
+      '/mv/detail',
+      <String, String>{'mvid': '$mvid'},
+    );
     final Map<String, Object?> payload = apiPayload(res);
     return MvDetail.fromJson(mvid, payload);
   }
 
   /// 艺人详情（/artist/detail → data：身份描述/作品规模）
   Future<ArtistDetailInfo> artistDetail(int id) async {
-    final Map<String, Object?> res =
-        await _api.get('/artist/detail', <String, String>{'id': '$id'});
+    final Map<String, Object?> res = await _api.get(
+      '/artist/detail',
+      <String, String>{'id': '$id'},
+    );
     final Map<String, Object?> payload = apiPayload(res);
     return ArtistDetailInfo.fromJson(payload);
   }
 
   /// 艺人热门 50 首（/artist/top/song → songs）
   Future<List<Song>> artistTopSongs(int id) async {
-    final Map<String, Object?> res =
-        await _api.get('/artist/top/song', <String, String>{'id': '$id'});
+    final Map<String, Object?> res = await _api.get(
+      '/artist/top/song',
+      <String, String>{'id': '$id'},
+    );
     return _songsFrom(res['songs']);
   }
 
@@ -912,8 +982,9 @@ class NeteaseRepository {
       'limit': '1',
     });
     final Object? result = res['result'];
-    final Object? artists =
-        result is Map<String, Object?> ? result['artists'] : null;
+    final Object? artists = result is Map<String, Object?>
+        ? result['artists']
+        : null;
     if (artists is! List<Object?> || artists.isEmpty) return null;
     final Map<String, Object?> first = artists.first as Map<String, Object?>;
     return (first['id'] as num?)?.toInt();
@@ -921,8 +992,10 @@ class NeteaseRepository {
 
   /// 相似歌单（/simi/playlist → playlists，旧版字段 coverImgUrl）
   Future<List<PlaylistMeta>> simiPlaylists(int id) async {
-    final Map<String, Object?> res =
-        await _api.get('/simi/playlist', <String, String>{'id': '$id'});
+    final Map<String, Object?> res = await _api.get(
+      '/simi/playlist',
+      <String, String>{'id': '$id'},
+    );
     final Object? list = res['playlists'];
     if (list is! List<Object?>) return const <PlaylistMeta>[];
     return list
@@ -936,8 +1009,10 @@ class NeteaseRepository {
 
   /// 新建歌单（/playlist/create）
   Future<int> playlistCreate(String name, {bool privacy = false}) async {
-    final Map<String, Object?> res = await _api.get('/playlist/create',
-        <String, String>{'name': name, 'privacy': privacy ? '10' : '0'});
+    final Map<String, Object?> res = await _api.get(
+      '/playlist/create',
+      <String, String>{'name': name, 'privacy': privacy ? '10' : '0'},
+    );
     final int id = (res['id'] as num?)?.toInt() ?? 0;
     if (id == 0) throw ApiException('歌单创建失败');
     return id;
@@ -945,8 +1020,10 @@ class NeteaseRepository {
 
   /// 删除歌单（/playlist/delete）
   Future<void> playlistDelete(int id) async {
-    final Map<String, Object?> res =
-        await _api.get('/playlist/delete', <String, String>{'id': '$id'});
+    final Map<String, Object?> res = await _api.get(
+      '/playlist/delete',
+      <String, String>{'id': '$id'},
+    );
     final Object? code = res['code'];
     if (code is int && code != 200) {
       throw ApiException('删除歌单失败（$code）');
@@ -955,8 +1032,10 @@ class NeteaseRepository {
 
   /// 收藏 / 取消收藏歌单（/playlist/subscribe，t=1 收藏 2 取消）
   Future<void> playlistSubscribe(int id, {required bool subscribe}) async {
-    await _api.get('/playlist/subscribe',
-        <String, String>{'id': '$id', 't': subscribe ? '1' : '2'});
+    await _api.get('/playlist/subscribe', <String, String>{
+      'id': '$id',
+      't': subscribe ? '1' : '2',
+    });
   }
 
   /// 歌单增删歌曲（/playlist/tracks?op=add|del&pid=&tracks=）
@@ -965,12 +1044,14 @@ class NeteaseRepository {
     required List<int> trackIds,
     required bool add,
   }) async {
-    final Map<String, Object?> res =
-        await _api.get('/playlist/tracks', <String, String>{
-      'op': add ? 'add' : 'del',
-      'pid': '$playlistId',
-      'tracks': trackIds.join(','),
-    });
+    final Map<String, Object?> res = await _api.get(
+      '/playlist/tracks',
+      <String, String>{
+        'op': add ? 'add' : 'del',
+        'pid': '$playlistId',
+        'tracks': trackIds.join(','),
+      },
+    );
     final Object? body = res['body'];
     // 部分版本返回 {body:{code:502,...}}：曲目已存在等场景给出明确错误
     if (body is Map<String, Object?>) {
@@ -983,16 +1064,20 @@ class NeteaseRepository {
 
   /// 收藏 / 取消收藏歌手（/artist/sub，t=1 收藏 0 取消）
   Future<void> artistSub(int id, {required bool subscribe}) async {
-    await _api.get('/artist/sub',
-        <String, String>{'id': '$id', 't': subscribe ? '1' : '0'});
+    await _api.get('/artist/sub', <String, String>{
+      'id': '$id',
+      't': subscribe ? '1' : '0',
+    });
   }
 
   // -------------------------------------------------- 听歌排行 / 最近播放
 
   /// 听歌排行（/user/record，type=0 所有时间 1 最近一周）
   Future<List<PlayRecordSong>> userRecord(int uid, {required bool week}) async {
-    final Map<String, Object?> res = await _api.get('/user/record',
-        <String, String>{'uid': '$uid', 'type': week ? '1' : '0'});
+    final Map<String, Object?> res = await _api.get(
+      '/user/record',
+      <String, String>{'uid': '$uid', 'type': week ? '1' : '0'},
+    );
     final Map<String, Object?> payload = apiPayload(res);
     for (final String key in <String>['weekData', 'allData']) {
       final Object? list = payload[key];
@@ -1008,8 +1093,10 @@ class NeteaseRepository {
 
   /// 最近播放-歌曲（/record/recent/song）
   Future<List<PlayRecordSong>> recentSongs({int limit = 100}) async {
-    final Map<String, Object?> res = await _api
-        .get('/record/recent/song', <String, String>{'limit': '$limit'});
+    final Map<String, Object?> res = await _api.get(
+      '/record/recent/song',
+      <String, String>{'limit': '$limit'},
+    );
     final Map<String, Object?> payload = apiPayload(res);
     Object? list = payload['list'];
     if (list == null) {
@@ -1029,15 +1116,19 @@ class NeteaseRepository {
   /// 云盘容量信息（/user/cloud 顶层 count/size/maxSize，分页无关）
   /// 需求：云盘显示总歌曲数和总容量；我的页登录后显示总歌曲数
   Future<CloudDriveInfo> cloudInfo() async {
-    final Map<String, Object?> res = await _api
-        .get('/user/cloud', <String, String>{'limit': '1', 'offset': '0'});
+    final Map<String, Object?> res = await _api.get(
+      '/user/cloud',
+      <String, String>{'limit': '1', 'offset': '0'},
+    );
     return CloudDriveInfo.fromJson(res);
   }
 
   /// 云盘列表（/user/cloud）
   Future<List<CloudSong>> cloudList({int limit = 100, int offset = 0}) async {
-    final Map<String, Object?> res = await _api.get('/user/cloud',
-        <String, String>{'limit': '$limit', 'offset': '$offset'});
+    final Map<String, Object?> res = await _api.get(
+      '/user/cloud',
+      <String, String>{'limit': '$limit', 'offset': '$offset'},
+    );
     final Object? data = res['data'];
     if (data is! List<Object?>) return const <CloudSong>[];
     return data
@@ -1049,8 +1140,10 @@ class NeteaseRepository {
 
   /// 删除云盘歌曲（/user/cloud/del）
   Future<void> cloudDelete(int id) async {
-    final Map<String, Object?> res =
-        await _api.get('/user/cloud/del', <String, String>{'id': '$id'});
+    final Map<String, Object?> res = await _api.get(
+      '/user/cloud/del',
+      <String, String>{'id': '$id'},
+    );
     final Object? code = res['code'];
     if (code is int && code != 200) {
       throw ApiException('删除失败（$code）');
@@ -1067,8 +1160,9 @@ class NeteaseRepository {
 
   /// 专辑详情（/album）
   Future<AlbumDetail> albumDetail(int id) async {
-    final Map<String, Object?> res =
-        await _api.get('/album', <String, String>{'id': '$id'});
+    final Map<String, Object?> res = await _api.get('/album', <String, String>{
+      'id': '$id',
+    });
     if (res['album'] == null && res['code'] != 200) {
       throw ApiException('专辑不存在或已下架');
     }
@@ -1077,12 +1171,14 @@ class NeteaseRepository {
 
   /// 心动模式/智能播放（/playmode/intelligence/list）：登录后个性化推荐
   Future<List<Song>> intelligenceList(int songId, int playlistId) async {
-    final Map<String, Object?> res =
-        await _api.get('/playmode/intelligence/list', <String, String>{
-      'songId': '$songId',
-      'pid': '$playlistId',
-      'limit': '30',
-    });
+    final Map<String, Object?> res = await _api.get(
+      '/playmode/intelligence/list',
+      <String, String>{
+        'songId': '$songId',
+        'pid': '$playlistId',
+        'limit': '30',
+      },
+    );
     final Object? data = res['data'];
     if (data is! List<Object?>) return const <Song>[];
     final List<Song> out = <Song>[];

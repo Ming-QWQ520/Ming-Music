@@ -15,27 +15,33 @@ class PlatformActions {
 
   /// 桌面端音频扩展名白名单（第二十八批 Windows 支持的本地扫描用）
   static const List<String> _desktopAudioExts = <String>[
-    '.mp3', '.flac', '.m4a', '.aac', '.wav', '.ape', '.ogg', '.opus', '.wma',
+    '.mp3',
+    '.flac',
+    '.m4a',
+    '.aac',
+    '.wav',
+    '.ape',
+    '.ogg',
+    '.opus',
+    '.wma',
   ];
 
   /// 桌面端用户主目录（Windows=USERPROFILE，Linux/macOS=HOME）
   static String get _desktopHome =>
-      Platform.environment['USERPROFILE'] ??
-      Platform.environment['HOME'] ??
-      '';
+      Platform.environment['USERPROFILE'] ?? Platform.environment['HOME'] ?? '';
 
   /// 桌面端文件名消毒：去除 Windows 文件系统非法字符
   static String _sanitizeDesktopFileName(String name) =>
       name.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
 
   /// 是否桌面平台（无 MediaStore / 相册通道，走 Dart IO 直写）
-  static bool get _isDesktop =>
-      !Platform.isAndroid && !Platform.isIOS;
+  static bool get _isDesktop => !Platform.isAndroid && !Platform.isIOS;
 
   /// 网络恢复事件通道（原生 ConnectivityManager：只在离线→在线转变时
   /// 发一次事件）。需求：无网播放失败/暂停后，联网自动接续播放。
-  static const EventChannel _netEventChannel =
-      EventChannel('com.ming.music/net');
+  static const EventChannel _netEventChannel = EventChannel(
+    'com.ming.music/net',
+  );
 
   /// 单例广播流（重复订阅安全：EventChannel 每次 listen 重新注册原生回调）
   static Stream<dynamic>? _netStream;
@@ -60,10 +66,9 @@ class PlatformActions {
       }
     }
     try {
-      return await _channel.invokeMethod<bool>(
-            'shareText',
-            <String, String>{'text': text},
-          ) ??
+      return await _channel.invokeMethod<bool>('shareText', <String, String>{
+            'text': text,
+          }) ??
           false;
     } catch (_) {
       return false;
@@ -88,10 +93,9 @@ class PlatformActions {
       }
     }
     try {
-      return await _channel.invokeMethod<bool>(
-            'openUrl',
-            <String, String>{'url': url},
-          ) ??
+      return await _channel.invokeMethod<bool>('openUrl', <String, String>{
+            'url': url,
+          }) ??
           false;
     } catch (_) {
       return false;
@@ -120,10 +124,11 @@ class PlatformActions {
       }
     }
     try {
-      return await _channel.invokeMethod<bool>(
-            'saveAudio',
-            <String, Object?>{'name': name, 'mime': mime, 'bytes': bytes},
-          ) ??
+      return await _channel.invokeMethod<bool>('saveAudio', <String, Object?>{
+            'name': name,
+            'mime': mime,
+            'bytes': bytes,
+          }) ??
           false;
     } catch (_) {
       return false;
@@ -137,17 +142,19 @@ class PlatformActions {
   static Future<List<Map<String, Object?>>> localAudioFiles() async {
     if (_isDesktop) return _scanDesktopAudio();
     try {
-      final Object? raw =
-          await _channel.invokeMethod<Object?>('getLocalAudioFiles');
+      final Object? raw = await _channel.invokeMethod<Object?>(
+        'getLocalAudioFiles',
+      );
       if (raw is! List<Object?>) return const <Map<String, Object?>>[];
       return raw
           .whereType<Map<Object?, Object?>>()
           .map((Map<Object?, Object?> m) {
-        return <String, Object?>{
-          for (final MapEntry<Object?, Object?> e in m.entries)
-            '${e.key}': e.value,
-        };
-      }).toList(growable: false);
+            return <String, Object?>{
+              for (final MapEntry<Object?, Object?> e in m.entries)
+                '${e.key}': e.value,
+            };
+          })
+          .toList(growable: false);
     } catch (_) {
       return const <Map<String, Object?>>[];
     }
@@ -167,14 +174,25 @@ class PlatformActions {
     ];
     // 主目录兜底扫描需跳过的重量级/系统目录（小写比对）
     const Set<String> skipDirs = <String>{
-      'appdata', 'application data', 'windows', 'system volume information',
-      'program files', 'program files (x86)', 'programdata', 'node_modules',
-      '.git', 'flutter', 'android', 'library', '\$recycle.bin',
+      'appdata',
+      'application data',
+      'windows',
+      'system volume information',
+      'program files',
+      'program files (x86)',
+      'programdata',
+      'node_modules',
+      '.git',
+      'flutter',
+      'android',
+      'library',
+      '\$recycle.bin',
     };
     final List<Map<String, Object?>> out = <Map<String, Object?>>[];
     final Set<String> seen = <String>{};
-    final List<(Directory, int)> stack =
-        roots.map((Directory d) => (d, 0)).toList();
+    final List<(Directory, int)> stack = roots
+        .map((Directory d) => (d, 0))
+        .toList();
     while (stack.isNotEmpty && out.length < 3000) {
       final (Directory dir, int depth) = stack.removeLast();
       List<FileSystemEntity> entries;
@@ -185,8 +203,7 @@ class PlatformActions {
       }
       for (final FileSystemEntity e in entries) {
         final String path = e.path;
-        final String base =
-            path.split(Platform.pathSeparator).last;
+        final String base = path.split(Platform.pathSeparator).last;
         if (base.startsWith('.')) continue;
         if (e is Directory) {
           if (depth >= 3) continue;
@@ -214,9 +231,11 @@ class PlatformActions {
         }
       }
     }
-    out.sort((Map<String, Object?> a, Map<String, Object?> b) =>
-        (a['title'] as String).toLowerCase().compareTo(
-            (b['title'] as String).toLowerCase()));
+    out.sort(
+      (Map<String, Object?> a, Map<String, Object?> b) => (a['title'] as String)
+          .toLowerCase()
+          .compareTo((b['title'] as String).toLowerCase()),
+    );
     return out;
   }
 
@@ -236,10 +255,10 @@ class PlatformActions {
     required String text,
   }) async {
     try {
-      await _channel.invokeMethod<bool>(
-        'postStatusNotice',
-        <String, String>{'title': title, 'text': text},
-      );
+      await _channel.invokeMethod<bool>('postStatusNotice', <String, String>{
+        'title': title,
+        'text': text,
+      });
     } catch (_) {
       // 通知失败不影响播放流程
     }
@@ -249,10 +268,9 @@ class PlatformActions {
   /// 原生 WindowManager FLAG_KEEP_SCREEN_ON，[on] false 恢复自动熄屏。
   static Future<void> keepScreenOn(bool on) async {
     try {
-      await _channel.invokeMethod<bool>(
-        'keepScreenOn',
-        <String, bool>{'on': on},
-      );
+      await _channel.invokeMethod<bool>('keepScreenOn', <String, bool>{
+        'on': on,
+      });
     } catch (_) {
       // 失败仅影响常亮功能本身
     }
@@ -285,11 +303,13 @@ class PlatformActions {
         final HttpClient client = HttpClient()
           ..connectionTimeout = const Duration(seconds: 15);
         final HttpClientRequest req = await client.getUrl(Uri.parse(url));
-        req.headers
-            .set(HttpHeaders.userAgentHeader, CoverImage.kImageUserAgent);
+        req.headers.set(
+          HttpHeaders.userAgentHeader,
+          CoverImage.kImageUserAgent,
+        );
         final HttpClientResponse resp = await req.close().timeout(
-              const Duration(seconds: 60),
-            );
+          const Duration(seconds: 60),
+        );
         if (resp.statusCode != 200) {
           await resp.drain<Object?>();
           continue;

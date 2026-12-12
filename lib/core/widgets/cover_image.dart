@@ -32,10 +32,10 @@ String playlistCoverHeroTag(int? playlistId) => 'playlist-cover-$playlistId';
 extension CoverSizeX on CoverSize {
   /// 网易云图片缩略参数；null = 原图
   String? get param => switch (this) {
-        CoverSize.small => '300y300',
-        CoverSize.large => '500y500',
-        CoverSize.original => null,
-      };
+    CoverSize.small => '300y300',
+    CoverSize.large => '500y500',
+    CoverSize.original => null,
+  };
 }
 
 class CoverImage extends StatefulWidget {
@@ -127,8 +127,9 @@ final Map<String, Future<Uint8List?>> _kInflight =
 
 /// 内存缓存键（与 fetchBytes 完全一致；peek 同步查询用）
 String _coverMemKey(String url, CoverSize size) {
-  final String rawUrl =
-      url.startsWith('http://') ? url.replaceFirst('http://', 'https://') : url;
+  final String rawUrl = url.startsWith('http://')
+      ? url.replaceFirst('http://', 'https://')
+      : url;
   return '${size.param ?? 'raw'}:$rawUrl';
 }
 
@@ -372,13 +373,12 @@ class NotificationArtCache {
   /// LRU 收敛：超过 maxFiles 删除最旧文件
   static Future<void> _prune(Directory dir) async {
     try {
-      final List<FileSystemEntity> files = dir
-          .listSync()
-          .whereType<File>()
-          .toList()
-        ..sort((FileSystemEntity a, FileSystemEntity b) => File(a.path)
-            .lastModifiedSync()
-            .compareTo(File(b.path).lastModifiedSync()));
+      final List<FileSystemEntity> files =
+          dir.listSync().whereType<File>().toList()..sort(
+            (FileSystemEntity a, FileSystemEntity b) => File(
+              a.path,
+            ).lastModifiedSync().compareTo(File(b.path).lastModifiedSync()),
+          );
       for (int i = 0; i < files.length - maxFiles; i++) {
         try {
           files[i].deleteSync();
@@ -392,10 +392,10 @@ class NotificationArtCache {
     try {
       final Directory dir = await _dir();
       if (!dir.existsSync()) return 0;
-      return dir
-          .listSync()
-          .whereType<File>()
-          .fold<int>(0, (int acc, File f) => acc + f.lengthSync());
+      return dir.listSync().whereType<File>().fold<int>(
+        0,
+        (int acc, File f) => acc + f.lengthSync(),
+      );
     } catch (_) {
       return 0;
     }

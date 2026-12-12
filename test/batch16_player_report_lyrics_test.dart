@@ -13,10 +13,10 @@ import 'package:ming_music/features/discover/data/netease_repository.dart';
 import 'package:ming_music/features/player/domain/np_settings.dart';
 
 YrcWord word(String text, int startMs, int endMs) => YrcWord(
-      text: text,
-      start: Duration(milliseconds: startMs),
-      end: Duration(milliseconds: endMs),
-    );
+  text: text,
+  start: Duration(milliseconds: startMs),
+  end: Duration(milliseconds: endMs),
+);
 
 void main() {
   group('第十六批 · 逐字词尾钳制 yrcWordProgress', () {
@@ -26,19 +26,25 @@ void main() {
     test('末词越过行尾：行尾时刻进度必为 1.0', () {
       final YrcWord w = word('you', 41000, 46000);
       final Duration lineEnd = const Duration(milliseconds: 45000);
-      expect(yrcWordProgress(w, const Duration(milliseconds: 41000), lineEnd),
-          0.0);
       expect(
-          yrcWordProgress(
-              w, const Duration(milliseconds: 43000), lineEnd).toStringAsFixed(4),
-          '0.5000');
+        yrcWordProgress(w, const Duration(milliseconds: 41000), lineEnd),
+        0.0,
+      );
+      expect(
+        yrcWordProgress(
+          w,
+          const Duration(milliseconds: 43000),
+          lineEnd,
+        ).toStringAsFixed(4),
+        '0.5000',
+      );
       // 行尾（下一行起始）时刻 = 擦满
       expect(yrcWordProgress(w, lineEnd, lineEnd), 1.0);
       // 行尾之后（间奏继续推进）保持 1.0
       expect(
-          yrcWordProgress(
-              w, const Duration(milliseconds: 47000), lineEnd),
-          1.0);
+        yrcWordProgress(w, const Duration(milliseconds: 47000), lineEnd),
+        1.0,
+      );
     });
 
     test('末词越过音频末尾（最后一行）：音频结束时刻擦满', () {
@@ -49,13 +55,22 @@ void main() {
 
     test('正常词不受钳制影响（lineEnd 宽于词尾）', () {
       final YrcWord w = word('hello ', 1000, 2000);
-      expect(yrcWordProgress(w, const Duration(milliseconds: 1500),
-              const Duration(milliseconds: 9000)),
-          closeTo(0.5, 1e-9));
       expect(
-          yrcWordProgress(w, const Duration(milliseconds: 2000),
-              const Duration(milliseconds: 9000)),
-          1.0);
+        yrcWordProgress(
+          w,
+          const Duration(milliseconds: 1500),
+          const Duration(milliseconds: 9000),
+        ),
+        closeTo(0.5, 1e-9),
+      );
+      expect(
+        yrcWordProgress(
+          w,
+          const Duration(milliseconds: 2000),
+          const Duration(milliseconds: 9000),
+        ),
+        1.0,
+      );
     });
 
     test('lineEnd 为 null 时与旧 YrcWord.progress 语义一致', () {
@@ -64,8 +79,7 @@ void main() {
       expect(yrcWordProgress(w, p, null), w.progress(p));
       // 零时长词：越过即满
       final YrcWord z = word('z', 1000, 1000);
-      expect(
-          yrcWordProgress(z, const Duration(milliseconds: 1001), null), 1.0);
+      expect(yrcWordProgress(z, const Duration(milliseconds: 1001), null), 1.0);
       expect(yrcWordProgress(z, const Duration(milliseconds: 999), null), 0.0);
     });
   });
@@ -77,8 +91,10 @@ void main() {
         word('b ', 2000, 3000),
         word('c', 3000, 99999), // 越过行尾
       ];
-      final Duration? allSung =
-          yrcAllSungAt(words, const Duration(milliseconds: 5000));
+      final Duration? allSung = yrcAllSungAt(
+        words,
+        const Duration(milliseconds: 5000),
+      );
       expect(allSung, const Duration(milliseconds: 5000));
     });
 
@@ -93,84 +109,90 @@ void main() {
 
     test('未唱完：保持锚定偏移不变', () {
       expect(
-          karaokePostSingSettle(
-            anchorScrollX: anchor,
-            maxScrollX: maxScroll,
-            allSung: false,
-            position: const Duration(seconds: 10),
-            allSungAt: const Duration(seconds: 5),
-          ),
-          anchor);
+        karaokePostSingSettle(
+          anchorScrollX: anchor,
+          maxScrollX: maxScroll,
+          allSung: false,
+          position: const Duration(seconds: 10),
+          allSungAt: const Duration(seconds: 5),
+        ),
+        anchor,
+      );
     });
 
     test('唱完瞬间：仍在锚定位', () {
       expect(
-          karaokePostSingSettle(
-            anchorScrollX: anchor,
-            maxScrollX: maxScroll,
-            allSung: true,
-            position: const Duration(seconds: 5),
-            allSungAt: const Duration(seconds: 5),
-          ),
-          anchor);
+        karaokePostSingSettle(
+          anchorScrollX: anchor,
+          maxScrollX: maxScroll,
+          allSung: true,
+          position: const Duration(seconds: 5),
+          allSungAt: const Duration(seconds: 5),
+        ),
+        anchor,
+      );
     });
 
     test('唱完 0.4s：推进一半；唱完 0.8s 及以后：推满', () {
       expect(
-          karaokePostSingSettle(
-            anchorScrollX: anchor,
-            maxScrollX: maxScroll,
-            allSung: true,
-            position: const Duration(milliseconds: 5400),
-            allSungAt: const Duration(seconds: 5),
-          ),
-          closeTo(300.0, 1e-6));
+        karaokePostSingSettle(
+          anchorScrollX: anchor,
+          maxScrollX: maxScroll,
+          allSung: true,
+          position: const Duration(milliseconds: 5400),
+          allSungAt: const Duration(seconds: 5),
+        ),
+        closeTo(300.0, 1e-6),
+      );
       expect(
-          karaokePostSingSettle(
-            anchorScrollX: anchor,
-            maxScrollX: maxScroll,
-            allSung: true,
-            position: const Duration(milliseconds: 5800),
-            allSungAt: const Duration(seconds: 5),
-          ),
-          closeTo(500.0, 1e-6));
+        karaokePostSingSettle(
+          anchorScrollX: anchor,
+          maxScrollX: maxScroll,
+          allSung: true,
+          position: const Duration(milliseconds: 5800),
+          allSungAt: const Duration(seconds: 5),
+        ),
+        closeTo(500.0, 1e-6),
+      );
       expect(
-          karaokePostSingSettle(
-            anchorScrollX: anchor,
-            maxScrollX: maxScroll,
-            allSung: true,
-            position: const Duration(seconds: 30),
-            allSungAt: const Duration(seconds: 5),
-          ),
-          closeTo(500.0, 1e-6));
+        karaokePostSingSettle(
+          anchorScrollX: anchor,
+          maxScrollX: maxScroll,
+          allSung: true,
+          position: const Duration(seconds: 30),
+          allSungAt: const Duration(seconds: 5),
+        ),
+        closeTo(500.0, 1e-6),
+      );
     });
 
     test('锚定位已到最大：保持不变；allSungAt 缺失：保持锚定', () {
       expect(
-          karaokePostSingSettle(
-            anchorScrollX: maxScroll,
-            maxScrollX: maxScroll,
-            allSung: true,
-            position: const Duration(seconds: 30),
-            allSungAt: const Duration(seconds: 5),
-          ),
-          maxScroll);
+        karaokePostSingSettle(
+          anchorScrollX: maxScroll,
+          maxScrollX: maxScroll,
+          allSung: true,
+          position: const Duration(seconds: 30),
+          allSungAt: const Duration(seconds: 5),
+        ),
+        maxScroll,
+      );
       expect(
-          karaokePostSingSettle(
-            anchorScrollX: anchor,
-            maxScrollX: maxScroll,
-            allSung: true,
-            position: const Duration(seconds: 30),
-            allSungAt: null,
-          ),
-          anchor);
+        karaokePostSingSettle(
+          anchorScrollX: anchor,
+          maxScrollX: maxScroll,
+          allSung: true,
+          position: const Duration(seconds: 30),
+          allSungAt: null,
+        ),
+        anchor,
+      );
     });
   });
 
   group('第十六批 · /scrobble/v1 参数拼装（对齐 Zephyr scrobbleV1）', () {
     test('手动切歌：sourceid/song/artist/total 齐全，无 isAutoNext', () {
-      final Map<String, String> params =
-          NeteaseRepository.scrobbleV1Params(
+      final Map<String, String> params = NeteaseRepository.scrobbleV1Params(
         12345,
         42,
         sourceId: 12345,
@@ -189,8 +211,7 @@ void main() {
     });
 
     test('自然播完：携带 isAutoNext=true；0 值字段省略', () {
-      final Map<String, String> withAuto =
-          NeteaseRepository.scrobbleV1Params(
+      final Map<String, String> withAuto = NeteaseRepository.scrobbleV1Params(
         999,
         210,
         song: 'S',
@@ -202,8 +223,7 @@ void main() {
       expect(withAuto.containsKey('sourceid'), isFalse);
 
       // 0/空 元数据全部省略
-      final Map<String, String> bare =
-          NeteaseRepository.scrobbleV1Params(
+      final Map<String, String> bare = NeteaseRepository.scrobbleV1Params(
         1,
         5,
         sourceId: 0,

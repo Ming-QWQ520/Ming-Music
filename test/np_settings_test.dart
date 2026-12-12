@@ -27,7 +27,10 @@ void main() {
       expect(restored.coverLyrics, s.coverLyrics);
       expect(restored.useDominantColor, s.useDominantColor);
       // 第十九批需求：取色时不修改播放页背景（往返保全）
-      expect(restored.dominantColorKeepsBackground, s.dominantColorKeepsBackground);
+      expect(
+        restored.dominantColorKeepsBackground,
+        s.dominantColorKeepsBackground,
+      );
       expect(restored.stripButtons, s.stripButtons);
       // 第十五批需求：heartEffect 字段已移除，旧档键不再出现在 toMap
       expect(s.toMap().containsKey('heartEffect'), isFalse);

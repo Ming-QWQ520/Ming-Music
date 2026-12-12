@@ -23,6 +23,7 @@ import '../data/netease_repository.dart' show kToplists, ToplistConf;
 import 'package:go_router/go_router.dart';
 
 import '../../../core/widgets/app_notify.dart';
+
 class DiscoverPage extends ConsumerWidget {
   const DiscoverPage({super.key});
 
@@ -102,13 +103,16 @@ class _QuickEntries extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final AsyncValue<PlaylistMeta?> radar =
-        ref.watch(personalRadarMetaProvider);
-    final AsyncValue<List<PlaylistMeta>> daily =
-        ref.watch(dailyPlaylistProvider);
+    final AsyncValue<PlaylistMeta?> radar = ref.watch(
+      personalRadarMetaProvider,
+    );
+    final AsyncValue<List<PlaylistMeta>> daily = ref.watch(
+      dailyPlaylistProvider,
+    );
     // 第三十六批需求：每日推荐封面 = 歌单默认封面，无则第一首歌曲封面
-    final AsyncValue<String?> dailyCover =
-        ref.watch(dailyPlaylistCoverProvider);
+    final AsyncValue<String?> dailyCover = ref.watch(
+      dailyPlaylistCoverProvider,
+    );
 
     final List<_QuickCard> cards = <_QuickCard>[
       _QuickCard(
@@ -134,8 +138,9 @@ class _QuickEntries extends ConsumerWidget {
         coverUrl: radar.valueOrNull?.coverUrl,
         icon: Icons.radar_rounded,
         fallbackColors: const <Color>[Color(0xFF7B4DFF), Color(0xFF4A25B8)],
-        onTap: () => context
-            .push('/toplist/3136952023?name=${Uri.encodeComponent('私人雷达')}'),
+        onTap: () => context.push(
+          '/toplist/3136952023?name=${Uri.encodeComponent('私人雷达')}',
+        ),
       ),
       _QuickCard(
         title: '心动模式',
@@ -198,17 +203,17 @@ class _QuickEntries extends ConsumerWidget {
     }
     _toast(context, '正在获取每日推荐…');
     try {
-      final List<Song> songs =
-          await ref.read(neteaseRepositoryProvider).recommendSongs();
+      final List<Song> songs = await ref
+          .read(neteaseRepositoryProvider)
+          .recommendSongs();
       if (!context.mounted) return;
       if (songs.isEmpty) {
         _toast(context, '今日暂无推荐歌曲');
         return;
       }
-      ref.read(playerProvider.notifier).playSongs(
-        <Track>[for (final Song s in songs) s.toTrack()],
-        queueTitle: '每日推荐',
-      );
+      ref.read(playerProvider.notifier).playSongs(<Track>[
+        for (final Song s in songs) s.toTrack(),
+      ], queueTitle: '每日推荐');
     } catch (_) {
       if (context.mounted) _toast(context, '获取每日推荐失败，请稍后重试');
     }
@@ -223,8 +228,9 @@ class _QuickEntries extends ConsumerWidget {
       return;
     }
     _toast(context, '正在进入私人漫游…');
-    final String? err =
-        await ref.read(playerProvider.notifier).startPersonalFm();
+    final String? err = await ref
+        .read(playerProvider.notifier)
+        .startPersonalFm();
     if (!context.mounted) return;
     if (err != null) _toast(context, err);
   }
@@ -251,10 +257,9 @@ class _QuickEntries extends ConsumerWidget {
         _toast(context, '心动模式暂无可用推荐');
         return;
       }
-      ref.read(playerProvider.notifier).playSongs(
-        <Track>[for (final Song s in songs) s.toTrack()],
-        queueTitle: '心动模式',
-      );
+      ref.read(playerProvider.notifier).playSongs(<Track>[
+        for (final Song s in songs) s.toTrack(),
+      ], queueTitle: '心动模式');
     } catch (_) {
       if (context.mounted) _toast(context, '心动模式获取失败，请稍后重试');
     }
@@ -284,17 +289,17 @@ class _QuickEntries extends ConsumerWidget {
     }
     _toast(context, '正在查找相似歌曲…');
     try {
-      final List<Song> songs =
-          await ref.read(neteaseRepositoryProvider).simiSongs(songId);
+      final List<Song> songs = await ref
+          .read(neteaseRepositoryProvider)
+          .simiSongs(songId);
       if (!context.mounted) return;
       if (songs.isEmpty) {
         _toast(context, '暂无相似歌曲');
         return;
       }
-      ref.read(playerProvider.notifier).playSongs(
-        <Track>[for (final Song s in songs) s.toTrack()],
-        queueTitle: '相似歌曲',
-      );
+      ref.read(playerProvider.notifier).playSongs(<Track>[
+        for (final Song s in songs) s.toTrack(),
+      ], queueTitle: '相似歌曲');
     } catch (_) {
       if (context.mounted) _toast(context, '获取相似歌曲失败，请稍后重试');
     }
@@ -470,12 +475,12 @@ class _QuickCard extends StatelessWidget {
               ),
             )
           : (icon != null
-              ? Icon(
-                  icon,
-                  color: Colors.white.withValues(alpha: 0.92),
-                  size: 26,
-                )
-              : null),
+                ? Icon(
+                    icon,
+                    color: Colors.white.withValues(alpha: 0.92),
+                    size: 26,
+                  )
+                : null),
     );
   }
 }
@@ -486,8 +491,9 @@ class _RadarPlaylistSheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final AsyncValue<List<PlaylistMeta>> state =
-        ref.watch(dailyPlaylistProvider);
+    final AsyncValue<List<PlaylistMeta>> state = ref.watch(
+      dailyPlaylistProvider,
+    );
     return SafeArea(
       child: SizedBox(
         height: MediaQuery.sizeOf(context).height * 0.62,
@@ -500,15 +506,19 @@ class _RadarPlaylistSheet extends ConsumerWidget {
                   const Text(
                     '雷达歌单',
                     style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700),
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   const Spacer(),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close_rounded,
-                        color: Colors.white60, size: 22),
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      color: Colors.white60,
+                      size: 22,
+                    ),
                   ),
                 ],
               ),
@@ -525,33 +535,46 @@ class _RadarPlaylistSheet extends ConsumerWidget {
                 error: (Object e, StackTrace st) => Center(
                   child: Text(
                     '雷达歌单加载失败，请稍后重试',
-                    style:
-                        TextStyle(color: Colors.white.withValues(alpha: 0.5)),
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.5),
+                    ),
                   ),
                 ),
                 data: (List<PlaylistMeta> list) {
                   if (list.isEmpty) {
                     return Center(
-                      child: Text('暂无雷达歌单',
-                          style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.5))),
+                      child: Text(
+                        '暂无雷达歌单',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.5),
+                        ),
+                      ),
                     );
                   }
                   return ListView.separated(
                     itemCount: list.length,
                     separatorBuilder: (_, __) => Divider(
-                        height: 1, color: Colors.white.withValues(alpha: 0.06)),
+                      height: 1,
+                      color: Colors.white.withValues(alpha: 0.06),
+                    ),
                     itemBuilder: (BuildContext ctx, int index) {
                       final PlaylistMeta p = list[index];
                       return ListTile(
                         dense: true,
-                        leading:
-                            CoverImage(src: p.coverUrl, size: 44, radius: 8),
-                        title: Text(p.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                color: Colors.white, fontSize: 14)),
+                        leading: CoverImage(
+                          src: p.coverUrl,
+                          size: 44,
+                          radius: 8,
+                        ),
+                        title: Text(
+                          p.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 14,
+                          ),
+                        ),
                         onTap: () {
                           Navigator.of(context).pop();
                           context.push(
@@ -597,9 +620,10 @@ class _ToplistCustomSection extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 14),
             child: Row(
               children: <Widget>[
-                const Text('榜单精选',
-                    style:
-                        TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
+                const Text(
+                  '榜单精选',
+                  style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
+                ),
                 const Spacer(),
                 // 需求：榜单精选自定义（Zephyr 同款勾选）
                 TextButton.icon(
@@ -607,8 +631,9 @@ class _ToplistCustomSection extends ConsumerWidget {
                   icon: const Icon(Icons.tune_rounded, size: 17),
                   label: const Text('自定义', style: TextStyle(fontSize: 12.5)),
                   style: TextButton.styleFrom(
-                    foregroundColor:
-                        Theme.of(context).colorScheme.onSurfaceVariant,
+                    foregroundColor: Theme.of(
+                      context,
+                    ).colorScheme.onSurfaceVariant,
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     minimumSize: const Size(0, 32),
                   ),
@@ -626,7 +651,10 @@ class _ToplistCustomSection extends ConsumerWidget {
               itemBuilder: (BuildContext context, int index) {
                 final ToplistConf t = selected[index];
                 return _ToplistCard(
-                    id: t.id, name: t.name, color: Color(t.color));
+                  id: t.id,
+                  name: t.name,
+                  color: Color(t.color),
+                );
               },
             ),
           ),
@@ -636,8 +664,9 @@ class _ToplistCustomSection extends ConsumerWidget {
   }
 
   Future<void> _showEditor(BuildContext context, WidgetRef ref) async {
-    final List<int> current =
-        List<int>.of(ref.read(discoverToplistIdsProvider));
+    final List<int> current = List<int>.of(
+      ref.read(discoverToplistIdsProvider),
+    );
     final List<int>? result = await showMingSheet<List<int>>(
       context,
       isScrollControlled: true,
@@ -683,18 +712,22 @@ class _ToplistEditorSheetState extends State<_ToplistEditorSheet> {
                   const Text(
                     '榜单精选自定义',
                     style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700),
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   const Spacer(),
                   TextButton(
                     onPressed: () => Navigator.of(context).pop(_ids),
-                    child: const Text('完成',
-                        style: TextStyle(
-                            color: AppConstants.brandColor,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700)),
+                    child: const Text(
+                      '完成',
+                      style: TextStyle(
+                        color: AppConstants.brandColor,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -706,8 +739,9 @@ class _ToplistEditorSheetState extends State<_ToplistEditorSheet> {
                 child: Text(
                   '勾选要展示的榜单（按勾选顺序排列，可多选）',
                   style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.4),
-                      fontSize: 11.5),
+                    color: Colors.white.withValues(alpha: 0.4),
+                    fontSize: 11.5,
+                  ),
                 ),
               ),
             ),
@@ -739,8 +773,10 @@ class _ToplistEditorSheetState extends State<_ToplistEditorSheet> {
                       ),
                       title: Text(
                         t.name,
-                        style:
-                            const TextStyle(color: Colors.white, fontSize: 14),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                        ),
                       ),
                       onChanged: (bool? v) {
                         setState(() {
@@ -766,7 +802,10 @@ class _ToplistEditorSheetState extends State<_ToplistEditorSheet> {
     return Text(
       head,
       style: const TextStyle(
-          color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700),
+        color: Colors.white,
+        fontSize: 14,
+        fontWeight: FontWeight.w700,
+      ),
     );
   }
 }
@@ -846,8 +885,9 @@ class _PersonalizedSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final AsyncValue<List<PlaylistMeta>> state =
-        ref.watch(personalizedProvider);
+    final AsyncValue<List<PlaylistMeta>> state = ref.watch(
+      personalizedProvider,
+    );
     return state.when(
       loading: () => const _SectionLoading(),
       error: (Object e, StackTrace st) => _SectionError(
@@ -856,10 +896,7 @@ class _PersonalizedSection extends ConsumerWidget {
       ),
       data: (List<PlaylistMeta> list) {
         if (list.isEmpty) {
-          return const _SectionError(
-            message: '暂无推荐内容',
-            onRetry: null,
-          );
+          return const _SectionError(message: '暂无推荐内容', onRetry: null);
         }
         return _SectionScaffold(
           title: '个性推荐歌单',
@@ -912,18 +949,16 @@ class _PlaylistCard extends StatelessWidget {
           children: <Widget>[
             Stack(
               children: <Widget>[
-                CoverImage(
-                  src: meta.coverUrl,
-                  size: 118,
-                  radius: 8,
-                ),
+                CoverImage(src: meta.coverUrl, size: 118, radius: 8),
                 // Zephyr/网易云样式：播放量角标左上（播放图标 + 万/亿计数）
                 Positioned(
                   top: 5,
                   left: 6,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 5, vertical: 1.5),
+                      horizontal: 5,
+                      vertical: 1.5,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.black.withValues(alpha: 0.35),
                       borderRadius: BorderRadius.circular(9),
@@ -931,12 +966,17 @@ class _PlaylistCard extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: <Widget>[
-                        const Icon(Icons.play_arrow_rounded,
-                            color: Colors.white, size: 12),
+                        const Icon(
+                          Icons.play_arrow_rounded,
+                          color: Colors.white,
+                          size: 12,
+                        ),
                         Text(
                           _playCountText(),
                           style: const TextStyle(
-                              color: Colors.white, fontSize: 10.5),
+                            color: Colors.white,
+                            fontSize: 10.5,
+                          ),
                         ),
                       ],
                     ),
@@ -1038,11 +1078,13 @@ class _SongRailCard extends ConsumerWidget {
   final String title;
 
   void _play(BuildContext context, WidgetRef ref) {
-    ref.read(playerProvider.notifier).playSongs(
-      <Track>[for (final Song s in songs) s.toTrack()],
-      startIndex: index,
-      queueTitle: title,
-    );
+    ref
+        .read(playerProvider.notifier)
+        .playSongs(
+          <Track>[for (final Song s in songs) s.toTrack()],
+          startIndex: index,
+          queueTitle: title,
+        );
   }
 
   @override
@@ -1116,17 +1158,19 @@ class _LikedRailSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return ref.watch(likedRailProvider).when(
-      loading: () => const SizedBox.shrink(),
-      error: (Object e, StackTrace st) => const SizedBox.shrink(),
-      data: (List<Song> list) {
-        if (list.isEmpty) return const SizedBox.shrink();
-        return _SectionScaffold(
-          title: '你的红心歌曲和相似推荐',
-          child: _SongRail(songs: list, title: '你的红心歌曲'),
+    return ref
+        .watch(likedRailProvider)
+        .when(
+          loading: () => const SizedBox.shrink(),
+          error: (Object e, StackTrace st) => const SizedBox.shrink(),
+          data: (List<Song> list) {
+            if (list.isEmpty) return const SizedBox.shrink();
+            return _SectionScaffold(
+              title: '你的红心歌曲和相似推荐',
+              child: _SongRail(songs: list, title: '你的红心歌曲'),
+            );
+          },
         );
-      },
-    );
   }
 }
 
@@ -1137,20 +1181,22 @@ class _RecentRailSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return ref.watch(recentListenedProvider).when(
-      loading: () => const SizedBox.shrink(),
-      error: (Object e, StackTrace st) => const SizedBox.shrink(),
-      data: (List<PlayRecordSong> list) {
-        final List<Song> songs = <Song>[
-          for (final PlayRecordSong r in list) r.song,
-        ];
-        if (songs.isEmpty) return const SizedBox.shrink();
-        return _SectionScaffold(
-          title: '最近常听',
-          child: _SongRail(songs: songs, title: '最近常听'),
+    return ref
+        .watch(recentListenedProvider)
+        .when(
+          loading: () => const SizedBox.shrink(),
+          error: (Object e, StackTrace st) => const SizedBox.shrink(),
+          data: (List<PlayRecordSong> list) {
+            final List<Song> songs = <Song>[
+              for (final PlayRecordSong r in list) r.song,
+            ];
+            if (songs.isEmpty) return const SizedBox.shrink();
+            return _SectionScaffold(
+              title: '最近常听',
+              child: _SongRail(songs: songs, title: '最近常听'),
+            );
+          },
         );
-      },
-    );
   }
 }
 
@@ -1161,50 +1207,53 @@ class _TopArtistsSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return ref.watch(topArtistsProvider).when(
-      loading: () => const _SectionLoading(),
-      error: (Object e, StackTrace st) => const SizedBox.shrink(),
-      data: (List<SearchArtist> list) {
-        if (list.isEmpty) return const SizedBox.shrink();
-        return _SectionScaffold(
-          title: '热门歌手',
-          child: SizedBox(
-            height: 122,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              itemCount: list.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 16),
-              itemBuilder: (BuildContext context, int index) {
-                final SearchArtist a = list[index];
-                return GestureDetector(
-                  onTap: () => context
-                      .push('/artist/${a.id}?name=${Uri.encodeComponent(a.name)}'),
-                  child: SizedBox(
-                    width: 76,
-                    child: Column(
-                      children: <Widget>[
-                        CoverImage(src: a.picUrl, size: 76, radius: 38),
-                        const SizedBox(height: 6),
-                        Text(
-                          a.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.onSurface,
-                            fontSize: 12,
-                          ),
+    return ref
+        .watch(topArtistsProvider)
+        .when(
+          loading: () => const _SectionLoading(),
+          error: (Object e, StackTrace st) => const SizedBox.shrink(),
+          data: (List<SearchArtist> list) {
+            if (list.isEmpty) return const SizedBox.shrink();
+            return _SectionScaffold(
+              title: '热门歌手',
+              child: SizedBox(
+                height: 122,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  itemCount: list.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 16),
+                  itemBuilder: (BuildContext context, int index) {
+                    final SearchArtist a = list[index];
+                    return GestureDetector(
+                      onTap: () => context.push(
+                        '/artist/${a.id}?name=${Uri.encodeComponent(a.name)}',
+                      ),
+                      child: SizedBox(
+                        width: 76,
+                        child: Column(
+                          children: <Widget>[
+                            CoverImage(src: a.picUrl, size: 76, radius: 38),
+                            const SizedBox(height: 6),
+                            Text(
+                              a.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.onSurface,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            );
+          },
         );
-      },
-    );
   }
 }
 
@@ -1248,7 +1297,8 @@ class _HotWordsSection extends ConsumerWidget {
                         .withValues(alpha: 0.5),
                     side: BorderSide.none,
                     onPressed: () => context.push(
-                        '/search?kw=${Uri.encodeComponent(words[i].word)}'),
+                      '/search?kw=${Uri.encodeComponent(words[i].word)}',
+                    ),
                   ),
               ],
             ),
@@ -1342,11 +1392,16 @@ class _SectionError extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 20),
       child: Column(
         children: <Widget>[
-          Icon(Icons.cloud_off_rounded,
-              size: 40, color: theme.colorScheme.onSurfaceVariant),
+          Icon(
+            Icons.cloud_off_rounded,
+            size: 40,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
           const SizedBox(height: 10),
-          Text(message,
-              style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
+          Text(
+            message,
+            style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+          ),
           if (onRetry != null) ...<Widget>[
             const SizedBox(height: 12),
             OutlinedButton.icon(

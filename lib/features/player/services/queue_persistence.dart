@@ -37,23 +37,25 @@ class QueueSnapshot {
   final int currentIndex;
 
   Map<String, Object?> toMap() => <String, Object?>{
-        'title': title,
-        'tracks': tracks.map((Track t) => t.toMap()).toList(),
-        'savedAt': savedAt.millisecondsSinceEpoch,
-        'currentIndex': currentIndex,
-      };
+    'title': title,
+    'tracks': tracks.map((Track t) => t.toMap()).toList(),
+    'savedAt': savedAt.millisecondsSinceEpoch,
+    'currentIndex': currentIndex,
+  };
 
   static QueueSnapshot fromMap(Map<Object?, Object?> map) {
     final Object? raw = map['tracks'];
     final List<Track> tracks = raw is List<Object?>
         ? raw
-            .whereType<Map<Object?, Object?>>()
-            .map(Track.fromMap)
-            .toList(growable: false)
+              .whereType<Map<Object?, Object?>>()
+              .map(Track.fromMap)
+              .toList(growable: false)
         : const <Track>[];
     final int ms = (map['savedAt'] as num?)?.toInt() ?? 0;
-    final int idx = ((map['currentIndex'] as num?)?.toInt() ?? 0)
-        .clamp(0, tracks.isEmpty ? 0 : tracks.length - 1);
+    final int idx = ((map['currentIndex'] as num?)?.toInt() ?? 0).clamp(
+      0,
+      tracks.isEmpty ? 0 : tracks.length - 1,
+    );
     return QueueSnapshot(
       title: (map['title'] as String?) ?? '播放列表',
       tracks: tracks,
@@ -124,7 +126,7 @@ class QueuePersistence {
   ///    补全元数据）；本地/自定义曲目直接还原；
   /// 无存档返回 null。
   ({List<Track> queue, int index, String? queueTitle, bool hasNeteaseIds})?
-      loadQueueState() {
+  loadQueueState() {
     final String? json = _prefs.getString(PrefsKeys.queueState);
     if (json == null || json.isEmpty) return null;
     try {
@@ -133,8 +135,7 @@ class QueuePersistence {
 
       final int v = (decoded['v'] as num?)?.toInt() ?? 0;
       final bool hasItemsKey = v == 2 || v == 3;
-      final Object? raw =
-          hasItemsKey ? decoded['items'] : decoded['queue'];
+      final Object? raw = hasItemsKey ? decoded['items'] : decoded['queue'];
       if (raw is! List<Object?>) return null;
 
       final List<Track> tracks = <Track>[];
@@ -145,15 +146,17 @@ class QueuePersistence {
           final int id = item.toInt();
           if (id <= 0) continue;
           hasNeteaseIds = true;
-          tracks.add(Track(
-            id: 'netease_$id',
-            neteaseId: id,
-            title: '加载中…',
-            artist: '网易云',
-            album: '',
-            source: '',
-            isNetwork: true,
-          ));
+          tracks.add(
+            Track(
+              id: 'netease_$id',
+              neteaseId: id,
+              title: '加载中…',
+              artist: '网易云',
+              album: '',
+              source: '',
+              isNetwork: true,
+            ),
+          );
         } else if (item is Map) {
           final Track t = Track.fromMap(item.cast<String, Object?>());
           // 网易云曲目（v3 落盘 source 已置空 / v1 旧档持久化了已过期直链）：
@@ -161,22 +164,24 @@ class QueuePersistence {
           if (t.neteaseId != null && (t.neteaseId ?? 0) > 0) {
             hasNeteaseIds = true;
             if (!t.needsUrlResolve) {
-              tracks.add(Track(
-                id: t.id,
-                neteaseId: t.neteaseId,
-                mvId: t.mvId,
-                title: t.title,
-                artist: t.artist,
-                album: t.album,
-                source: '',
-                cover: t.cover,
-                durationMs: t.durationMs,
-                isNetwork: t.isNetwork,
-                isCustom: t.isCustom,
-                fee: t.fee,
-                artistId: t.artistId,
-                albumId: t.albumId,
-              ));
+              tracks.add(
+                Track(
+                  id: t.id,
+                  neteaseId: t.neteaseId,
+                  mvId: t.mvId,
+                  title: t.title,
+                  artist: t.artist,
+                  album: t.album,
+                  source: '',
+                  cover: t.cover,
+                  durationMs: t.durationMs,
+                  isNetwork: t.isNetwork,
+                  isCustom: t.isCustom,
+                  fee: t.fee,
+                  artistId: t.artistId,
+                  albumId: t.albumId,
+                ),
+              );
               continue;
             }
           }
@@ -184,8 +189,10 @@ class QueuePersistence {
         }
       }
       if (tracks.isEmpty) return null;
-      final int index = ((decoded['index'] as num?)?.toInt() ?? 0)
-          .clamp(0, tracks.length - 1);
+      final int index = ((decoded['index'] as num?)?.toInt() ?? 0).clamp(
+        0,
+        tracks.length - 1,
+      );
       return (
         queue: tracks,
         index: index,
@@ -230,13 +237,14 @@ class QueuePersistence {
     final List<QueueSnapshot> current = List<QueueSnapshot>.of(loadHistory())
       ..removeWhere((QueueSnapshot s) => s.sameContent(title, tracks));
     current.insert(
-        0,
-        QueueSnapshot(
-          title: title,
-          tracks: tracks,
-          savedAt: DateTime.now(),
-          currentIndex: currentIndex.clamp(0, tracks.length - 1),
-        ));
+      0,
+      QueueSnapshot(
+        title: title,
+        tracks: tracks,
+        savedAt: DateTime.now(),
+        currentIndex: currentIndex.clamp(0, tracks.length - 1),
+      ),
+    );
     while (current.length > maxHistory) {
       current.removeLast();
     }
@@ -271,8 +279,10 @@ class QueuePersistence {
     try {
       final Object? decoded = jsonDecode(json);
       if (decoded is! Map<String, Object?>) return const <int, int>{};
-      return decoded.map((String k, Object? v) =>
-          MapEntry<int, int>(int.tryParse(k) ?? 0, (v as num?)?.toInt() ?? 0));
+      return decoded.map(
+        (String k, Object? v) =>
+            MapEntry<int, int>(int.tryParse(k) ?? 0, (v as num?)?.toInt() ?? 0),
+      );
     } catch (e) {
       debugPrint('loadPlayStats failed: $e');
       return const <int, int>{};

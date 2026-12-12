@@ -18,6 +18,7 @@ import '../data/comments_repository.dart';
 import '../providers/comments_providers.dart';
 
 import '../../../core/widgets/app_notify.dart';
+
 /// 从播放页进入评论页
 Future<void> showCommentsPage(BuildContext context, Track track) {
   final int? songId = track.neteaseId;
@@ -32,10 +33,7 @@ Future<void> showCommentsPage(BuildContext context, Track track) {
 }
 
 class CommentsPage extends StatelessWidget {
-  const CommentsPage({
-    super.key,
-    required this.subject,
-  });
+  const CommentsPage({super.key, required this.subject});
 
   /// 评论主题（歌曲 / 歌单 / 专辑通用）
   final CommentsSubject subject;
@@ -126,11 +124,13 @@ class _CommentsBodyState extends ConsumerState<_CommentsBody> {
 
   @override
   Widget build(BuildContext context) {
-    final AsyncValue<CommentPage?> async =
-        ref.watch(commentsProvider(widget.subject.key));
+    final AsyncValue<CommentPage?> async = ref.watch(
+      commentsProvider(widget.subject.key),
+    );
     final Set<int> liked = ref.watch(likedCommentsProvider);
-    final int sortType =
-        ref.watch(commentsProvider(widget.subject.key).notifier).sortType;
+    final int sortType = ref
+        .watch(commentsProvider(widget.subject.key).notifier)
+        .sortType;
 
     return Column(
       children: <Widget>[
@@ -146,7 +146,9 @@ class _CommentsBodyState extends ConsumerState<_CommentsBody> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                    fontSize: 14.5, fontWeight: FontWeight.w600),
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ),
@@ -185,7 +187,9 @@ class _CommentsBodyState extends ConsumerState<_CommentsBody> {
     if (async.isLoading) {
       return const Center(
         child: CircularProgressIndicator(
-            strokeWidth: 2.4, color: AppConstants.brandColor),
+          strokeWidth: 2.4,
+          color: AppConstants.brandColor,
+        ),
       );
     }
     if (async.hasError) {
@@ -241,8 +245,9 @@ class _CommentsBodyState extends ConsumerState<_CommentsBody> {
           }
           final CommentItem c = comments[i];
           // 对齐 Zephyr：自己的评论可删除（t=0）
-          final int? myUserId = ref
-              .watch(authProvider.select((AuthState s) => s.profile?.userId));
+          final int? myUserId = ref.watch(
+            authProvider.select((AuthState s) => s.profile?.userId),
+          );
           final bool isMine = myUserId != null && myUserId == c.userId;
           return _CommentRow(
             comment: c,
@@ -299,8 +304,9 @@ class _CommentsBodyState extends ConsumerState<_CommentsBody> {
           if (_replyTo != null)
             Container(
               width: double.infinity,
-              color: theme.colorScheme.surfaceContainerHighest
-                  .withValues(alpha: 0.4),
+              color: theme.colorScheme.surfaceContainerHighest.withValues(
+                alpha: 0.4,
+              ),
               padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
               child: Row(
                 children: <Widget>[
@@ -332,12 +338,14 @@ class _CommentsBodyState extends ConsumerState<_CommentsBody> {
                       isDense: true,
                       hintText: auth.loggedIn
                           ? (_replyTo != null
-                              ? '回复 @${_replyTo!.nickname}'
-                              : '发表你的看法…')
+                                ? '回复 @${_replyTo!.nickname}'
+                                : '发表你的看法…')
                           : '登录后可发表评论',
                       hintStyle: const TextStyle(fontSize: 13.5),
                       contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 10),
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
                       filled: true,
                       fillColor: theme.colorScheme.surfaceContainerHighest
                           .withValues(alpha: 0.5),
@@ -354,8 +362,11 @@ class _CommentsBodyState extends ConsumerState<_CommentsBody> {
                     backgroundColor: AppConstants.brandColor,
                   ),
                   onPressed: _send,
-                  icon: const Icon(Icons.send_rounded,
-                      size: 18, color: Colors.white),
+                  icon: const Icon(
+                    Icons.send_rounded,
+                    size: 18,
+                    color: Colors.white,
+                  ),
                 ),
               ],
             ),
@@ -391,7 +402,9 @@ class _SongHeader extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                      fontSize: 14.5, fontWeight: FontWeight.w600),
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -506,7 +519,9 @@ class _CommentRow extends StatelessWidget {
                         const SizedBox(width: 4),
                         Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 4, vertical: 1),
+                            horizontal: 4,
+                            vertical: 1,
+                          ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFE7B15C),
                             borderRadius: BorderRadius.circular(3),
@@ -547,8 +562,9 @@ class _CommentRow extends StatelessWidget {
                         _formatDate(comment.time),
                         style: TextStyle(
                           fontSize: 11,
-                          color: theme.colorScheme.onSurfaceVariant
-                              .withValues(alpha: 0.6),
+                          color: theme.colorScheme.onSurfaceVariant.withValues(
+                            alpha: 0.6,
+                          ),
                         ),
                       ),
                       const Spacer(),
@@ -558,7 +574,9 @@ class _CommentRow extends StatelessWidget {
                         borderRadius: BorderRadius.circular(12),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 4, vertical: 2),
+                            horizontal: 4,
+                            vertical: 2,
+                          ),
                           child: Row(
                             children: <Widget>[
                               Icon(
@@ -592,7 +610,9 @@ class _CommentRow extends StatelessWidget {
                         borderRadius: BorderRadius.circular(12),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 4, vertical: 2),
+                            horizontal: 4,
+                            vertical: 2,
+                          ),
                           child: Icon(
                             Icons.mode_comment_outlined,
                             size: 14,
@@ -607,7 +627,9 @@ class _CommentRow extends StatelessWidget {
                           borderRadius: BorderRadius.circular(12),
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 4, vertical: 2),
+                              horizontal: 4,
+                              vertical: 2,
+                            ),
                             child: Icon(
                               Icons.delete_outline_rounded,
                               size: 15,
@@ -632,8 +654,11 @@ class _CommentRow extends StatelessWidget {
       return CircleAvatar(
         radius: 20,
         backgroundColor: theme.colorScheme.surfaceContainerHighest,
-        child:
-            const Icon(Icons.person_rounded, size: 22, color: Colors.white54),
+        child: const Icon(
+          Icons.person_rounded,
+          size: 22,
+          color: Colors.white54,
+        ),
       );
     }
     return CoverImage(src: comment.avatarUrl, size: 40, radius: 20);

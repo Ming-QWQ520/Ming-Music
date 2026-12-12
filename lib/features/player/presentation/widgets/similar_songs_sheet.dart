@@ -16,6 +16,7 @@ import '../../providers/player_providers.dart';
 import '../../../../core/widgets/sheet_host.dart' show showMingSheet;
 
 import '../../../../core/widgets/app_notify.dart';
+
 /// 打开相似歌曲弹窗
 Future<void> showSimilarSongsSheet(BuildContext context, Track current) {
   return showMingSheet<void>(
@@ -52,8 +53,9 @@ class _SimilarSongsSheetState extends ConsumerState<_SimilarSongsSheet> {
   Future<void> _play(Song song) async {
     if (_busy.contains(song.id)) return;
     setState(() => _busy.add(song.id));
-    final String? error =
-        await ref.read(playerProvider.notifier).playSimilarNext(song.toTrack());
+    final String? error = await ref
+        .read(playerProvider.notifier)
+        .playSimilarNext(song.toTrack());
     if (!mounted) return;
     setState(() {
       _busy.remove(song.id);
@@ -98,14 +100,17 @@ class _SimilarSongsSheetState extends ConsumerState<_SimilarSongsSheet> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                const Text('相似歌曲',
-                    style:
-                        TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                const Text(
+                  '相似歌曲',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                ),
                 const SizedBox(height: 3),
                 Text(
                   '点击立即切换播放，并加入「${widget.current.title}」的下一首',
                   style: TextStyle(
-                      fontSize: 12, color: theme.colorScheme.onSurfaceVariant),
+                    fontSize: 12,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),
@@ -113,9 +118,13 @@ class _SimilarSongsSheetState extends ConsumerState<_SimilarSongsSheet> {
           if (_error != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-              child: Text(_error!,
-                  style: const TextStyle(
-                      fontSize: 12.5, color: AppConstants.brandColor)),
+              child: Text(
+                _error!,
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  color: AppConstants.brandColor,
+                ),
+              ),
             ),
           Flexible(
             child: FutureBuilder<List<Song>>(
@@ -131,9 +140,12 @@ class _SimilarSongsSheetState extends ConsumerState<_SimilarSongsSheet> {
                 if (songs.isEmpty) {
                   return Padding(
                     padding: const EdgeInsets.all(40),
-                    child: Text('暂无相似歌曲推荐',
-                        style: TextStyle(
-                            color: theme.colorScheme.onSurfaceVariant)),
+                    child: Text(
+                      '暂无相似歌曲推荐',
+                      style: TextStyle(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                   );
                 }
                 return ListView.builder(
@@ -143,8 +155,9 @@ class _SimilarSongsSheetState extends ConsumerState<_SimilarSongsSheet> {
                     final Song s = songs[index];
                     final bool busy = _busy.contains(s.id);
                     return ListTile(
-                      contentPadding:
-                          const EdgeInsets.symmetric(horizontal: 20),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                      ),
                       leading: CoverImage(src: s.coverUrl, size: 44, radius: 7),
                       title: Row(
                         children: <Widget>[
@@ -165,16 +178,21 @@ class _SimilarSongsSheetState extends ConsumerState<_SimilarSongsSheet> {
                             const SizedBox(width: 6),
                             Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 4, vertical: 1),
+                                horizontal: 4,
+                                vertical: 1,
+                              ),
                               decoration: BoxDecoration(
                                 color: AppConstants.brandColor,
                                 borderRadius: BorderRadius.circular(3),
                               ),
-                              child: const Text('VIP',
-                                  style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 9,
-                                      fontWeight: FontWeight.w800)),
+                              child: const Text(
+                                'VIP',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
                             ),
                           ],
                         ],
@@ -184,8 +202,9 @@ class _SimilarSongsSheetState extends ConsumerState<_SimilarSongsSheet> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                            fontSize: 12.5,
-                            color: theme.colorScheme.onSurfaceVariant),
+                          fontSize: 12.5,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
                       trailing: busy
                           ? const SizedBox(
@@ -193,9 +212,11 @@ class _SimilarSongsSheetState extends ConsumerState<_SimilarSongsSheet> {
                               height: 18,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : Icon(Icons.play_circle_outline_rounded,
+                          : Icon(
+                              Icons.play_circle_outline_rounded,
                               size: 24,
-                              color: theme.colorScheme.onSurfaceVariant),
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
                       onTap: () => _play(s),
                     );
                   },

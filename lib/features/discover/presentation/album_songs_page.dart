@@ -118,7 +118,9 @@ class _AlbumBody extends ConsumerWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                            fontSize: 17, fontWeight: FontWeight.w700),
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                       const SizedBox(height: 6),
                       Text(
@@ -146,13 +148,20 @@ class _AlbumBody extends ConsumerWidget {
                 CircleAvatar(
                   radius: 17,
                   backgroundColor: AppConstants.brandColor,
-                  child: const Icon(Icons.play_arrow_rounded,
-                      color: Colors.white, size: 24),
+                  child: const Icon(
+                    Icons.play_arrow_rounded,
+                    color: Colors.white,
+                    size: 24,
+                  ),
                 ),
                 const SizedBox(width: 10),
-                Text('播放全部 (${tracks.length})',
-                    style: const TextStyle(
-                        fontSize: 15, fontWeight: FontWeight.w700)),
+                Text(
+                  '播放全部 (${tracks.length})',
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ],
             ),
           ),
@@ -172,13 +181,13 @@ class _AlbumBody extends ConsumerWidget {
               return SongTile(
                 song: s,
                 trackIndex: index + 1,
-                onPlay: () => ref.read(playerProvider.notifier).playSongs(
-                  <Track>[
-                    for (final Song x in tracks) x.toTrack(),
-                  ],
-                  startIndex: index,
-                  queueTitle: '专辑：${detail.meta.name}',
-                ),
+                onPlay: () => ref
+                    .read(playerProvider.notifier)
+                    .playSongs(
+                      <Track>[for (final Song x in tracks) x.toTrack()],
+                      startIndex: index,
+                      queueTitle: '专辑：${detail.meta.name}',
+                    ),
                 onMore: () => showSongActionsSheet(context, s.toTrack()),
                 onLongPress: () => showSongActionsSheet(context, s.toTrack()),
               );
@@ -188,7 +197,8 @@ class _AlbumBody extends ConsumerWidget {
         // 第十六批需求：底部留出冗余，防 Mini 条遮挡末尾行无法交互
         SliverPadding(
           padding: EdgeInsets.only(
-              bottom: MediaQuery.paddingOf(context).bottom + 96),
+            bottom: MediaQuery.paddingOf(context).bottom + 96,
+          ),
         ),
       ],
     );

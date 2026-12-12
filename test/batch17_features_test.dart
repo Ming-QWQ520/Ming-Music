@@ -15,7 +15,8 @@ import 'package:ming_music/features/settings/services/app_update_service.dart';
 void main() {
   group('搜索联想词解析（KeywordSuggest）', () {
     test('官方结构：直 hit 歌曲卡 + 高亮分段 + 标签 + 相关搜索', () {
-      const String payload = '{"code":200,"data":{"demote":false,'
+      const String payload =
+          '{"code":200,"data":{"demote":false,'
           '"recTitle":"相关搜索",'
           '"recs":[{"keyword":"如果呢 DJ版"},{"keyword":"如果呢 阿悄"}],'
           '"suggests":['
@@ -55,18 +56,21 @@ void main() {
     });
 
     test('脏数据容忍：suggests 缺失/分段 JSON 损坏不抛异常', () {
-      final KeywordSuggest s1 =
-          keywordSuggestFromPayload('{"code":200,"data":{}}');
+      final KeywordSuggest s1 = keywordSuggestFromPayload(
+        '{"code":200,"data":{}}',
+      );
       expect(s1.isEmpty, isTrue);
 
       final KeywordSuggest s2 = keywordSuggestFromPayload(
-          '{"code":200,"data":{"suggests":['
-          '{"keyword":"断词","highLightInfo":"not-json"}]}}');
+        '{"code":200,"data":{"suggests":['
+        '{"keyword":"断词","highLightInfo":"not-json"}]}}',
+      );
       expect(s2.words.single.keyword, '断词');
       expect(s2.words.single.segments, isEmpty);
 
-      final KeywordSuggest s3 =
-          keywordSuggestFromPayload('{"code":400,"msg":"err"}');
+      final KeywordSuggest s3 = keywordSuggestFromPayload(
+        '{"code":400,"msg":"err"}',
+      );
       expect(s3.isEmpty, isTrue);
     });
   });
@@ -122,8 +126,9 @@ void main() {
         playCount: 900,
         description: '自建',
       );
-      final NeteaseUserPlaylist restored =
-          NeteaseUserPlaylist.fromCacheMap(p.toCacheMap());
+      final NeteaseUserPlaylist restored = NeteaseUserPlaylist.fromCacheMap(
+        p.toCacheMap(),
+      );
       expect(restored.id, 8845321);
       expect(restored.name, '国语');
       expect(restored.coverUrl, 'https://p1.music.126.net/pl.jpg');
@@ -135,7 +140,8 @@ void main() {
 
     test('脏数据兜底：空 map 不抛异常', () {
       final NeteaseUserPlaylist p = NeteaseUserPlaylist.fromCacheMap(
-          <String, Object?>{});
+        <String, Object?>{},
+      );
       expect(p.id, 0);
       expect(p.name, '');
     });

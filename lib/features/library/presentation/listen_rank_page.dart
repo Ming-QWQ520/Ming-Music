@@ -61,8 +61,11 @@ class _ListenRankPageState extends ConsumerState<ListenRankPage> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: <Widget>[
-                  const Icon(Icons.leaderboard_rounded,
-                      size: 48, color: Colors.white24),
+                  const Icon(
+                    Icons.leaderboard_rounded,
+                    size: 48,
+                    color: Colors.white24,
+                  ),
                   const SizedBox(height: 12),
                   const Text('登录后可查看听歌排行'),
                   const SizedBox(height: 14),
@@ -117,10 +120,13 @@ class _ListenRankPageState extends ConsumerState<ListenRankPage> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            Text('加载失败：$_error',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant)),
+            Text(
+              '加载失败：$_error',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
             const SizedBox(height: 12),
             OutlinedButton(onPressed: _load, child: const Text('重试')),
           ],
@@ -149,7 +155,8 @@ class _ListenRankPageState extends ConsumerState<ListenRankPage> {
     }
     return ListView.builder(
       padding: EdgeInsets.only(
-          bottom: MediaQuery.paddingOf(context).bottom + 96),
+        bottom: MediaQuery.paddingOf(context).bottom + 96,
+      ),
       itemCount: items.length,
       itemBuilder: (BuildContext context, int index) {
         final PlayRecordSong r = items[index];
@@ -157,11 +164,13 @@ class _ListenRankPageState extends ConsumerState<ListenRankPage> {
         return SongTile(
           song: s,
           trackIndex: index + 1,
-          onPlay: () => ref.read(playerProvider.notifier).playSongs(
-            <Track>[for (final PlayRecordSong x in items) x.song.toTrack()],
-            startIndex: index,
-            queueTitle: _week ? '听歌排行 · 最近一周' : '听歌排行 · 所有时间',
-          ),
+          onPlay: () => ref
+              .read(playerProvider.notifier)
+              .playSongs(
+                <Track>[for (final PlayRecordSong x in items) x.song.toTrack()],
+                startIndex: index,
+                queueTitle: _week ? '听歌排行 · 最近一周' : '听歌排行 · 所有时间',
+              ),
           onMore: () => showSongActionsSheet(context, s.toTrack()),
           onLongPress: () => showSongActionsSheet(context, s.toTrack()),
           trailing: Padding(

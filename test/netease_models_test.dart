@@ -106,7 +106,7 @@ void main() {
         'id': 42,
         'name': '测试',
         'ar': <Object?>[
-          <String, Object?>{'name': 'A'}
+          <String, Object?>{'name': 'A'},
         ],
       });
       final Track t = s.toTrack();

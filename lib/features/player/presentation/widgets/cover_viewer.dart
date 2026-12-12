@@ -14,6 +14,7 @@ import 'package:permission_handler/permission_handler.dart';
 import '../../../../core/widgets/cover_image.dart';
 
 import '../../../../core/widgets/app_notify.dart';
+
 const MethodChannel _mediaChannel = MethodChannel('com.ming.music/media');
 
 /// 打开封面全屏查看器
@@ -26,15 +27,22 @@ Future<void> showCoverViewer(
     PageRouteBuilder<void>(
       transitionDuration: const Duration(milliseconds: 260),
       reverseTransitionDuration: const Duration(milliseconds: 200),
-      pageBuilder: (BuildContext context, Animation<double> animation,
-              Animation<double> secondaryAnimation) =>
-          CoverViewerPage(cover: cover, title: title),
-      transitionsBuilder: (BuildContext context, Animation<double> animation,
-              Animation<double> secondaryAnimation, Widget child) =>
-          FadeTransition(
-        opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
-        child: child,
-      ),
+      pageBuilder:
+          (
+            BuildContext context,
+            Animation<double> animation,
+            Animation<double> secondaryAnimation,
+          ) => CoverViewerPage(cover: cover, title: title),
+      transitionsBuilder:
+          (
+            BuildContext context,
+            Animation<double> animation,
+            Animation<double> secondaryAnimation,
+            Widget child,
+          ) => FadeTransition(
+            opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
+            child: child,
+          ),
       opaque: false,
     ),
   );
@@ -75,8 +83,9 @@ class _CoverViewerPageState extends State<CoverViewerPage> {
     // Android ≤28 写公共目录需要存储权限；
     // Android 10+ 走 MediaStore 无需权限，不要误请求（13+ 必被拒）。
     if (Platform.isAndroid) {
-      final RegExpMatch? m =
-          RegExp(r'SDK (\d+)').firstMatch(Platform.operatingSystemVersion);
+      final RegExpMatch? m = RegExp(
+        r'SDK (\d+)',
+      ).firstMatch(Platform.operatingSystemVersion);
       final int? sdk = m == null ? null : int.tryParse(m.group(1)!);
       if (sdk != null && sdk < 29) {
         final PermissionStatus status = await Permission.storage.request();
@@ -100,8 +109,10 @@ class _CoverViewerPageState extends State<CoverViewerPage> {
       // 桌面端（Windows/Linux/macOS）：无相册通道，Dart IO 直写
       // ~/Pictures/MingMusic/
       if (!Platform.isAndroid && !Platform.isIOS) {
-        final String home = Platform.environment['USERPROFILE'] ??
-            Platform.environment['HOME'] ?? '';
+        final String home =
+            Platform.environment['USERPROFILE'] ??
+            Platform.environment['HOME'] ??
+            '';
         if (home.isEmpty) throw Exception('无法定位用户主目录');
         final Directory dir = Directory('$home/Pictures/MingMusic');
         if (!dir.existsSync()) dir.createSync(recursive: true);
@@ -148,7 +159,9 @@ class _CoverViewerPageState extends State<CoverViewerPage> {
                       width: 28,
                       height: 28,
                       child: CircularProgressIndicator(
-                          strokeWidth: 2.4, color: Colors.white70),
+                        strokeWidth: 2.4,
+                        color: Colors.white70,
+                      ),
                     ),
                   )
                 : InteractiveViewer(
@@ -185,12 +198,18 @@ class _CoverViewerPageState extends State<CoverViewerPage> {
                           width: 18,
                           height: 18,
                           child: CircularProgressIndicator(
-                              strokeWidth: 2, color: Colors.white70),
+                            strokeWidth: 2,
+                            color: Colors.white70,
+                          ),
                         )
                       : const Icon(Icons.save_alt_rounded, size: 20),
-                  label: const Text('保存至本地',
-                      style: TextStyle(
-                          fontSize: 14.5, fontWeight: FontWeight.w600)),
+                  label: const Text(
+                    '保存至本地',
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
               ),
             ),

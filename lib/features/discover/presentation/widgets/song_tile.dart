@@ -95,16 +95,19 @@ class SongTile extends ConsumerWidget {
     // 整行暗淡（歌名/歌手/VIP/封面 同规则 alpha 0.38）
     final Set<int> cachedIds =
         ref.watch(cachedSongIdsProvider).valueOrNull ?? const <int>{};
-    final bool online = ref.watch(networkAvailableProvider
-        .select((AsyncValue<bool> v) => v.valueOrNull ?? true));
+    final bool online = ref.watch(
+      networkAvailableProvider.select(
+        (AsyncValue<bool> v) => v.valueOrNull ?? true,
+      ),
+    );
     final int? songId = song.id > 0 ? song.id : null;
     final bool normal =
         playing || songId == null || online || cachedIds.contains(songId);
     final Color titleColor = playing
         ? AppConstants.brandColor
         : normal
-            ? theme.colorScheme.onSurface
-            : theme.colorScheme.onSurface.withValues(alpha: 0.38);
+        ? theme.colorScheme.onSurface
+        : theme.colorScheme.onSurface.withValues(alpha: 0.38);
     final Color subtitleColor = normal
         ? theme.colorScheme.onSurfaceVariant
         : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.38);
@@ -112,7 +115,8 @@ class SongTile extends ConsumerWidget {
         ? theme.colorScheme.onSurfaceVariant
         : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.38);
     final Widget cover = CoverImage(src: song.coverUrl, size: 48, radius: 8);
-    final Widget? endWidget = trailing ??
+    final Widget? endWidget =
+        trailing ??
         (onMore != null
             ? IconButton(
                 icon: Icon(
@@ -138,8 +142,9 @@ class SongTile extends ConsumerWidget {
         AppNotify.show('请先登录网易云音乐');
         return;
       }
-      final String? err =
-          await ref.read(authProvider.notifier).toggleLikeSong(song.id);
+      final String? err = await ref
+          .read(authProvider.notifier)
+          .toggleLikeSong(song.id);
       if (err != null && err.isNotEmpty) {
         AppNotify.error(err);
       }

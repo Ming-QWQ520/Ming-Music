@@ -107,10 +107,7 @@ class _QueueSheetState extends ConsumerState<_QueueSheet> {
                 const SizedBox(width: 22),
                 GestureDetector(
                   onTap: () => _go(1),
-                  child: _TabText(
-                    label: '历史播放',
-                    active: _page == 1,
-                  ),
+                  child: _TabText(label: '历史播放', active: _page == 1),
                 ),
                 const Spacer(),
                 if (_page == 0)
@@ -142,7 +139,9 @@ class _QueueSheetState extends ConsumerState<_QueueSheet> {
                       ref.read(queueHistoryProvider.notifier).removeAt(i),
                   onPlayFrom: (QueueSnapshot snap, int startAt) async {
                     Navigator.of(context).pop();
-                    await ref.read(playerProvider.notifier).playSongs(
+                    await ref
+                        .read(playerProvider.notifier)
+                        .playSongs(
                           snap.tracks,
                           startIndex: startAt,
                           queueTitle: snap.title,
@@ -261,8 +260,9 @@ class _CurrentPaneState extends ConsumerState<_CurrentPane> {
   void initState() {
     super.initState();
     // 需求：打开播放列表时定位到当前播放歌曲 —— 当前歌曲上方显示两首
-    WidgetsBinding.instance
-        .addPostFrameCallback((_) => _locate(animate: false));
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _locate(animate: false),
+    );
   }
 
   @override
@@ -307,8 +307,10 @@ class _CurrentPaneState extends ConsumerState<_CurrentPane> {
       if (!_scroll.hasClients || _locatePhase >= 2) return;
       final double viewport = _scroll.position.viewportDimension;
       final double target =
-          (widget.state.index * _kRowEstHeight - viewport * 0.3)
-              .clamp(0.0, _scroll.position.maxScrollExtent);
+          (widget.state.index * _kRowEstHeight - viewport * 0.3).clamp(
+            0.0,
+            _scroll.position.maxScrollExtent,
+          );
       if (animate && _locatePhase == 0) {
         _locatePhase = 1;
         _scroll
@@ -373,18 +375,19 @@ class _CurrentPaneState extends ConsumerState<_CurrentPane> {
                     .reorderQueue(oldIndex, newIndex),
                 proxyDecorator:
                     (Widget child, int index, Animation<double> anim) {
-                  return AnimatedBuilder(
-                    animation: anim,
-                    builder: (BuildContext ctx, Widget? w) => Material(
-                      color: Colors.white
-                          .withValues(alpha: 0.06 * anim.value.clamp(0.0, 1.0)),
-                      borderRadius: BorderRadius.circular(12),
-                      elevation: 0,
-                      child: w,
-                    ),
-                    child: child,
-                  );
-                },
+                      return AnimatedBuilder(
+                        animation: anim,
+                        builder: (BuildContext ctx, Widget? w) => Material(
+                          color: Colors.white.withValues(
+                            alpha: 0.06 * anim.value.clamp(0.0, 1.0),
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                          elevation: 0,
+                          child: w,
+                        ),
+                        child: child,
+                      );
+                    },
                 itemBuilder: (BuildContext context, int index) {
                   final Track t = state.queue[index];
                   final bool current = index == state.index;
@@ -402,14 +405,12 @@ class _CurrentPaneState extends ConsumerState<_CurrentPane> {
                     onRemove: () => ref
                         .read(playerProvider.notifier)
                         .removeFromQueue(index),
-                    onAddTo: () => showAddToPlaylistSheet(
-                        context, ref, <int>[t.neteaseId ?? 0]),
+                    onAddTo: () => showAddToPlaylistSheet(context, ref, <int>[
+                      t.neteaseId ?? 0,
+                    ]),
                   );
                   if (!current) return row;
-                  return KeyedSubtree(
-                    key: _currentRowKey,
-                    child: row,
-                  );
+                  return KeyedSubtree(key: _currentRowKey, child: row);
                 },
               ),
             ),
@@ -433,8 +434,11 @@ class _CurrentPaneState extends ConsumerState<_CurrentPane> {
                 onTap: () => _locate(),
                 child: const Padding(
                   padding: EdgeInsets.all(10),
-                  child: Icon(Icons.my_location_rounded,
-                      size: 20, color: AppConstants.brandColor),
+                  child: Icon(
+                    Icons.my_location_rounded,
+                    size: 20,
+                    color: AppConstants.brandColor,
+                  ),
                 ),
               ),
             ),
@@ -506,10 +510,7 @@ class _EqBarsState extends State<_EqBars> with SingleTickerProviderStateMixin {
 }
 
 class _EqBarsPainter extends CustomPainter {
-  const _EqBarsPainter({
-    required this.phase,
-    required this.playing,
-  });
+  const _EqBarsPainter({required this.phase, required this.playing});
 
   final double phase;
   final bool playing;
@@ -523,7 +524,8 @@ class _EqBarsPainter extends CustomPainter {
       double f;
       if (playing) {
         // 三根条纹按相位错开正弦跳动
-        f = 0.30 +
+        f =
+            0.30 +
             0.70 * (0.5 + 0.5 * math.sin((phase + i * 0.28) * 2 * math.pi));
       } else {
         f = 0.32;
@@ -588,7 +590,9 @@ class _HistoryPane extends StatelessWidget {
           '暂无历史播放\n切换播放队列后会自动保留最近 3 个',
           textAlign: TextAlign.center,
           style: TextStyle(
-              fontSize: 13, color: theme.colorScheme.onSurfaceVariant),
+            fontSize: 13,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
         ),
       );
     }
@@ -611,7 +615,9 @@ class _HistoryPane extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                          fontSize: 15.5, fontWeight: FontWeight.w800),
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                   // 组头右侧删除键（参考图）：删除该历史分组
@@ -659,7 +665,10 @@ class _HistoryPane extends StatelessWidget {
             return InkWell(
               onTap: () => onPlayFrom(snap, i),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 9),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 9,
+                ),
                 child: Row(
                   children: <Widget>[
                     // 编号（参考图「1.」）；继续播放首行用品牌色呼应
@@ -689,8 +698,9 @@ class _HistoryPane extends StatelessWidget {
                                 fontWeight: isContinue
                                     ? FontWeight.w700
                                     : FontWeight.w400,
-                                color: Colors.white
-                                    .withValues(alpha: isContinue ? 1 : 0.88),
+                                color: Colors.white.withValues(
+                                  alpha: isContinue ? 1 : 0.88,
+                                ),
                               ),
                             ),
                             TextSpan(
@@ -728,13 +738,13 @@ enum _HistoryEntryKind { header, continueLine, track }
 
 class _HistoryEntry {
   const _HistoryEntry.header(this.group)
-      : kind = _HistoryEntryKind.header,
-        trackIndex = -1;
+    : kind = _HistoryEntryKind.header,
+      trackIndex = -1;
   const _HistoryEntry.continueLine(this.group)
-      : kind = _HistoryEntryKind.continueLine,
-        trackIndex = -1;
+    : kind = _HistoryEntryKind.continueLine,
+      trackIndex = -1;
   const _HistoryEntry.track(this.group, this.trackIndex)
-      : kind = _HistoryEntryKind.track;
+    : kind = _HistoryEntryKind.track;
 
   final int group;
   final _HistoryEntryKind kind;
@@ -773,17 +783,22 @@ class _QueueRow extends ConsumerWidget {
     // 需求：无网时播放歌单中未缓存歌曲暗淡（有网一律正常；当前播放行
     // 保持红色高亮不受暗淡影响）
     final int? nid = track.neteaseId;
-    final bool online = ref.watch(networkAvailableProvider
-        .select((AsyncValue<bool> v) => v.valueOrNull ?? true));
-    final bool cached = nid == null ||
+    final bool online = ref.watch(
+      networkAvailableProvider.select(
+        (AsyncValue<bool> v) => v.valueOrNull ?? true,
+      ),
+    );
+    final bool cached =
+        nid == null ||
         (ref.watch(cachedSongIdsProvider).valueOrNull ?? const <int>{})
             .contains(nid);
     final bool dim = !current && !online && !cached;
     final Color titleColor = current
         ? AppConstants.brandColor
         : theme.colorScheme.onSurface.withValues(alpha: dim ? 0.38 : 1.0);
-    final Color artistColor =
-        theme.colorScheme.onSurfaceVariant.withValues(alpha: dim ? 0.38 : 1.0);
+    final Color artistColor = theme.colorScheme.onSurfaceVariant.withValues(
+      alpha: dim ? 0.38 : 1.0,
+    );
 
     final Widget row = InkWell(
       onTap: onTap,
@@ -818,17 +833,11 @@ class _QueueRow extends ConsumerWidget {
                     ),
                     const TextSpan(
                       text: ' - ',
-                      style: TextStyle(
-                        color: Colors.white38,
-                        fontSize: 13.5,
-                      ),
+                      style: TextStyle(color: Colors.white38, fontSize: 13.5),
                     ),
                     TextSpan(
                       text: track.artist,
-                      style: TextStyle(
-                        color: artistColor,
-                        fontSize: 13.5,
-                      ),
+                      style: TextStyle(color: artistColor, fontSize: 13.5),
                     ),
                   ],
                 ),
@@ -848,8 +857,9 @@ class _QueueRow extends ConsumerWidget {
                 icon: Icon(
                   Icons.close_rounded,
                   size: 17,
-                  color:
-                      theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
+                  color: theme.colorScheme.onSurfaceVariant.withValues(
+                    alpha: 0.8,
+                  ),
                 ),
                 onPressed: onRemove,
               ),
@@ -926,21 +936,27 @@ class _SwipeBg extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           if (alignRight) ...<Widget>[
-            Text(label,
-                style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600)),
+            Text(
+              label,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
             const SizedBox(width: 6),
           ],
           Icon(icon, color: Colors.white, size: 18),
           if (!alignRight) ...<Widget>[
             const SizedBox(width: 6),
-            Text(label,
-                style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600)),
+            Text(
+              label,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ],
         ],
       ),

@@ -12,6 +12,7 @@ import '../../../../core/widgets/sheet_host.dart'
     show GlassSheet, showMingSheet;
 
 import '../../../../core/widgets/app_notify.dart';
+
 /// 弹出音质选择
 Future<void> showQualitySheet(BuildContext context, AudioQuality current) {
   return showMingSheet<void>(
@@ -42,11 +43,14 @@ class _QualitySheetState extends ConsumerState<_QualitySheet> {
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             const SizedBox(height: 10),
-            Text('选择音质',
-                style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: theme.colorScheme.onSurface)),
+            Text(
+              '选择音质',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: theme.colorScheme.onSurface,
+              ),
+            ),
             const SizedBox(height: 6),
             // 需求（songurl.txt）：音质档位扩到 10 档 —— 列表改为
             // 可滚动，避免小屏底部溢出
@@ -73,13 +77,17 @@ class _QualitySheetState extends ConsumerState<_QualitySheet> {
                             ? const SizedBox(
                                 width: 18,
                                 height: 18,
-                                child:
-                                    CircularProgressIndicator(strokeWidth: 2),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
                               )
                             : (q == widget.current
-                                ? const Icon(Icons.check_rounded,
-                                    color: AppConstants.brandColor, size: 20)
-                                : null),
+                                  ? const Icon(
+                                      Icons.check_rounded,
+                                      color: AppConstants.brandColor,
+                                      size: 20,
+                                    )
+                                  : null),
                         onTap: _switching != null
                             ? null
                             : () async {

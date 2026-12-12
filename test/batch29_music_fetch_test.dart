@@ -31,10 +31,7 @@ void main() {
       expect(info.fetchedAt, isNotNull);
       // 获取时间应为「刚刚」（解析时刻）
       final DateTime now = DateTime.now();
-      expect(
-        now.difference(info.fetchedAt!).inSeconds.abs(),
-        lessThan(5),
-      );
+      expect(now.difference(info.fetchedAt!).inSeconds.abs(), lessThan(5));
     });
 
     test('expi 缺失回退默认 1200（20 分钟）', () {
@@ -55,7 +52,9 @@ void main() {
         fetchedAt: now,
       );
       expect(
-          info.isStaleNow(now: now.add(const Duration(minutes: 5))), isFalse);
+        info.isStaleNow(now: now.add(const Duration(minutes: 5))),
+        isFalse,
+      );
       // 1140s = 1200s - 60s 安全余量：刚好阈值之前不过期
       expect(
         info.isStaleNow(now: now.add(const Duration(seconds: 1139))),
@@ -122,8 +121,7 @@ void main() {
     });
 
     test('fromName：旧档值名 redirect 兼容（第三十一批改名前存量）', () {
-      expect(MusicFetchModeX.fromName('redirect'),
-          MusicFetchMode.redirectOnly);
+      expect(MusicFetchModeX.fromName('redirect'), MusicFetchMode.redirectOnly);
     });
 
     test('label：重定向 / 按需', () {
@@ -143,8 +141,10 @@ void main() {
     });
 
     test('端点指向 /song/url/v1/302 且携带 id 与 level', () {
-      final String url =
-          repo.songUrlRedirectEndpoint(1969519579, level: 'exhigh');
+      final String url = repo.songUrlRedirectEndpoint(
+        1969519579,
+        level: 'exhigh',
+      );
       expect(url, startsWith('https://musicapi.mingqwq.top/song/url/v1/302?'));
       expect(url, contains('id=1969519579'));
       expect(url, contains('level=exhigh'));

@@ -20,22 +20,25 @@ void main() {
   });
 
   Track track(String id, {int? neteaseId, int? mvId}) => Track(
-        id: id,
-        neteaseId: neteaseId,
-        mvId: mvId,
-        title: '歌 $id',
-        artist: '歌手',
-        album: '专辑',
-        source: '',
-        isNetwork: true,
-        fee: 1,
-      );
+    id: id,
+    neteaseId: neteaseId,
+    mvId: mvId,
+    title: '歌 $id',
+    artist: '歌手',
+    album: '专辑',
+    source: '',
+    isNetwork: true,
+    fee: 1,
+  );
 
   group('队列状态持久化', () {
     test('v3：网易云曲目落盘元数据（重启直显真实歌名/封面），直链仍置空', () async {
       final List<Track> queue = <Track>[
-        track('netease_111', neteaseId: 111, mvId: 222).copyWith(
-            cover: 'https://p1.music.126.net/x.jpg', durationMs: 210000),
+        track(
+          'netease_111',
+          neteaseId: 111,
+          mvId: 222,
+        ).copyWith(cover: 'https://p1.music.126.net/x.jpg', durationMs: 210000),
         track('netease_333', neteaseId: 333),
       ];
       await persistence.saveQueueState(queue, 1, '测试歌单');
@@ -60,7 +63,8 @@ void main() {
     });
 
     test('v2 旧档兼容：纯 id 恢复为「加载中…」占位（restore 阶段补全）', () async {
-      const String v2Json = '{"v":2,"items":[111,333],"index":1,'
+      const String v2Json =
+          '{"v":2,"items":[111,333],"index":1,'
           '"queueTitle":"v2旧档"}';
       await prefs.setString(PrefsKeys.queueState, v2Json);
       final saved = persistence.loadQueueState();
@@ -96,7 +100,8 @@ void main() {
 
     test('旧格式（v1）兼容：网易云曲目清除过期直链强制刷新', () async {
       // 模拟 v1 存档：完整 Track 含已过期直链
-      const String legacyJson = '{"queue":['
+      const String legacyJson =
+          '{"queue":['
           '{"id":"netease_42","neteaseId":42,"mvId":0,"title":"旧歌",'
           '"artist":"旧歌手","album":"旧专辑","source":"http://cdn.expired/a.mp3",'
           '"isNetwork":true,"isCustom":false,"fee":0}'
@@ -130,8 +135,11 @@ void main() {
       await persistence.pushHistory('C', <Track>[track('c1')]);
 
       List<QueueSnapshot> h = persistence.loadHistory();
-      expect(h.map((QueueSnapshot s) => s.title).toList(),
-          <String>['C', 'B', 'A']);
+      expect(h.map((QueueSnapshot s) => s.title).toList(), <String>[
+        'C',
+        'B',
+        'A',
+      ]);
 
       // 同内容去重：A 重新入队 → 移到最前，不新增
       await persistence.pushHistory('A', <Track>[track('a1')]);
@@ -143,8 +151,11 @@ void main() {
       await persistence.pushHistory('D', <Track>[track('d1')]);
       h = persistence.loadHistory();
       expect(h.length, 3);
-      expect(h.map((QueueSnapshot s) => s.title).toList(),
-          <String>['D', 'A', 'C']);
+      expect(h.map((QueueSnapshot s) => s.title).toList(), <String>[
+        'D',
+        'A',
+        'C',
+      ]);
     });
 
     test('removeAt 删除指定快照', () async {
@@ -165,22 +176,26 @@ void main() {
     });
 
     test('快照记录继续播放位置（第十六批：历史播放「继续播放」）', () async {
-      await persistence.pushHistory(
-        'A',
-        <Track>[track('a1'), track('a2'), track('a3')],
-        currentIndex: 2,
-      );
+      await persistence.pushHistory('A', <Track>[
+        track('a1'),
+        track('a2'),
+        track('a3'),
+      ], currentIndex: 2);
       final QueueSnapshot snap = persistence.loadHistory().single;
       expect(snap.currentIndex, 2);
 
       // 旧档无 currentIndex 字段 → 默认 0
-      await prefs.setString(PrefsKeys.queueHistory,
-          '[{"title":"B","tracks":[],"savedAt":123}]');
+      await prefs.setString(
+        PrefsKeys.queueHistory,
+        '[{"title":"B","tracks":[],"savedAt":123}]',
+      );
       expect(persistence.loadHistory().first.currentIndex, 0);
 
       // currentIndex 越界 → clamp 到曲目范围内
-      await prefs.setString(PrefsKeys.queueHistory,
-          '[{"title":"C","tracks":[],"savedAt":123,"currentIndex":99}]');
+      await prefs.setString(
+        PrefsKeys.queueHistory,
+        '[{"title":"C","tracks":[],"savedAt":123,"currentIndex":99}]',
+      );
       expect(persistence.loadHistory().first.currentIndex, 0);
     });
   });

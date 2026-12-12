@@ -57,10 +57,7 @@ pri.ColorScheme asPriScheme(ColorScheme m) => pri.ColorScheme(
 /// dock（prism_ui NavigationDock 内部）与 Mini 条（本文件
 /// [LiquidGlassBarPanel]）都消费同一颗 `pri.DockGlassPreset`，保证底栏两块
 /// 玻璃观感完全一致 —— hobo 的底栏即该语义（dock crystalBar + 同源样式）。
-pri.LiquidGlassStyle dockRecipeGlassStyle(
-  BuildContext context,
-  WidgetRef ref,
-) {
+pri.LiquidGlassStyle dockRecipeGlassStyle(BuildContext context, WidgetRef ref) {
   final pri.ColorScheme scheme = asPriScheme(Theme.of(context).colorScheme);
   final pri.DockGlassPreset preset = ref.watch(dockGlassStyleProvider);
   if (preset == pri.DockGlassPreset.crystal) {

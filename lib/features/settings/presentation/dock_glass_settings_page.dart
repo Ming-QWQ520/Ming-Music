@@ -54,9 +54,7 @@ class _DockGlassSettingsPageState extends ConsumerState<DockGlassSettingsPage> {
 
   void _reset() {
     ref.read(dockGlassStyleProvider.notifier).set(DockGlassPreset.prism);
-    ref
-        .read(dockFrostAmountProvider.notifier)
-        .set(kDefaultDockFrostAmount);
+    ref.read(dockFrostAmountProvider.notifier).set(kDefaultDockFrostAmount);
     ref
         .read(dockRefractionAmountProvider.notifier)
         .set(kDefaultDockRefractionAmount);
@@ -90,8 +88,7 @@ class _DockGlassSettingsPageState extends ConsumerState<DockGlassSettingsPage> {
       title: '底栏液态玻璃',
       leading: const MingBackButton(),
       actions: <Widget>[
-        if (_isModified)
-          MingBarAction(label: '恢复默认', onPressed: _reset),
+        if (_isModified) MingBarAction(label: '恢复默认', onPressed: _reset),
       ],
       body: Column(
         children: <Widget>[
@@ -282,11 +279,13 @@ class _SecondaryArticlePreviewCard extends StatelessWidget {
           Text(
             '向上滑动即可把下方的彩虹渐变、6 色色带与深色对比卡依次移到底栏'
             '背后；左右滑动底栏或滑块时已禁用页面侧滑返回。',
-            style: AppTextStyle.body.of(context).copyWith(
-              fontSize: 14,
-              height: 1.45,
-              color: scheme.onSurfaceVariant,
-            ),
+            style: AppTextStyle.body
+                .of(context)
+                .copyWith(
+                  fontSize: 14,
+                  height: 1.45,
+                  color: scheme.onSurfaceVariant,
+                ),
           ),
         ],
       ),
@@ -380,10 +379,9 @@ class _SpectrumPreviewCard extends StatelessWidget {
           Text(
             '清透液态玻璃支持独立调节磨砂程度与折射强度，按压拖动滑块时还会'
             '呈现悬浮水滴色散与局部图标放大。',
-            style: AppTextStyle.subheadline.of(context).copyWith(
-              color: scheme.onSurfaceVariant,
-              height: 1.45,
-            ),
+            style: AppTextStyle.subheadline
+                .of(context)
+                .copyWith(color: scheme.onSurfaceVariant, height: 1.45),
           ),
         ],
       ),
@@ -465,10 +463,7 @@ class _DarkContrastPreviewCard extends StatelessWidget {
           Row(
             children: <Widget>[
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 3,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: ShapeDecoration(
                   color: const Color(0xFF38BDF8).withValues(alpha: 0.22),
                   shape: AppShape.full,
@@ -484,10 +479,7 @@ class _DarkContrastPreviewCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 3,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: ShapeDecoration(
                   color: const Color(0xFFF472B6).withValues(alpha: 0.22),
                   shape: AppShape.full,
@@ -585,10 +577,9 @@ class _ControlPanel extends ConsumerWidget {
     final ColorScheme scheme = context.colorScheme;
     final int frostPct = (frost * 100).round();
     final int refractPct = (refraction * 100).round();
-    final TextScaler controlScaler = MediaQuery.textScalerOf(context).clamp(
-      minScaleFactor: 0.9,
-      maxScaleFactor: 1.1,
-    );
+    final TextScaler controlScaler = MediaQuery.textScalerOf(
+      context,
+    ).clamp(minScaleFactor: 0.9, maxScaleFactor: 1.1);
 
     return MediaQuery(
       data: MediaQuery.of(context).copyWith(textScaler: controlScaler),
@@ -663,10 +654,9 @@ class _ControlPanel extends ConsumerWidget {
               Text(
                 '当前使用 Prism 默认磨砂胶囊，在密集文字上方保持高对比度。'
                 '切换到「清透液态玻璃」后可分别调节磨砂程度与边缘折射强度。',
-                style: AppTextStyle.footnote.of(context).copyWith(
-                  color: scheme.onSurfaceVariant,
-                  height: 1.45,
-                ),
+                style: AppTextStyle.footnote
+                    .of(context)
+                    .copyWith(color: scheme.onSurfaceVariant, height: 1.45),
               ),
               const SizedBox(height: 10),
               FilledButton(

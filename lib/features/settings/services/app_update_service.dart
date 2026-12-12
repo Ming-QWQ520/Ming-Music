@@ -57,11 +57,13 @@ class AppRelease {
         final String name = (a['name'] as String?) ?? '';
         final String url = (a['browser_download_url'] as String?) ?? '';
         if (name.toLowerCase().endsWith('.apk') && url.isNotEmpty) {
-          assets.add(AppReleaseAsset(
-            name: name,
-            url: url,
-            sizeBytes: (a['size'] as num?)?.toInt() ?? 0,
-          ));
+          assets.add(
+            AppReleaseAsset(
+              name: name,
+              url: url,
+              sizeBytes: (a['size'] as num?)?.toInt() ?? 0,
+            ),
+          );
         }
       }
     }
@@ -102,8 +104,10 @@ class AppUpdateService {
   /// 从 repoUrl 解析 owner/repo（AppConstants 单一来源）
   static (String, String) repoSlug() {
     final Uri u = Uri.parse(AppConstants.repoUrl);
-    final List<String> seg =
-        u.path.split('/').where((String s) => s.isNotEmpty).toList();
+    final List<String> seg = u.path
+        .split('/')
+        .where((String s) => s.isNotEmpty)
+        .toList();
     if (seg.length >= 2) return (seg[0], seg[1]);
     return ('Ming-QWQ520', 'Ming-Music');
   }
@@ -112,8 +116,10 @@ class AppUpdateService {
 
   /// 解析版本号为数字段（v1.2.3 / 1.2.3-beta → [1,2,3]）
   static List<int> versionParts(String v) {
-    final String cleaned =
-        v.trim().replaceFirst(RegExp('^v', caseSensitive: false), '');
+    final String cleaned = v.trim().replaceFirst(
+      RegExp('^v', caseSensitive: false),
+      '',
+    );
     final String core = cleaned.split(RegExp('[-+]')).first;
     return <int>[
       for (final String p in core.split('.')) int.tryParse(p.trim()) ?? 0,
@@ -144,8 +150,9 @@ class AppUpdateService {
       try {
         final HttpClientRequest req = await client.getUrl(Uri.parse(candidate));
         req.headers.set('Accept', 'application/vnd.github+json');
-        final HttpClientResponse resp =
-            await req.close().timeout(const Duration(seconds: 20));
+        final HttpClientResponse resp = await req.close().timeout(
+          const Duration(seconds: 20),
+        );
         if (resp.statusCode != 200) {
           if (identical(candidate, url)) continue; // 直连失败换镜像
           return null;
@@ -165,9 +172,10 @@ class AppUpdateService {
   /// 最新 release（无 release / 请求失败返回 null）
   static Future<AppRelease?> fetchLatestRelease() async {
     final (String, String) slug = repoSlug();
-    final Object? data =
-        await _getJson('https://api.github.com/repos/${slug.$1}/${slug.$2}'
-            '/releases/latest');
+    final Object? data = await _getJson(
+      'https://api.github.com/repos/${slug.$1}/${slug.$2}'
+      '/releases/latest',
+    );
     if (data is Map<String, Object?>) return AppRelease.fromJson(data);
     return null;
   }
@@ -175,9 +183,10 @@ class AppUpdateService {
   /// 版本更新日志（最新 [perPage] 条；失败返回空表）
   static Future<List<AppRelease>> fetchReleases({int perPage = 10}) async {
     final (String, String) slug = repoSlug();
-    final Object? data =
-        await _getJson('https://api.github.com/repos/${slug.$1}/${slug.$2}'
-            '/releases?per_page=$perPage');
+    final Object? data = await _getJson(
+      'https://api.github.com/repos/${slug.$1}/${slug.$2}'
+      '/releases?per_page=$perPage',
+    );
     if (data is List<Object?>) {
       final List<AppRelease> out = <AppRelease>[];
       for (final Object? item in data) {
@@ -195,7 +204,8 @@ class AppUpdateService {
   /// 按机型 ABI 挑选适配 APK（supportedAbis 顺序即优先级；
   /// 找不到带 ABI 后缀的资产时回退唯一 APK）
   static Future<AppReleaseAsset?> pickAssetForDevice(
-      List<AppReleaseAsset> assets) async {
+    List<AppReleaseAsset> assets,
+  ) async {
     if (assets.isEmpty) return null;
     if (assets.length == 1) return assets.first;
     List<String> abis = const <String>[];
@@ -248,8 +258,9 @@ class AppUpdateService {
         ..userAgent = 'MingMusic-App';
       try {
         final HttpClientRequest req = await client.getUrl(Uri.parse(url));
-        final HttpClientResponse resp =
-            await req.close().timeout(const Duration(seconds: 30));
+        final HttpClientResponse resp = await req.close().timeout(
+          const Duration(seconds: 30),
+        );
         if (resp.statusCode != 200) {
           await resp.drain<Object?>();
           if (identical(url, urls.first)) continue;
@@ -282,7 +293,9 @@ class AppUpdateService {
 
   /// 拉起系统安装器（open_filex；Android 8+ 需 REQUEST_INSTALL_PACKAGES）
   static Future<void> installApk(String filePath) async {
-    await OpenFilex.open(filePath,
-        type: 'application/vnd.android.package-archive');
+    await OpenFilex.open(
+      filePath,
+      type: 'application/vnd.android.package-archive',
+    );
   }
 }

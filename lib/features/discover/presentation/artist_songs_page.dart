@@ -15,6 +15,7 @@ import '../data/netease_providers.dart' show neteaseRepositoryProvider;
 import 'widgets/song_actions_sheet.dart';
 
 import '../../../core/widgets/app_notify.dart';
+
 class ArtistSongsPage extends ConsumerStatefulWidget {
   const ArtistSongsPage({
     super.key,
@@ -35,8 +36,9 @@ class _ArtistSongsPageState extends ConsumerState<ArtistSongsPage> {
   @override
   void initState() {
     super.initState();
-    _future =
-        ref.read(neteaseRepositoryProvider).artistTopSongs(widget.artistId);
+    _future = ref
+        .read(neteaseRepositoryProvider)
+        .artistTopSongs(widget.artistId);
   }
 
   @override
@@ -45,8 +47,10 @@ class _ArtistSongsPageState extends ConsumerState<ArtistSongsPage> {
     return Scaffold(
       backgroundColor: AppConstants.darkScaffold,
       appBar: AppBar(
-        title: Text(widget.artistName,
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+        title: Text(
+          widget.artistName,
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+        ),
       ),
       body: FutureBuilder<List<Song>>(
         future: _future,
@@ -54,19 +58,24 @@ class _ArtistSongsPageState extends ConsumerState<ArtistSongsPage> {
           if (snap.connectionState != ConnectionState.done) {
             return const Center(
               child: CircularProgressIndicator(
-                  strokeWidth: 2.2, color: AppConstants.brandColor),
+                strokeWidth: 2.2,
+                color: AppConstants.brandColor,
+              ),
             );
           }
           final List<Song> songs = snap.data ?? const <Song>[];
           if (songs.isEmpty) {
             return Center(
-              child: Text('暂无热门歌曲',
-                  style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
+              child: Text(
+                '暂无热门歌曲',
+                style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+              ),
             );
           }
           return ListView.builder(
             padding: EdgeInsets.only(
-                bottom: MediaQuery.paddingOf(context).bottom + 96),
+              bottom: MediaQuery.paddingOf(context).bottom + 96,
+            ),
             itemCount: songs.length,
             itemBuilder: (BuildContext ctx, int index) {
               final Song s = songs[index];
@@ -85,8 +94,9 @@ class _ArtistSongsPageState extends ConsumerState<ArtistSongsPage> {
                             fontSize: 16,
                             fontStyle: FontStyle.italic,
                             fontWeight: FontWeight.w800,
-                            color:
-                                AppConstants.brandColor.withValues(alpha: 0.85),
+                            color: AppConstants.brandColor.withValues(
+                              alpha: 0.85,
+                            ),
                           ),
                         ),
                       ),
@@ -108,8 +118,11 @@ class _ArtistSongsPageState extends ConsumerState<ArtistSongsPage> {
                     ),
                     if (s.mvId != null && s.mvId! > 0) ...<Widget>[
                       const SizedBox(width: 5),
-                      Icon(Icons.ondemand_video_rounded,
-                          size: 14, color: theme.colorScheme.onSurfaceVariant),
+                      Icon(
+                        Icons.ondemand_video_rounded,
+                        size: 14,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ],
                   ],
                 ),
@@ -118,22 +131,28 @@ class _ArtistSongsPageState extends ConsumerState<ArtistSongsPage> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                      fontSize: 12.5,
-                      color: theme.colorScheme.onSurfaceVariant),
+                    fontSize: 12.5,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
                 trailing: s.isVipOnly
                     ? Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 4, vertical: 1),
+                          horizontal: 4,
+                          vertical: 1,
+                        ),
                         decoration: BoxDecoration(
                           color: AppConstants.brandColor,
                           borderRadius: BorderRadius.circular(3),
                         ),
-                        child: const Text('VIP',
-                            style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 9,
-                                fontWeight: FontWeight.w800)),
+                        child: const Text(
+                          'VIP',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
                       )
                     : null,
                 onTap: () => _play(s),
@@ -158,8 +177,9 @@ class _ArtistSongsPageState extends ConsumerState<ArtistSongsPage> {
         AppNotify.show(error);
       }
     } else {
-      await notifier
-          .playSongs(<Track>[song.toTrack()], queueTitle: widget.artistName);
+      await notifier.playSongs(<Track>[
+        song.toTrack(),
+      ], queueTitle: widget.artistName);
     }
   }
 }

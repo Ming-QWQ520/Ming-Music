@@ -53,8 +53,11 @@ void main() {
 [00:03.00]前
 [00:06.00]中
 ''');
-      expect(
-          lines.map((LyricLine l) => l.text).toList(), <String>['前', '中', '后']);
+      expect(lines.map((LyricLine l) => l.text).toList(), <String>[
+        '前',
+        '中',
+        '后',
+      ]);
     });
 
     test('忽略无时间戳的行', () {
@@ -125,10 +128,20 @@ void main() {
     });
 
     test('相等性由 id 决定', () {
-      const Track a =
-          Track(id: 'x', title: 'a', artist: 'b', album: 'c', source: 's');
-      const Track b =
-          Track(id: 'x', title: 'b', artist: 'c', album: 'd', source: 't');
+      const Track a = Track(
+        id: 'x',
+        title: 'a',
+        artist: 'b',
+        album: 'c',
+        source: 's',
+      );
+      const Track b = Track(
+        id: 'x',
+        title: 'b',
+        artist: 'c',
+        album: 'd',
+        source: 't',
+      );
       expect(a, equals(b));
       expect(a.hashCode, b.hashCode);
     });
@@ -173,18 +186,15 @@ void main() {
     test('多个翻译行取最近的一行', () {
       final ParsedLyrics lyrics = ParsedLyrics(
         lrcLines: parseLrc('[00:20.000]Line'),
-        translations: <int, String>{
-          19000: '上一行',
-          20100: '当前行',
-          26000: '下一行',
-        },
+        translations: <int, String>{19000: '上一行', 20100: '当前行', 26000: '下一行'},
       );
       expect(lyrics.subLineFor(20000), '当前行');
     });
 
     test('中文弯引号归一化为 ASCII 直引号（需求）', () {
-      final List<LyricLine> lines =
-          parseLrc('[00:01.000]I\u2019m OK \u2018hi\u2019');
+      final List<LyricLine> lines = parseLrc(
+        '[00:01.000]I\u2019m OK \u2018hi\u2019',
+      );
       expect(lines.single.text, "I'm OK 'hi'");
     });
 
@@ -224,7 +234,8 @@ void main() {
       final Map<String, Object?> encoded = detail.toJson();
       final String json = jsonEncode(encoded); // 必须可 JSON 序列化
       final PlaylistDetail restored = PlaylistDetail.fromStoredJson(
-          jsonDecode(json) as Map<String, Object?>);
+        jsonDecode(json) as Map<String, Object?>,
+      );
       expect(restored.meta.id, 42);
       expect(restored.meta.name, '测试歌单');
       expect(restored.meta.creatorUserId, 7);

@@ -87,20 +87,21 @@ class NeteaseApi {
     Set<int>? allowedCodes,
     bool throwOnCode = true,
     Map<String, String>? cookieKv,
-  }) async =>
-      _request(path, params,
-          method: 'GET',
-          allowedCodes: allowedCodes,
-          throwOnCode: throwOnCode,
-          cookieKv: cookieKv);
+  }) async => _request(
+    path,
+    params,
+    method: 'GET',
+    allowedCodes: allowedCodes,
+    throwOnCode: throwOnCode,
+    cookieKv: cookieKv,
+  );
 
   /// 统一 POST（form-urlencoded，用于登录与评论写操作）
   Future<Map<String, Object?>> post(
     String path,
     Map<String, String> params, {
     bool throwOnCode = true,
-  }) =>
-      _request(path, params, method: 'POST', throwOnCode: throwOnCode);
+  }) => _request(path, params, method: 'POST', throwOnCode: throwOnCode);
 
   /// cookie 串合并附加键值（如杜比全景声需要的 os=pc）
   static String? _mergeCookie(String? cookie, Map<String, String>? kv) {
@@ -131,15 +132,19 @@ class NeteaseApi {
     if (method == 'GET') {
       final StringBuffer sb = StringBuffer('$url?');
       payload.forEach((String k, String v) {
-        sb.write('${Uri.encodeQueryComponent(k)}='
-            '${Uri.encodeQueryComponent(v)}&');
+        sb.write(
+          '${Uri.encodeQueryComponent(k)}='
+          '${Uri.encodeQueryComponent(v)}&',
+        );
       });
       url = sb.toString().substring(0, sb.length - 1);
     } else {
       final StringBuffer sb = StringBuffer();
       payload.forEach((String k, String v) {
-        sb.write('${Uri.encodeQueryComponent(k)}='
-            '${Uri.encodeQueryComponent(v)}&');
+        sb.write(
+          '${Uri.encodeQueryComponent(k)}='
+          '${Uri.encodeQueryComponent(v)}&',
+        );
       });
       body = sb.toString().substring(0, sb.length - 1);
     }
@@ -213,16 +218,23 @@ class NeteaseApi {
       try {
         final HttpClientRequest request = await _client.postUrl(Uri.parse(url));
         request.headers.set(
-            HttpHeaders.contentTypeHeader, 'application/json; charset=utf-8');
+          HttpHeaders.contentTypeHeader,
+          'application/json; charset=utf-8',
+        );
         request.headers.set(HttpHeaders.acceptHeader, 'application/json');
         request.add(utf8.encode(text));
-        final HttpClientResponse response =
-            await request.close().timeout(_timeout);
-        final String respText =
-            await response.transform(utf8.decoder).join().timeout(_timeout);
+        final HttpClientResponse response = await request.close().timeout(
+          _timeout,
+        );
+        final String respText = await response
+            .transform(utf8.decoder)
+            .join()
+            .timeout(_timeout);
         if (response.statusCode != 200) {
-          throw ApiException('HTTP ${response.statusCode}',
-              code: response.statusCode);
+          throw ApiException(
+            'HTTP ${response.statusCode}',
+            code: response.statusCode,
+          );
         }
         decoded = jsonDecode(respText);
         break;
@@ -253,8 +265,10 @@ class NeteaseApi {
     final HttpClientRequest request = await _client.getUrl(Uri.parse(url));
     request.headers.set(HttpHeaders.acceptHeader, 'application/json');
     final HttpClientResponse response = await request.close().timeout(_timeout);
-    final String body =
-        await response.transform(utf8.decoder).join().timeout(_timeout);
+    final String body = await response
+        .transform(utf8.decoder)
+        .join()
+        .timeout(_timeout);
     if (response.statusCode != 200) {
       // 第二十六批：网易自定义 HTTP 码（如一起听 488「已失效」）的响应体
       // 是携带 code/message 的 JSON，直接抛 HTTP 状态码会丢掉真实原因；
@@ -274,13 +288,17 @@ class NeteaseApi {
 
   Future<Object?> _postJson(String url, String body) async {
     final HttpClientRequest request = await _client.postUrl(Uri.parse(url));
-    request.headers.set(HttpHeaders.contentTypeHeader,
-        'application/x-www-form-urlencoded; charset=utf-8');
+    request.headers.set(
+      HttpHeaders.contentTypeHeader,
+      'application/x-www-form-urlencoded; charset=utf-8',
+    );
     request.headers.set(HttpHeaders.acceptHeader, 'application/json');
     request.write(body);
     final HttpClientResponse response = await request.close().timeout(_timeout);
-    final String text =
-        await response.transform(utf8.decoder).join().timeout(_timeout);
+    final String text = await response
+        .transform(utf8.decoder)
+        .join()
+        .timeout(_timeout);
     if (response.statusCode != 200) {
       // 同 _getJson：保留网易自定义状态码响应体里的真实错误信息
       final Object? payload = _tryDecode(text);
@@ -340,8 +358,10 @@ class NeteaseApi {
     final String boundary =
         'ming${DateTime.now().millisecondsSinceEpoch.toRadixString(16)}';
     final HttpClientRequest request = await _client.postUrl(uri);
-    request.headers.set(HttpHeaders.contentTypeHeader,
-        'multipart/form-data; boundary=$boundary');
+    request.headers.set(
+      HttpHeaders.contentTypeHeader,
+      'multipart/form-data; boundary=$boundary',
+    );
     request.headers.set(HttpHeaders.acceptHeader, 'application/json');
 
     final StringBuffer head = StringBuffer()
@@ -354,15 +374,18 @@ class NeteaseApi {
     request.add(bytes);
     request.add(utf8.encode('\r\n--$boundary--\r\n'));
 
-    final HttpClientResponse response =
-        await request.close().timeout(const Duration(minutes: 5));
+    final HttpClientResponse response = await request.close().timeout(
+      const Duration(minutes: 5),
+    );
     final String text = await response
         .transform(utf8.decoder)
         .join()
         .timeout(const Duration(minutes: 1));
     if (response.statusCode != 200) {
-      throw ApiException('上传失败 HTTP ${response.statusCode}',
-          code: response.statusCode);
+      throw ApiException(
+        '上传失败 HTTP ${response.statusCode}',
+        code: response.statusCode,
+      );
     }
     final Object? decoded = jsonDecode(text);
     if (decoded is! Map<String, Object?>) {

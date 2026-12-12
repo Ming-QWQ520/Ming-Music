@@ -26,6 +26,7 @@ import '../../library/domain/track.dart';
 import '../../player/providers/player_providers.dart';
 
 import '../../../core/widgets/app_notify.dart';
+
 class CloudDrivePage extends ConsumerStatefulWidget {
   const CloudDrivePage({super.key});
 
@@ -43,9 +44,13 @@ class _CloudDrivePageState extends ConsumerState<CloudDrivePage> {
 
   void _playAt(List<CloudSong> songs, int index) {
     if (songs.isEmpty) return;
-    ref.read(playerProvider.notifier).playSongs(
-        <Track>[for (final CloudSong c in songs) c.song.toTrack()],
-        startIndex: index, queueTitle: '音乐云盘');
+    ref
+        .read(playerProvider.notifier)
+        .playSongs(
+          <Track>[for (final CloudSong c in songs) c.song.toTrack()],
+          startIndex: index,
+          queueTitle: '音乐云盘',
+        );
   }
 
   Future<void> _delete(CloudSong item) async {
@@ -56,11 +61,13 @@ class _CloudDrivePageState extends ConsumerState<CloudDrivePage> {
         content: Text('确定从云盘删除「${item.song.name}」吗？'),
         actions: <Widget>[
           TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('取消')),
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('取消'),
+          ),
           FilledButton(
             style: FilledButton.styleFrom(
-                backgroundColor: AppConstants.brandColor),
+              backgroundColor: AppConstants.brandColor,
+            ),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('删除'),
           ),
@@ -106,8 +113,11 @@ class _CloudDrivePageState extends ConsumerState<CloudDrivePage> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: <Widget>[
-                  const Icon(Icons.cloud_outlined,
-                      size: 48, color: Colors.white24),
+                  const Icon(
+                    Icons.cloud_outlined,
+                    size: 48,
+                    color: Colors.white24,
+                  ),
                   const SizedBox(height: 12),
                   const Text('登录后可查看音乐云盘'),
                   const SizedBox(height: 14),
@@ -140,10 +150,13 @@ class _CloudDrivePageState extends ConsumerState<CloudDrivePage> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            Text('加载失败：$e',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant)),
+            Text(
+              '加载失败：$e',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
             const SizedBox(height: 12),
             OutlinedButton(onPressed: _refresh, child: const Text('重试')),
           ],
@@ -174,9 +187,11 @@ class _CloudDrivePageState extends ConsumerState<CloudDrivePage> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
           child: Row(
             children: <Widget>[
-              Icon(Icons.cloud_rounded,
-                  size: 18,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant),
+              Icon(
+                Icons.cloud_rounded,
+                size: 18,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -198,13 +213,20 @@ class _CloudDrivePageState extends ConsumerState<CloudDrivePage> {
               CircleAvatar(
                 radius: 17,
                 backgroundColor: AppConstants.brandColor,
-                child: const Icon(Icons.play_arrow_rounded,
-                    color: Colors.white, size: 24),
+                child: const Icon(
+                  Icons.play_arrow_rounded,
+                  color: Colors.white,
+                  size: 24,
+                ),
               ),
               const SizedBox(width: 10),
-              Text('播放全部 (${songs.length})',
-                  style: const TextStyle(
-                      fontSize: 15, fontWeight: FontWeight.w700)),
+              Text(
+                '播放全部 (${songs.length})',
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ],
           ),
         ),
@@ -216,7 +238,8 @@ class _CloudDrivePageState extends ConsumerState<CloudDrivePage> {
               physics: const AlwaysScrollableScrollPhysics(),
               // 第十六批：底部留白防 Mini 条遮挡末尾行
               padding: EdgeInsets.only(
-                  bottom: MediaQuery.paddingOf(context).bottom + 96),
+                bottom: MediaQuery.paddingOf(context).bottom + 96,
+              ),
               itemCount: songs.length,
               itemBuilder: (BuildContext context, int index) {
                 final CloudSong item = songs[index];
@@ -258,11 +281,13 @@ class _CloudDrivePageState extends ConsumerState<CloudDrivePage> {
                         )
                       : IconButton(
                           tooltip: '删除',
-                          icon: Icon(Icons.delete_outline_rounded,
-                              size: 20,
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurfaceVariant),
+                          icon: Icon(
+                            Icons.delete_outline_rounded,
+                            size: 20,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
+                          ),
                           onPressed: () => _delete(item),
                         ),
                   onTap: () => _playAt(songs, index),
@@ -329,8 +354,9 @@ class _CloudDrivePageState extends ConsumerState<CloudDrivePage> {
 
   Future<void> _uploadFile(Map<String, Object?> file) async {
     final String path = '${file['path'] ?? ''}';
-    final String name =
-        path.isEmpty ? '${file['title'] ?? '未命名'}.mp3' : path.split(RegExp(r'[/\\]')).last;
+    final String name = path.isEmpty
+        ? '${file['title'] ?? '未命名'}.mp3'
+        : path.split(RegExp(r'[/\\]')).last;
     if (path.isEmpty || !name.contains('.')) {
       if (!mounted) return;
       AppNotify.show('文件不可用，已跳过');
@@ -347,10 +373,12 @@ class _CloudDrivePageState extends ConsumerState<CloudDrivePage> {
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Text(name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 13)),
+              Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 13),
+              ),
               const SizedBox(height: 18),
               const Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -418,15 +446,19 @@ class _LocalAudioPickerSheet extends StatelessWidget {
                   const Text(
                     '选择要上传的本地音乐',
                     style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700),
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   const Spacer(),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close_rounded,
-                        color: Colors.white60, size: 22),
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      color: Colors.white60,
+                      size: 22,
+                    ),
                   ),
                 ],
               ),
@@ -438,8 +470,9 @@ class _LocalAudioPickerSheet extends StatelessWidget {
                 child: Text(
                   '上传需要登录态，大文件耗时较长，请保持网络畅通',
                   style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.4),
-                      fontSize: 11.5),
+                    color: Colors.white.withValues(alpha: 0.4),
+                    fontSize: 11.5,
+                  ),
                 ),
               ),
             ),
@@ -447,10 +480,13 @@ class _LocalAudioPickerSheet extends StatelessWidget {
               child: ListView.separated(
                 // 第十六批：底部留白防 Mini 条遮挡末尾行
                 padding: EdgeInsets.only(
-                    bottom: MediaQuery.paddingOf(context).bottom + 96),
+                  bottom: MediaQuery.paddingOf(context).bottom + 96,
+                ),
                 itemCount: files.length.clamp(0, 500),
                 separatorBuilder: (_, __) => Divider(
-                    height: 1, color: Colors.white.withValues(alpha: 0.06)),
+                  height: 1,
+                  color: Colors.white.withValues(alpha: 0.06),
+                ),
                 itemBuilder: (BuildContext ctx, int index) {
                   final Map<String, Object?> f = files[index];
                   final String title = '${f['title'] ?? '未知曲目'}';
@@ -465,14 +501,18 @@ class _LocalAudioPickerSheet extends StatelessWidget {
                         color: Colors.white.withValues(alpha: 0.06),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Icon(Icons.music_note_rounded,
-                          size: 20, color: Colors.white70),
+                      child: const Icon(
+                        Icons.music_note_rounded,
+                        size: 20,
+                        color: Colors.white70,
+                      ),
                     ),
-                    title: Text(title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style:
-                            const TextStyle(color: Colors.white, fontSize: 14)),
+                    title: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white, fontSize: 14),
+                    ),
                     subtitle: Text(
                       artist +
                           (size != null && size > 0
@@ -481,11 +521,15 @@ class _LocalAudioPickerSheet extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.45),
-                          fontSize: 12),
+                        color: Colors.white.withValues(alpha: 0.45),
+                        fontSize: 12,
+                      ),
                     ),
-                    trailing: const Icon(Icons.upload_rounded,
-                        size: 18, color: Colors.white38),
+                    trailing: const Icon(
+                      Icons.upload_rounded,
+                      size: 18,
+                      color: Colors.white38,
+                    ),
                     onTap: () {
                       Navigator.of(context).pop();
                       onPick(f);

@@ -20,13 +20,7 @@ import 'dart:ui' show ImageFilter;
 // hobo 的组件体系用 prism 版（AlertDialog.title 是 String），此处 hide 掉
 // Material 版同名组件。
 import 'package:flutter/material.dart'
-    hide
-        AlertDialog,
-        TextButton,
-        TextField,
-        IconButton,
-        ColorScheme,
-        AppBar;
+    hide AlertDialog, TextButton, TextField, IconButton, ColorScheme, AppBar;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:prism_ui/icons/icons.dart';
 import 'package:prism_ui/prism_ui.dart';
@@ -471,8 +465,7 @@ class MingCard extends StatelessWidget {
       child: child,
     );
     final bool pressable = onPressed != null || onLongPress != null;
-    final Widget scaled =
-        pressable && pressScale != 1
+    final Widget scaled = pressable && pressScale != 1
         ? PressScale(scale: pressScale, child: card)
         : card;
     if (onLongPress == null) return scaled;
@@ -516,8 +509,9 @@ class MingRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color color =
-        danger ? context.colorScheme.error : context.colorScheme.onSurface;
+    final Color color = danger
+        ? context.colorScheme.error
+        : context.colorScheme.onSurface;
     return PressSurface(
       fill: const Color(0x00000000),
       shape: AppShape.none,
@@ -528,10 +522,9 @@ class MingRow extends StatelessWidget {
           if (leading != null) ...<Widget>[
             IconTheme.merge(
               data: IconThemeData(
-                color:
-                    danger
-                        ? context.colorScheme.error
-                        : context.colorScheme.primary,
+                color: danger
+                    ? context.colorScheme.error
+                    : context.colorScheme.primary,
                 size: 22,
               ),
               child: leading!,
@@ -551,15 +544,18 @@ class MingRow extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     subtitle!,
-                    style: AppTextStyle.footnote.of(context).copyWith(
-                      color: context.colorScheme.onSurfaceVariant,
-                    ),
+                    style: AppTextStyle.footnote
+                        .of(context)
+                        .copyWith(color: context.colorScheme.onSurfaceVariant),
                   ),
                 ],
               ],
             ),
           ),
-          if (trailing != null) ...<Widget>[const SizedBox(width: 12), trailing!],
+          if (trailing != null) ...<Widget>[
+            const SizedBox(width: 12),
+            trailing!,
+          ],
           if (showChevron)
             GlyphIcon(
               Glyphs.chevronForward,
@@ -691,12 +687,15 @@ class MingEmpty extends StatelessWidget {
               Text(
                 message!,
                 textAlign: TextAlign.center,
-                style: AppTextStyle.footnote.of(context).copyWith(
-                  color: context.colorScheme.onSurfaceVariant,
-                ),
+                style: AppTextStyle.footnote
+                    .of(context)
+                    .copyWith(color: context.colorScheme.onSurfaceVariant),
               ),
             ],
-            if (action != null) ...<Widget>[const SizedBox(height: 18), action!],
+            if (action != null) ...<Widget>[
+              const SizedBox(height: 18),
+              action!,
+            ],
           ],
         ),
       ),
@@ -731,7 +730,11 @@ Future<T?> showMingChoices<T>(
 }) {
   return showFloatingDialog<T>(
     context: context,
-    child: _MingChoiceCard<T>(title: title, choices: choices, cancelText: cancelText),
+    child: _MingChoiceCard<T>(
+      title: title,
+      choices: choices,
+      cancelText: cancelText,
+    ),
   );
 }
 
@@ -775,14 +778,13 @@ class _MingChoiceCard<T> extends StatelessWidget {
                     horizontal: 4,
                     vertical: 10,
                   ),
-                  trailing:
-                      choice.selected
-                          ? GlyphIcon(
-                            Glyphs.check,
-                            size: 18,
-                            color: context.colorScheme.primary,
-                          )
-                          : null,
+                  trailing: choice.selected
+                      ? GlyphIcon(
+                          Glyphs.check,
+                          size: 18,
+                          color: context.colorScheme.primary,
+                        )
+                      : null,
                   onPressed: () => Navigator.of(context).pop(choice.value),
                 ),
             ],
@@ -818,15 +820,14 @@ Future<bool?> showMingConfirm(
           child: Text(confirmText),
         ),
       ],
-      child:
-          message == null
-              ? null
-              : Text(
-                message,
-                style: AppTextStyle.subheadline.of(context).copyWith(
-                  color: context.colorScheme.onSurfaceVariant,
-                ),
-              ),
+      child: message == null
+          ? null
+          : Text(
+              message,
+              style: AppTextStyle.subheadline
+                  .of(context)
+                  .copyWith(color: context.colorScheme.onSurfaceVariant),
+            ),
     ),
   );
 }

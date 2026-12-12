@@ -14,7 +14,8 @@ import '../../settings/providers/settings_providers.dart'
 
 final NotifierProvider<LocalMusicCountNotifier, int?> localMusicCountProvider =
     NotifierProvider<LocalMusicCountNotifier, int?>(
-        LocalMusicCountNotifier.new);
+      LocalMusicCountNotifier.new,
+    );
 
 class LocalMusicCountNotifier extends Notifier<int?> {
   late SharedPreferences _prefs;
