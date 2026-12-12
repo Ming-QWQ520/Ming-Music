@@ -67,6 +67,8 @@ class SettingsPage extends ConsumerWidget {
     final MusicFetchMode fetchMode = ref.watch(musicFetchModeProvider);
     final AuthState auth = ref.watch(authProvider);
     final NpPlayerSettings np = ref.watch(npSettingsProvider);
+    // 需求（第三十六批）：允许与其他应用同时播放开关
+    final bool allowSimultaneous = ref.watch(allowSimultaneousPlaybackProvider);
     // 需求：应用图片背景（除播放页外）
     final AppBackgroundConfig appBg = ref.watch(appBackgroundProvider);
 
@@ -164,6 +166,27 @@ class SettingsPage extends ConsumerWidget {
                 showChevron: true,
                 onPressed: () => context.push('/daily-history'),
               ),
+              // 需求（第三十六批）：允许与其他应用同时播放 —— 开启后
+              // 忽略音频焦点打断，刷抖音/网易云同放时不再被自动暂停
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => ref
+                    .read(allowSimultaneousPlaybackProvider.notifier)
+                    .set(!allowSimultaneous),
+                child: MingRow(
+                  title: '允许与其他应用同时播放',
+                  subtitle:
+                      '开启后刷抖音或使用其它音乐应用时本应用不会被'
+                      '暂停；关闭后保持标准音频焦点行为（默认关闭）',
+                  leading: const Icon(Icons.surround_sound_rounded, size: 22),
+                  trailing: Switch(
+                    value: allowSimultaneous,
+                    onChanged: (bool v) => ref
+                        .read(allowSimultaneousPlaybackProvider.notifier)
+                        .set(v),
+                  ),
+                ),
+              ),
               MingRow(
                 title: '播放页自定义',
                 subtitle: '显示模式 / 封面 / 背景 / 歌词',
@@ -182,7 +205,8 @@ class SettingsPage extends ConsumerWidget {
                   // 需求（第三十五批）：封面主色取色（进度条主色 +
                   // 主色叠层），可在设置中开关
                   title: '封面主色取色',
-                  subtitle: '从当前歌曲封面提取主色，用作进度条颜色与'
+                  subtitle:
+                      '从当前歌曲封面提取主色，用作进度条颜色与'
                       '主色叠层（默认开启；背景是否跟随见下一行）',
                   leading: const Icon(Icons.palette_outlined, size: 22),
                   trailing: Switch(
@@ -200,10 +224,12 @@ class SettingsPage extends ConsumerWidget {
                 onTap: () => ref
                     .read(npSettingsProvider.notifier)
                     .setDominantColorKeepsBackground(
-                        !np.dominantColorKeepsBackground),
+                      !np.dominantColorKeepsBackground,
+                    ),
                 child: MingRow(
                   title: '取色时不修改播放页背景',
-                  subtitle: '开启后播放页背景保持原设置，主色仅用于进度条与'
+                  subtitle:
+                      '开启后播放页背景保持原设置，主色仅用于进度条与'
                       '叠层；关闭后背景为主色渐变（默认开启）',
                   leading: const Icon(Icons.wallpaper_rounded, size: 22),
                   trailing: Switch(
@@ -237,7 +263,8 @@ class SettingsPage extends ConsumerWidget {
                     .setPlayerKeepScreenOn(!np.playerKeepScreenOn),
                 child: MingRow(
                   title: '播放页始终亮屏',
-                  subtitle: '打开全屏播放页时保持屏幕常亮，离开播放页自动恢复'
+                  subtitle:
+                      '打开全屏播放页时保持屏幕常亮，离开播放页自动恢复'
                       '系统熄屏（默认关闭）',
                   leading: const Icon(Icons.brightness_high_rounded, size: 22),
                   trailing: Switch(
@@ -270,8 +297,9 @@ class SettingsPage extends ConsumerWidget {
               // 折射质感由底栏玻璃样式独立调节。
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: () =>
-                    ref.read(glassModeProvider.notifier).setEnabled(!glassEnabled),
+                onTap: () => ref
+                    .read(glassModeProvider.notifier)
+                    .setEnabled(!glassEnabled),
                 child: MingRow(
                   title: '模糊效果',
                   subtitle: glassEnabled
@@ -298,7 +326,9 @@ class SettingsPage extends ConsumerWidget {
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () async {
-                  final AppBackgroundConfig cfg = ref.read(appBackgroundProvider);
+                  final AppBackgroundConfig cfg = ref.read(
+                    appBackgroundProvider,
+                  );
                   final bool target = !appBg.enabled;
                   if (!target) {
                     ref.read(appBackgroundProvider.notifier).setEnabled(false);
@@ -439,7 +469,8 @@ class SettingsPage extends ConsumerWidget {
           // ---------------- 数据源 ----------------
           MingSection(
             title: '数据源',
-            footer: '数据来自第三方公开 API，VIP 专属歌曲在未登录状态下仅可试听'
+            footer:
+                '数据来自第三方公开 API，VIP 专属歌曲在未登录状态下仅可试听'
                 '或不可播放；本应用仅供学习交流，请支持正版音乐。',
             children: <Widget>[
               MingRow(
@@ -489,7 +520,8 @@ class SettingsPage extends ConsumerWidget {
                 showChevron: true,
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (BuildContext context) => const GithubProjectPage(),
+                    builder: (BuildContext context) =>
+                        const GithubProjectPage(),
                   ),
                 ),
               ),
@@ -516,11 +548,11 @@ class SettingsPage extends ConsumerWidget {
   /// 乐签（第三十六批 home.md 新功能：/sign/happy/info —— 每日乐签，
   /// 彩蛋性质，接口异常静默为空提示）
   Future<void> _showHappyInfo(BuildContext context, WidgetRef ref) async {
-    final Map<String, Object?>? info =
-        await ref.read(neteaseRepositoryProvider).happyInfoSign();
+    final Map<String, Object?>? info = await ref
+        .read(neteaseRepositoryProvider)
+        .happyInfoSign();
     if (!context.mounted) return;
-    final String title =
-        ((info?['title'] as String?) ?? '').trim().isEmpty
+    final String title = ((info?['title'] as String?) ?? '').trim().isEmpty
         ? '今日乐签'
         : (info?['title'] as String).trim();
     final String content = info?['content'] as String? ?? '今天没有拿到乐签，改天再来看看吧';
@@ -601,7 +633,8 @@ class _CacheGroupState extends ConsumerState<_CacheGroup> {
     final bool? ok = await showMingConfirm(
       context,
       title: '清理歌曲缓存',
-      message: '将删除已缓存的歌曲音频（当前占用 $_songSizeText）。'
+      message:
+          '将删除已缓存的歌曲音频（当前占用 $_songSizeText）。'
           '清理后再次播放需重新联网加载，确定继续吗？',
       confirmText: '清理',
     );
@@ -621,7 +654,8 @@ class _CacheGroupState extends ConsumerState<_CacheGroup> {
       children: <Widget>[
         MingRow(
           title: '歌曲缓存',
-          subtitle: '边听边缓存占用：$_songSizeText（仅可在此清理，系统「清除缓存」'
+          subtitle:
+              '边听边缓存占用：$_songSizeText（仅可在此清理，系统「清除缓存」'
               '不影响；封面不再缓存）',
           leading: const Icon(Icons.library_music_rounded, size: 22),
           trailing: const Icon(Icons.delete_outline_rounded, size: 20),
@@ -640,7 +674,8 @@ class _CacheGroupState extends ConsumerState<_CacheGroup> {
           },
           child: MingRow(
             title: '边听边缓存',
-            subtitle: '播放到哪首缓存哪首（只缓存实际播放的歌曲），再次播放'
+            subtitle:
+                '播放到哪首缓存哪首（只缓存实际播放的歌曲），再次播放'
                 '秒开且不耗流量（默认开启）',
             leading: const Icon(Icons.save_alt_rounded, size: 22),
             trailing: Switch(
@@ -730,9 +765,9 @@ class _ChoiceRow<T extends Object> extends StatelessWidget {
       onPressed: () => _pick(context),
       trailing: Text(
         _currentText,
-        style: AppTextStyle.subheadline.of(context).copyWith(
-          color: context.colorScheme.onSurfaceVariant,
-        ),
+        style: AppTextStyle.subheadline
+            .of(context)
+            .copyWith(color: context.colorScheme.onSurfaceVariant),
       ),
     );
   }

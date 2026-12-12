@@ -114,8 +114,9 @@ class _PlayerMoreSheetState extends ConsumerState<_PlayerMoreSheet> {
     if (_artistLoading || name.isEmpty) return;
     setState(() => _artistLoading = true);
     try {
-      final int? id =
-          await ref.read(neteaseRepositoryProvider).artistIdByName(name);
+      final int? id = await ref
+          .read(neteaseRepositoryProvider)
+          .artistIdByName(name);
       if (!mounted) return;
       setState(() {
         _artistId = id;
@@ -129,20 +130,26 @@ class _PlayerMoreSheetState extends ConsumerState<_PlayerMoreSheet> {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final Track? track =
-        ref.watch(playerProvider.select((PlayerState s) => s.currentTrack));
+    final Track? track = ref.watch(
+      playerProvider.select((PlayerState s) => s.currentTrack),
+    );
     final NpPlayerSettings cfg = ref.watch(npSettingsProvider);
     final AudioQuality quality = ref.watch(audioQualityProvider);
     // 需求：音质项显示当前播放歌曲的真实频率与真实品质
     //（/song/url/v1 响应的 level 实际下发档位 + sr 实际采样率）
     final SongUrlInfo? urlMeta = ref.watch(currentTrackUrlMetaProvider);
-    final bool liked = (track?.neteaseId ?? 0) > 0 &&
-        ref.watch(authProvider
-            .select((AuthState s) => s.likedIds.contains(track!.neteaseId)));
+    final bool liked =
+        (track?.neteaseId ?? 0) > 0 &&
+        ref.watch(
+          authProvider.select(
+            (AuthState s) => s.likedIds.contains(track!.neteaseId),
+          ),
+        );
     final Duration? sleepLeft = ref.watch(sleepTimerProvider);
     // 第三十六批 home.md 新功能：FM 垃圾桶入口仅在私人漫游队列时显示
-    final bool isFm =
-        ref.watch(playerProvider.select((PlayerState s) => s.isFm));
+    final bool isFm = ref.watch(
+      playerProvider.select((PlayerState s) => s.isFm),
+    );
 
     // 歌手 id 懒解析（打开面板时后台解析一次）
     if (_artistId == null &&
@@ -158,7 +165,9 @@ class _PlayerMoreSheetState extends ConsumerState<_PlayerMoreSheet> {
       borderRadius: 24,
       // 需求（第十六批）：菜单弹窗高度缩短至屏幕中间偏上一点点
       //（约至居中播放的歌词行高度即可），不再占到大半屏
-      maxHeight: MediaQuery.sizeOf(context).height * 0.45,
+      // 需求（第三十七批）：抽屉太短应向上偏移 —— 0.45 抬升到 0.62，
+      // 弹层顶边升到屏幕中部以上，菜单行不再拥挤
+      maxHeight: MediaQuery.sizeOf(context).height * 0.62,
       child: SafeArea(
         top: false,
         child: Column(
@@ -197,15 +206,18 @@ class _PlayerMoreSheetState extends ConsumerState<_PlayerMoreSheet> {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
-                                      fontSize: 15.5,
-                                      fontWeight: FontWeight.w700),
+                                    fontSize: 15.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
                               if (track.isVipOnly) ...<Widget>[
                                 const SizedBox(width: 6),
                                 Container(
                                   padding: const EdgeInsets.symmetric(
-                                      horizontal: 4, vertical: 1),
+                                    horizontal: 4,
+                                    vertical: 1,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: AppConstants.brandColor,
                                     borderRadius: BorderRadius.circular(3),
@@ -213,9 +225,10 @@ class _PlayerMoreSheetState extends ConsumerState<_PlayerMoreSheet> {
                                   child: const Text(
                                     'VIP',
                                     style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 9.5,
-                                        fontWeight: FontWeight.w800),
+                                      color: Colors.white,
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w800,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -245,7 +258,9 @@ class _PlayerMoreSheetState extends ConsumerState<_PlayerMoreSheet> {
                       },
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 7),
+                          horizontal: 12,
+                          vertical: 7,
+                        ),
                         decoration: BoxDecoration(
                           border: Border.all(
                             color: liked
@@ -297,8 +312,9 @@ class _PlayerMoreSheetState extends ConsumerState<_PlayerMoreSheet> {
                     _QuickIcon(
                       icon: Icons.playlist_add_rounded,
                       label: '收藏',
-                      onTap: () => showAddToPlaylistSheet(
-                          context, ref, <int>[track.neteaseId ?? 0]),
+                      onTap: () => showAddToPlaylistSheet(context, ref, <int>[
+                        track.neteaseId ?? 0,
+                      ]),
                     ),
                     _QuickIcon(
                       icon: Icons.download_rounded,
@@ -311,9 +327,12 @@ class _PlayerMoreSheetState extends ConsumerState<_PlayerMoreSheet> {
                       label: '分享',
                       onTap: () {
                         Navigator.of(context).pop();
-                        unawaited(PlatformActions.shareText(
+                        unawaited(
+                          PlatformActions.shareText(
                             '${track.title} - ${track.artist}'
-                            '${(track.neteaseId ?? 0) > 0 ? ' https://music.163.com/#/song?id=${track.neteaseId}' : ''}'));
+                            '${(track.neteaseId ?? 0) > 0 ? ' https://music.163.com/#/song?id=${track.neteaseId}' : ''}',
+                          ),
+                        );
                       },
                     ),
                   ],
@@ -333,15 +352,19 @@ class _PlayerMoreSheetState extends ConsumerState<_PlayerMoreSheet> {
                     _MoreRow(
                       icon: Icons.movie_outlined,
                       label: '播放 MV',
-                      onTap: () => _popThen(() => _router?.push(
-                          '/mv/${track.mvId}?title=${Uri.encodeComponent(track.title)}')),
+                      onTap: () => _popThen(
+                        () => _router?.push(
+                          '/mv/${track.mvId}?title=${Uri.encodeComponent(track.title)}',
+                        ),
+                      ),
                     ),
                   if (track != null)
                     _MoreRow(
                       icon: Icons.ios_share_rounded,
                       label: '分享给好友',
                       onTap: () => _popThen(
-                          () => showShareToFriendSheet(context, track)),
+                        () => showShareToFriendSheet(context, track),
+                      ),
                     ),
                   if (track != null) ...<Widget>[
                     _MoreRow(
@@ -351,7 +374,8 @@ class _PlayerMoreSheetState extends ConsumerState<_PlayerMoreSheet> {
                           ? () {
                               Navigator.of(context).pop();
                               context.push(
-                                  '/search?kw=${Uri.encodeComponent(track.album)}');
+                                '/search?kw=${Uri.encodeComponent(track.album)}',
+                              );
                             }
                           : null,
                     ),
@@ -372,35 +396,46 @@ class _PlayerMoreSheetState extends ConsumerState<_PlayerMoreSheet> {
                               },
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 10, vertical: 4),
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
                                 decoration: BoxDecoration(
                                   border: Border.all(
-                                      color: AppConstants.brandColor, width: 1),
+                                    color: AppConstants.brandColor,
+                                    width: 1,
+                                  ),
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                                 child: const Text(
                                   '+ 关注',
                                   style: TextStyle(
-                                      color: AppConstants.brandColor,
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w600),
+                                    color: AppConstants.brandColor,
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                               ),
                             )
                           : null,
                       onTap: _artistId != null
-                          ? () => _popThen(() => _router?.push(
-                              '/artist/$_artistId?name=${Uri.encodeComponent(track.artist)}'))
+                          ? () => _popThen(
+                              () => _router?.push(
+                                '/artist/$_artistId?name=${Uri.encodeComponent(track.artist)}',
+                              ),
+                            )
                           : null,
                     ),
                     if ((track.neteaseId ?? 0) > 0)
                       _MoreRow(
                         icon: Icons.menu_book_rounded,
                         label: '查看歌曲百科',
-                        onTap: () => _popThen(() => _router?.push(
+                        onTap: () => _popThen(
+                          () => _router?.push(
                             '/wiki/${track.neteaseId}?title=${Uri.encodeComponent(track.title)}'
                             '&artist=${Uri.encodeComponent(track.artist)}'
-                            '${track.mvId != null ? '&mv=${track.mvId}' : ''}')),
+                            '${track.mvId != null ? '&mv=${track.mvId}' : ''}',
+                          ),
+                        ),
                       ),
                   ],
                   const _SectionLabel('推荐'),
@@ -437,20 +472,23 @@ class _PlayerMoreSheetState extends ConsumerState<_PlayerMoreSheet> {
                     // 需求：展示当前播放歌曲的真实频率与真实品质
                     //（请求档位因权限回落时与真实值不同，故从解析响应取：
                     // level 实际档位 / sr 实际采样率）；无数据时保留原 VIP 徽标
-                    trailing: (urlMeta != null &&
+                    trailing:
+                        (urlMeta != null &&
                             _realQualityText(urlMeta).isNotEmpty)
                         ? Text(
                             _realQualityText(urlMeta),
                             style: TextStyle(
-                                fontSize: 12,
-                                color: theme.colorScheme.onSurfaceVariant),
+                              fontSize: 12,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
                           )
                         : const Text(
                             'VIP',
                             style: TextStyle(
-                                color: AppConstants.brandColor,
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w800),
+                              color: AppConstants.brandColor,
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
                     onTap: () => showQualitySheet(context, quality),
                   ),
@@ -460,8 +498,9 @@ class _PlayerMoreSheetState extends ConsumerState<_PlayerMoreSheet> {
                     trailing: Text(
                       cfg.coverStyle.label,
                       style: TextStyle(
-                          fontSize: 12.5,
-                          color: theme.colorScheme.onSurfaceVariant),
+                        fontSize: 12.5,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                     onTap: () => _showStylePicker(cfg),
                   ),
@@ -501,8 +540,9 @@ class _PlayerMoreSheetState extends ConsumerState<_PlayerMoreSheet> {
                     trailing: Text(
                       '${ref.watch(playerProvider.select((PlayerState s) => s.speed)).toStringAsFixed(1)}x',
                       style: TextStyle(
-                          fontSize: 12.5,
-                          color: theme.colorScheme.onSurfaceVariant),
+                        fontSize: 12.5,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                     onTap: () => _showSpeedPicker(),
                   ),
@@ -521,9 +561,10 @@ class _PlayerMoreSheetState extends ConsumerState<_PlayerMoreSheet> {
                     trailing: const Text(
                       'VIP',
                       style: TextStyle(
-                          color: AppConstants.brandColor,
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w800),
+                        color: AppConstants.brandColor,
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                     onTap: _downloading ? null : _setRingtone,
                   ),
@@ -532,7 +573,8 @@ class _PlayerMoreSheetState extends ConsumerState<_PlayerMoreSheet> {
                     label: '问题反馈',
                     onTap: () async {
                       final bool ok = await PlatformActions.openUrl(
-                          '${AppConstants.repoUrl}/issues');
+                        '${AppConstants.repoUrl}/issues',
+                      );
                       if (!ok) _toast('无法打开浏览器');
                     },
                   ),
@@ -558,15 +600,20 @@ class _PlayerMoreSheetState extends ConsumerState<_PlayerMoreSheet> {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               const SizedBox(height: 12),
-              const Text('播放器样式',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+              const Text(
+                '播放器样式',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              ),
               const SizedBox(height: 6),
               for (final NpCoverStyle s in NpCoverStyle.values)
                 ListTile(
                   title: Text(s.label, style: const TextStyle(fontSize: 15)),
                   trailing: cfg.coverStyle == s
-                      ? const Icon(Icons.check_rounded,
-                          color: AppConstants.brandColor, size: 20)
+                      ? const Icon(
+                          Icons.check_rounded,
+                          color: AppConstants.brandColor,
+                          size: 20,
+                        )
                       : null,
                   onTap: () {
                     ref.read(npSettingsProvider.notifier).setCoverStyle(s);
@@ -592,14 +639,20 @@ class _PlayerMoreSheetState extends ConsumerState<_PlayerMoreSheet> {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               const SizedBox(height: 12),
-              Text(active ? '定时关闭（点击取消）' : '定时关闭',
-                  style: const TextStyle(
-                      fontSize: 16, fontWeight: FontWeight.w700)),
+              Text(
+                active ? '定时关闭（点击取消）' : '定时关闭',
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
               const SizedBox(height: 6),
               for (final int minutes in const <int>[15, 30, 60, 90])
                 ListTile(
-                  title:
-                      Text('$minutes 分钟', style: const TextStyle(fontSize: 15)),
+                  title: Text(
+                    '$minutes 分钟',
+                    style: const TextStyle(fontSize: 15),
+                  ),
                   onTap: () {
                     ref
                         .read(sleepTimerProvider.notifier)
@@ -610,9 +663,13 @@ class _PlayerMoreSheetState extends ConsumerState<_PlayerMoreSheet> {
                 ),
               if (active)
                 ListTile(
-                  title: const Text('取消定时',
-                      style: TextStyle(
-                          fontSize: 15, color: AppConstants.brandColor)),
+                  title: const Text(
+                    '取消定时',
+                    style: TextStyle(
+                      fontSize: 15,
+                      color: AppConstants.brandColor,
+                    ),
+                  ),
                   onTap: () {
                     ref.read(sleepTimerProvider.notifier).cancel();
                     Navigator.of(ctx).pop();
@@ -627,8 +684,9 @@ class _PlayerMoreSheetState extends ConsumerState<_PlayerMoreSheet> {
   }
 
   void _showSpeedPicker() {
-    final double current =
-        ref.read(playerProvider.select((PlayerState s) => s.speed));
+    final double current = ref.read(
+      playerProvider.select((PlayerState s) => s.speed),
+    );
     showMingSheet<void>(
       context,
       builder: (BuildContext ctx) => GlassSheet(
@@ -639,8 +697,10 @@ class _PlayerMoreSheetState extends ConsumerState<_PlayerMoreSheet> {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               const SizedBox(height: 12),
-              const Text('倍速播放',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+              const Text(
+                '倍速播放',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              ),
               const SizedBox(height: 6),
               for (final double sp in const <double>[
                 0.5,
@@ -648,14 +708,19 @@ class _PlayerMoreSheetState extends ConsumerState<_PlayerMoreSheet> {
                 1.0,
                 1.25,
                 1.5,
-                2.0
+                2.0,
               ])
                 ListTile(
-                  title: Text('${sp.toStringAsFixed(2)}x',
-                      style: const TextStyle(fontSize: 15)),
+                  title: Text(
+                    '${sp.toStringAsFixed(2)}x',
+                    style: const TextStyle(fontSize: 15),
+                  ),
                   trailing: current == sp
-                      ? const Icon(Icons.check_rounded,
-                          color: AppConstants.brandColor, size: 20)
+                      ? const Icon(
+                          Icons.check_rounded,
+                          color: AppConstants.brandColor,
+                          size: 20,
+                        )
                       : null,
                   onTap: () {
                     ref.read(playerProvider.notifier).setSpeed(sp);
@@ -735,9 +800,11 @@ class _MoreRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
         child: Row(
           children: <Widget>[
-            Icon(icon,
-                size: 20,
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.8)),
+            Icon(
+              icon,
+              size: 20,
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.8),
+            ),
             const SizedBox(width: 14),
             Expanded(
               child: Text(
@@ -793,9 +860,13 @@ class _QuickIcon extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 2),
-            Text(label,
-                style: TextStyle(
-                    fontSize: 11, color: theme.colorScheme.onSurfaceVariant)),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
           ],
         ),
       ),

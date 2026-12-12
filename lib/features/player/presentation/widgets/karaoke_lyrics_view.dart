@@ -19,6 +19,8 @@
 ///  - 进入歌词页首次定位 jumpTo 直显当前行（固定行为），切歌平滑跟随。
 library;
 
+import 'dart:async';
+
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -100,9 +102,12 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView> {
 
   static const Duration _kReturnDelay = Duration(seconds: 2);
 
-  /// 用户正在拖动/惯性滚动中（第十八批需求：滑动期间右侧时间显示
-  /// 居中行的时间而非播放进度；ScrollEnd 后复位）
+  /// 用户正在拖动/惯性滚动中（第三十六批需求：进度指示器**非常驻** ——
+  /// 仅拖动/惯性期间显示在当前播放行位置，松手约 850ms 后隐藏）
   bool _userScrolling = false;
+
+  /// 松手后延迟隐藏指示器（保留片刻便于点击回到当前播放行）
+  Timer? _scrubHideTimer;
 
   /// 边缘扩散淡出的滚动偏移快照：滚动偏移变化超过阈值时触发重建，
   /// 重算各行距上下边界的接近度（第十五批需求）
@@ -117,8 +122,47 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView> {
 
   @override
   void dispose() {
+    _scrubHideTimer?.cancel();
     _scroll.dispose();
     super.dispose();
+  }
+
+  /// 点击指示器 → 回到当前播放行（第三十六批需求：恢复自动跟随并隐藏）
+  void _jumpBackToActive() {
+    _scrubHideTimer?.cancel();
+    if (_userScrolling) {
+      _userScrolling = false;
+      setState(() {});
+    }
+    if (!_scroll.hasClients) return;
+    _suppressUntil = DateTime.now().subtract(const Duration(seconds: 1));
+    _pendingReturn = false;
+    _maybeAutoScrollForce(_lastActive);
+  }
+
+  /// 无条件平滑归位当前播放行（供指示器点击使用，绕过 suppression）
+  void _maybeAutoScrollForce(int active) {
+    if (active < 0 || active >= (_heights?.length ?? 0)) return;
+    if (!_scroll.hasClients) return;
+    final List<double> heights = _heights!;
+    final double viewport = _scroll.position.viewportDimension;
+    final double effVp = (viewport - widget.bottomInset).clamp(
+      viewport * 0.35,
+      viewport,
+    );
+    final double top = heights
+        .sublist(0, active)
+        .fold<double>(0, (double a, double h) => a + h);
+    final double target =
+        (_edgeTopPadding + top - effVp / 2 + heights[active] / 2).clamp(
+          0.0,
+          _scroll.position.maxScrollExtent,
+        );
+    _scroll.animateTo(
+      target,
+      duration: const Duration(milliseconds: 340),
+      curve: Curves.easeOutCubic,
+    );
   }
 
   void _maybeAutoScroll(int active, List<double> heights) {
@@ -288,39 +332,8 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView> {
             activeCenterY = top + heights[active] / 2 - scrollOff;
           }
 
-          // 需求（第十八批）：滑动歌词时，右侧时间显示「当前居中行」的
-          // 时间戳（x:xx，该行唱到几点几分），而非实时播放进度；松手/
-          // 归位后回到播放进度。居中行 = 行中心离视口中心最近的行。
-          int badgeRow = -1;
-          double? badgeRowCenterY;
-          int badgeTimeMs = -1;
-          if (_userScrolling) {
-            final double target = scrollOff + viewportH / 2;
-            double top = listPadding.top;
-            double bestDist = double.infinity;
-            for (int i = 0; i < heights.length; i++) {
-              final double center = top + heights[i] / 2;
-              final double dist = (center - target).abs();
-              if (dist < bestDist) {
-                bestDist = dist;
-                badgeRow = i;
-                badgeRowCenterY = center - scrollOff;
-              }
-              top += heights[i];
-            }
-            if (lyrics.hasYrc) {
-              if (badgeRow >= 0 && badgeRow < lyrics.yrcLines.length) {
-                badgeTimeMs = lyrics.yrcLines[badgeRow].start.inMilliseconds;
-              }
-            } else {
-              if (badgeRow >= 0 && badgeRow < lyrics.lrcLines.length) {
-                badgeTimeMs = lyrics.lrcLines[badgeRow].time.inMilliseconds;
-              }
-            }
-          } else if (activeCenterY != null) {
-            badgeRow = active;
-            badgeRowCenterY = activeCenterY;
-          }
+          // 需求（第三十六批）：进度指示器**非常驻** —— 仅拖动/惯性期间
+          // 显示（渲染块负责），位置指向当前播放行
 
           Widget list;
           if (lyrics.hasYrc) {
@@ -389,42 +402,54 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView> {
             );
           } // 歌词形态 if/else 收口
 
-          // 需求（第十六批）：右侧歌词时间显示（x:xx）—— 跟随当前行
-          // 居中位置、随滚动同步移动（Apple Music 观感），纯展示不拦截手势。
-          // 需求（第十八批）：滑动时显示居中行的时间戳而非播放进度。
-          if (badgeRowCenterY == null || badgeRow < 0) return list;
-          final String badgeText = _userScrolling && badgeTimeMs >= 0
-              ? Duration(milliseconds: badgeTimeMs).clock
-              : position.clock;
-          final double badgeY = (badgeRowCenterY - 10)
-              .clamp(8.0, math.max(8.0, viewportH - 30))
+          // 需求（第三十六批）：进度指示器非常驻 —— 仅拖动/惯性期间显示，
+          // 位置 = 当前播放行在视口内的位置（非所触行），透明样式胶囊
+          //（▶ + m:ss），点击回到当前播放行；非滑动期直出原始列表
+          if (!_userScrolling || activeCenterY == null) return list;
+          final double badgeY = (activeCenterY - 17)
+              .clamp(8.0, math.max(8.0, viewportH - 42))
               .toDouble();
           return Stack(
+            clipBehavior: Clip.none,
             children: <Widget>[
               Positioned.fill(child: list),
               Positioned(
                 right: 8,
                 top: badgeY,
-                child: IgnorePointer(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _jumpBackToActive,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
+                      horizontal: 11,
+                      vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.28),
-                      borderRadius: BorderRadius.circular(9),
+                      // 需求：透明样式显示（白色半透明胶囊）
+                      color: Colors.white.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(17),
                     ),
-                    child: Text(
-                      badgeText,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
-                        fontFeatures: <FontFeature>[
-                          FontFeature.tabularFigures(),
-                        ],
-                        fontWeight: FontWeight.w600,
-                      ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Icon(
+                          Icons.play_arrow_rounded,
+                          size: 15,
+                          color: Colors.white.withValues(alpha: 0.9),
+                        ),
+                        const SizedBox(width: 3),
+                        Text(
+                          position.clock,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11.5,
+                            fontFeatures: <FontFeature>[
+                              FontFeature.tabularFigures(),
+                            ],
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -450,15 +475,23 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView> {
               (n is ScrollUpdateNotification && n.dragDetails != null);
           if (dragged) {
             _onUserScroll();
+            // 需求（第三十六批）：拖动期间显示进度指示器
+            _scrubHideTimer?.cancel();
+            if (!_userScrolling) {
+              _userScrolling = true;
+              setState(() {});
+            }
           }
-          // 需求（第十八批）：拖动/惯性期间右侧时间显示居中行时间戳，
-          // 滚动彻底结束（含惯性收尾）后回到播放进度
+          // 需求（第三十六批）：滚动彻底结束后延迟隐藏指示器（保留片刻
+          // 便于点击回到当前播放行）
           if (n is ScrollEndNotification && _userScrolling) {
-            _userScrolling = false;
-            setState(() {});
-          } else if (dragged && !_userScrolling) {
-            _userScrolling = true;
-            setState(() {});
+            _scrubHideTimer?.cancel();
+            _scrubHideTimer = Timer(const Duration(milliseconds: 850), () {
+              if (mounted && _userScrolling) {
+                _userScrolling = false;
+                setState(() {});
+              }
+            });
           }
           // 第十五批需求：淡出 = 边界向当前行扩散的模糊感 —— 滚动时
           // 各行距边界距离变化，偏移量超过阈值后重建重算边缘强度

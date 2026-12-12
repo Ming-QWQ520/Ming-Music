@@ -52,8 +52,8 @@ export '../domain/player_state.dart';
 /// 由 main.dart 注入的全局唯一 AudioHandler（音频生命周期锚点，避坑指南 5）
 final Provider<MingAudioHandler> audioHandlerProvider =
     Provider<MingAudioHandler>(
-  (Ref ref) => throw UnimplementedError('必须在 main.dart 中 override 注入'),
-);
+      (Ref ref) => throw UnimplementedError('必须在 main.dart 中 override 注入'),
+    );
 
 /// 播放进度流（约 200ms 一次）—— 仅进度条/歌词等局部组件订阅
 final StreamProvider<Duration> positionProvider = StreamProvider<Duration>(
@@ -63,18 +63,20 @@ final StreamProvider<Duration> positionProvider = StreamProvider<Duration>(
 /// 缓冲进度流
 final StreamProvider<Duration> bufferedPositionProvider =
     StreamProvider<Duration>(
-  (Ref ref) => ref.watch(audioHandlerProvider).player.bufferedPositionStream,
-);
+      (Ref ref) =>
+          ref.watch(audioHandlerProvider).player.bufferedPositionStream,
+    );
 
 /// 队列持久化 + 历史快照 + 播放统计服务
 final Provider<QueuePersistence> queuePersistenceProvider =
     Provider<QueuePersistence>(
-  (Ref ref) => QueuePersistence(ref.watch(sharedPreferencesProvider)),
-);
+      (Ref ref) => QueuePersistence(ref.watch(sharedPreferencesProvider)),
+    );
 
 /// 边听边缓存 / 预加载服务（应用级单例，应用生命周期内常驻）
-final Provider<SongCacheService> songCacheProvider =
-    Provider<SongCacheService>((Ref ref) => SongCacheService());
+final Provider<SongCacheService> songCacheProvider = Provider<SongCacheService>(
+  (Ref ref) => SongCacheService(),
+);
 
 /// 缓存配置同步（需求：LRU 默认 3GB 可改 / 可关闭）：
 /// listenCache（开关）与 cacheLimitProvider（容量上限）任一变化 →
@@ -90,9 +92,10 @@ final Provider<void> cacheConfigSyncProvider = Provider<void>((Ref ref) {
 
 /// 队列历史快照（最多 3 个，最新在前；启动时从磁盘恢复）
 final NotifierProvider<QueueHistoryNotifier, List<QueueSnapshot>>
-    queueHistoryProvider =
+queueHistoryProvider =
     NotifierProvider<QueueHistoryNotifier, List<QueueSnapshot>>(
-        QueueHistoryNotifier.new);
+      QueueHistoryNotifier.new,
+    );
 
 class QueueHistoryNotifier extends Notifier<List<QueueSnapshot>> {
   @override
@@ -101,8 +104,11 @@ class QueueHistoryNotifier extends Notifier<List<QueueSnapshot>> {
     return persistence.loadHistory();
   }
 
-  Future<void> push(String title, List<Track> tracks,
-      {int currentIndex = 0}) async {
+  Future<void> push(
+    String title,
+    List<Track> tracks, {
+    int currentIndex = 0,
+  }) async {
     state = await ref
         .read(queuePersistenceProvider)
         .pushHistory(title, tracks, currentIndex: currentIndex);
@@ -196,17 +202,18 @@ final Provider<bool> hasQueueProvider = Provider<bool>(
 /// 单曲高潮点（毫秒）：/song/chorus 首个 startTime（Zephyr-Music 方式）
 final FutureProviderFamily<int?, int> chorusStartProvider =
     FutureProvider.family<int?, int>((Ref ref, int songId) async {
-  try {
-    return await ref.read(neteaseRepositoryProvider).chorusStartMs(songId);
-  } catch (_) {
-    return null; // 无高潮点数据 / 接口异常：进度条不显示白点
-  }
-});
+      try {
+        return await ref.read(neteaseRepositoryProvider).chorusStartMs(songId);
+      } catch (_) {
+        return null; // 无高潮点数据 / 接口异常：进度条不显示白点
+      }
+    });
 
 /// 当前曲目的高潮点（null = 无数据不显示）
 final Provider<int?> currentChorusStartProvider = Provider<int?>((Ref ref) {
   final int? songId = ref.watch(
-      playerProvider.select((PlayerState s) => s.currentTrack?.neteaseId));
+    playerProvider.select((PlayerState s) => s.currentTrack?.neteaseId),
+  );
   if (songId == null || songId <= 0) return null;
   return ref.watch(chorusStartProvider(songId)).valueOrNull;
 });
@@ -215,12 +222,12 @@ final Provider<int?> currentChorusStartProvider = Provider<int?>((Ref ref) {
 /// 图标角标上；格式化在 UI 层完成；失败返回 0 不显示角标）
 final FutureProviderFamily<int, int> songRedCountProvider =
     FutureProvider.family<int, int>((Ref ref, int songId) async {
-  try {
-    return await ref.read(neteaseRepositoryProvider).songRedCount(songId);
-  } catch (_) {
-    return 0;
-  }
-});
+      try {
+        return await ref.read(neteaseRepositoryProvider).songRedCount(songId);
+      } catch (_) {
+        return 0;
+      }
+    });
 
 /// 曲目真实音质元数据（neteaseId → 最近一次 /song/url/v1 响应元数据：
 /// level 实际下发档位 / br 实际码率 / sr 实际采样率）。
@@ -229,9 +236,9 @@ final FutureProviderFamily<int, int> songRedCountProvider =
 /// 请求档位因权限回落时（如未登录请求无损实际拿到极高），响应里的
 /// level/sr 才是真实值，选择器里的档位只是请求值。
 final NotifierProvider<SongMetaNotifier, Map<int, SongUrlInfo>>
-    songMetaProvider =
-    NotifierProvider<SongMetaNotifier, Map<int, SongUrlInfo>>(
-        SongMetaNotifier.new);
+songMetaProvider = NotifierProvider<SongMetaNotifier, Map<int, SongUrlInfo>>(
+  SongMetaNotifier.new,
+);
 
 class SongMetaNotifier extends Notifier<Map<int, SongUrlInfo>> {
   @override
@@ -246,12 +253,14 @@ class SongMetaNotifier extends Notifier<Map<int, SongUrlInfo>> {
 /// 当前播放曲目的真实音质元数据（null = 尚未解析 / 本地或自定义曲目）
 final Provider<SongUrlInfo?> currentTrackUrlMetaProvider =
     Provider<SongUrlInfo?>((Ref ref) {
-  final int? nid = ref.watch(
-      playerProvider.select((PlayerState s) => s.currentTrack?.neteaseId));
-  if (nid == null || nid <= 0) return null;
-  return ref
-      .watch(songMetaProvider.select((Map<int, SongUrlInfo> m) => m[nid]));
-});
+      final int? nid = ref.watch(
+        playerProvider.select((PlayerState s) => s.currentTrack?.neteaseId),
+      );
+      if (nid == null || nid <= 0) return null;
+      return ref.watch(
+        songMetaProvider.select((Map<int, SongUrlInfo> m) => m[nid]),
+      );
+    });
 
 class PlayerNotifier extends Notifier<PlayerState> {
   late MingAudioHandler _handler;
@@ -327,7 +336,8 @@ class PlayerNotifier extends Notifier<PlayerState> {
     required int trackId,
     required DateTime now,
   }) {
-    final bool freshWindow = windowTrackId != trackId ||
+    final bool freshWindow =
+        windowTrackId != trackId ||
         windowStart == null ||
         now.difference(windowStart) > kRecoveryWindow;
     return freshWindow || attempts < kMaxRecoveryAttemptsPerWindow;
@@ -372,41 +382,41 @@ class PlayerNotifier extends Notifier<PlayerState> {
         .map((SequenceState? s) => s?.currentIndex ?? -1)
         .distinct()
         .listen((int i) {
-      if (!_ready || i < 0) return;
-      state = state.copyWith(index: i);
-      // 需求（第十六批）：无缝自动切歌（内核顺序推进，不走 _jumpTo）
-      // 也进入上报调度 —— 同曲重复调度由幂等防抖拦截
-      final List<Track> q = state.queue;
-      if (i < q.length) {
-        _schedulePlayStat(q[i]);
-      }
-      // 切歌后同步通知栏红心状态（需求：通知栏增加红心）
-      _syncNotificationLike();
-      // 需求第二十九批：按需模式下切歌瞬间校验新曲目直链新鲜度 ——
-      // 临期/无记录即后台重取并保留进度热替换，杜绝内核拿到过期
-      // 直链 403 导致的暂停（重定向模式端点永不过期，直接跳过）
-      unawaited(_ensureCurrentFresh());
-      // 需求「只需播放一首缓存一首」：仅在实际开播的曲目上后台落盘
-      unawaited(_cacheCurrentTrack());
-      // 需求（第二十四批）「歌词出现延迟」根治：曲目切换瞬间即预取
-      // 当前曲 + 队列下一曲的歌词（此前歌词在打开播放页/歌词视图时才
-      // 首次请求，网络往返全部暴露给用户 —— 现在切歌即拉，打开秒显）
-      unawaited(_prefetchLyrics());
-      // 需求：私人漫游临近队尾自动补歌（对齐 Zephyr-Music）
-      unawaited(_maybeReplenishFm());
-    });
+          if (!_ready || i < 0) return;
+          state = state.copyWith(index: i);
+          // 需求（第十六批）：无缝自动切歌（内核顺序推进，不走 _jumpTo）
+          // 也进入上报调度 —— 同曲重复调度由幂等防抖拦截
+          final List<Track> q = state.queue;
+          if (i < q.length) {
+            _schedulePlayStat(q[i]);
+          }
+          // 切歌后同步通知栏红心状态（需求：通知栏增加红心）
+          _syncNotificationLike();
+          // 需求第二十九批：按需模式下切歌瞬间校验新曲目直链新鲜度 ——
+          // 临期/无记录即后台重取并保留进度热替换，杜绝内核拿到过期
+          // 直链 403 导致的暂停（重定向模式端点永不过期，直接跳过）
+          unawaited(_ensureCurrentFresh());
+          // 需求「只需播放一首缓存一首」：仅在实际开播的曲目上后台落盘
+          unawaited(_cacheCurrentTrack());
+          // 需求（第二十四批）「歌词出现延迟」根治：曲目切换瞬间即预取
+          // 当前曲 + 队列下一曲的歌词（此前歌词在打开播放页/歌词视图时才
+          // 首次请求，网络往返全部暴露给用户 —— 现在切歌即拉，打开秒显）
+          unawaited(_prefetchLyrics());
+          // 需求：私人漫游临近队尾自动补歌（对齐 Zephyr-Music）
+          unawaited(_maybeReplenishFm());
+        });
     _processingSub = _handler.player.processingStateStream
         .map(_mapProcessing)
         .distinct()
         .listen((AppProcessingState ps) {
-      if (!_ready) return;
-      state = state.copyWith(processing: ps);
-      // 需求（第十六批）：自然播完标记 —— /scrobble/v1 上报 isAutoNext=true
-      //（Zephyr onEnded 语义：播完上报完整时长，切歌上报实际时长）
-      if (ps == AppProcessingState.completed) {
-        _autoEnded = true;
-      }
-    });
+          if (!_ready) return;
+          state = state.copyWith(processing: ps);
+          // 需求（第十六批）：自然播完标记 —— /scrobble/v1 上报 isAutoNext=true
+          //（Zephyr onEnded 语义：播完上报完整时长，切歌上报实际时长）
+          if (ps == AppProcessingState.completed) {
+            _autoEnded = true;
+          }
+        });
     // 需求：无网播放失败/中断 → 联网后自动接续。原生只在离线→在线
     // 转变时发一次事件，不打扰正常在线播放。
     _netSub = PlatformActions.networkRestoredStream().listen((_) {
@@ -481,7 +491,8 @@ class PlayerNotifier extends Notifier<PlayerState> {
     if (!_ready) return;
     final Track? track = state.currentTrack;
     final int? songId = track?.neteaseId;
-    final bool liked = songId != null &&
+    final bool liked =
+        songId != null &&
         songId > 0 &&
         ref.read(authProvider).likedIds.contains(songId);
     _handler.setLiked(liked);
@@ -499,14 +510,18 @@ class PlayerNotifier extends Notifier<PlayerState> {
   void _saveCacheMeta(Track track, String level) {
     final int? id = track.neteaseId;
     if (id == null || id <= 0) return;
-    unawaited(ref.read(songCacheProvider).saveEntryMeta(
-          id,
-          level,
-          title: track.title,
-          artist: track.artist,
-          // 需求第二十一批：数据缓存列表封面统一 200x200 参数
-          cover: SongCacheService.normalizeCover200(track.cover),
-        ));
+    unawaited(
+      ref
+          .read(songCacheProvider)
+          .saveEntryMeta(
+            id,
+            level,
+            title: track.title,
+            artist: track.artist,
+            // 需求第二十一批：数据缓存列表封面统一 200x200 参数
+            cover: SongCacheService.normalizeCover200(track.cover),
+          ),
+    );
   }
 
   // ------------------------------------------------------------ 歌词预取
@@ -539,11 +554,17 @@ class PlayerNotifier extends Notifier<PlayerState> {
     final Track? track = state.currentTrack;
     final int? id = track?.neteaseId;
     if (id == null || id <= 0) return;
-    final String src = track!.source;
+    final String level = ref.read(audioQualityProvider).apiValue;
+    // 需求（第三十七批）：播放到的每一首都确保落盘展示元信息（歌名/
+    // 歌手/封面）—— 早退路径（本地源/已缓存）不再漏写，旧版本缓存的
+    // 歌曲在播放后缓存页即刻可显示名称与封面，不再依赖网络回填
+    _saveCacheMeta(track!, level);
+    // 元信息可能补齐了空缺条目：刷新缓存列表（缓存页/歌名着色即时可见）
+    refreshCacheProviders(ref);
+    final String src = track.source;
     if (src.isEmpty || !src.startsWith('http')) return; // 本地/已缓存路径
     try {
       final SongCacheService cache = ref.read(songCacheProvider);
-      final String level = ref.read(audioQualityProvider).apiValue;
       final String? cached = await cache.cachedPathFor(id, level);
       if (cached != null && cached.isNotEmpty) return; // 已缓存
       final bool ok = await cache.download(id, level, src);
@@ -570,8 +591,9 @@ class PlayerNotifier extends Notifier<PlayerState> {
         // 离线降级态：落盘完整队列（按当前播放曲目对齐下标），
         // 避免子集队列被持久化导致联网后曲目丢失
         final Track? cur = s.currentTrack;
-        int idx =
-            cur == null ? 0 : full.indexWhere((Track t) => t.id == cur.id);
+        int idx = cur == null
+            ? 0
+            : full.indexWhere((Track t) => t.id == cur.id);
         if (idx < 0) idx = 0;
         ref
             .read(queuePersistenceProvider)
@@ -662,8 +684,10 @@ class PlayerNotifier extends Notifier<PlayerState> {
       final Map<int, Song> detailById = <int, Song>{};
       const int chunkSize = 200;
       for (int i = 0; i < ids.length; i += chunkSize) {
-        final List<int> chunk =
-            ids.sublist(i, (i + chunkSize).clamp(0, ids.length));
+        final List<int> chunk = ids.sublist(
+          i,
+          (i + chunkSize).clamp(0, ids.length),
+        );
         for (final Song s in await repo.songDetails(chunk)) {
           detailById[s.id] = s;
         }
@@ -696,8 +720,10 @@ class PlayerNotifier extends Notifier<PlayerState> {
     if (_handler.player.audioSources.isNotEmpty) return;
     if (queue.any((Track t) => t.needsUrlResolve)) return; // 播放时再解析
     try {
-      await _handler.loadQueue(queue,
-          initialIndex: index.clamp(0, queue.length - 1));
+      await _handler.loadQueue(
+        queue,
+        initialIndex: index.clamp(0, queue.length - 1),
+      );
       _syncNotificationLike();
     } catch (e) {
       debugPrint('restoreQueue: 内核装载失败（播放时会重试）：$e');
@@ -842,11 +868,9 @@ class PlayerNotifier extends Notifier<PlayerState> {
     final int reportTime = _playedSeconds < 1 ? 1 : _playedSeconds;
     try {
       // Zephyr：sourceid = sourcePlaylistId || neteaseId
-      await ref.read(neteaseRepositoryProvider).scrobble(
-            songId,
-            songId,
-            reportTime,
-          );
+      await ref
+          .read(neteaseRepositoryProvider)
+          .scrobble(songId, songId, reportTime);
     } catch (_) {
       // 失败允许重试：下一秒 tick / 下次切歌曲前兜底再触发
       _recentScrobbleDone = false;
@@ -864,14 +888,17 @@ class PlayerNotifier extends Notifier<PlayerState> {
     if (!loggedIn) return;
     final bool auto = _autoEnded;
     // 自然播完 → 上报完整时长；手动切歌 → 上报实际播放秒数
-    final int durationSec =
-        (track.durationMs ?? 0) > 0 ? track.durationMs! ~/ 1000 : 0;
+    final int durationSec = (track.durationMs ?? 0) > 0
+        ? track.durationMs! ~/ 1000
+        : 0;
     final int reportTime = auto ? (durationSec > 0 ? durationSec : secs) : secs;
     if (reportTime <= 0) return;
     final int totalSec = durationSec > 0 ? durationSec : secs;
     unawaited(() async {
       try {
-        await ref.read(neteaseRepositoryProvider).scrobbleV1(
+        await ref
+            .read(neteaseRepositoryProvider)
+            .scrobbleV1(
               songId,
               reportTime,
               sourceId: songId,
@@ -887,12 +914,12 @@ class PlayerNotifier extends Notifier<PlayerState> {
   }
 
   static AppProcessingState _mapProcessing(ProcessingState s) => switch (s) {
-        ProcessingState.idle => AppProcessingState.idle,
-        ProcessingState.loading => AppProcessingState.loading,
-        ProcessingState.buffering => AppProcessingState.buffering,
-        ProcessingState.ready => AppProcessingState.ready,
-        ProcessingState.completed => AppProcessingState.completed,
-      };
+    ProcessingState.idle => AppProcessingState.idle,
+    ProcessingState.loading => AppProcessingState.loading,
+    ProcessingState.buffering => AppProcessingState.buffering,
+    ProcessingState.ready => AppProcessingState.ready,
+    ProcessingState.completed => AppProcessingState.completed,
+  };
 
   // ---------------------------------------------------------------- intents
 
@@ -933,10 +960,12 @@ class PlayerNotifier extends Notifier<PlayerState> {
       if (dropped > 0) {
         final bool offline = !(await PlatformActions.isNetworkAvailable());
         if (offline) {
-          unawaited(PlatformActions.postStatusNotice(
-            title: 'MingMusic',
-            text: '当前无网环境已跳过 $dropped 首未缓存歌曲',
-          ));
+          unawaited(
+            PlatformActions.postStatusNotice(
+              title: 'MingMusic',
+              text: '当前无网环境已跳过 $dropped 首未缓存歌曲',
+            ),
+          );
         }
       }
       // 起点 id 对齐：解析过程可能剔除灰曲，按下标近似定位
@@ -948,9 +977,15 @@ class PlayerNotifier extends Notifier<PlayerState> {
       // 装载新队列前：旧队列入历史快照（去重，最多 3 个；
       // 记录当前播放位置供「继续播放」显示与恢复）
       if (state.loaded && state.hasQueue) {
-        unawaited(ref.read(queueHistoryProvider.notifier).push(
-            state.queueTitle ?? '播放列表', state.queue,
-            currentIndex: state.index));
+        unawaited(
+          ref
+              .read(queueHistoryProvider.notifier)
+              .push(
+                state.queueTitle ?? '播放列表',
+                state.queue,
+                currentIndex: state.index,
+              ),
+        );
       }
       state = state.copyWith(
         queue: resolved,
@@ -1000,8 +1035,10 @@ class PlayerNotifier extends Notifier<PlayerState> {
       ];
       final Map<int, SongUrlInfo> urlById = <int, SongUrlInfo>{};
       if (ids.isNotEmpty) {
-        for (final SongUrlInfo u
-            in await repo.songUrls(ids, level: quality.apiValue)) {
+        for (final SongUrlInfo u in await repo.songUrls(
+          ids,
+          level: quality.apiValue,
+        )) {
           urlById[u.id] = u;
         }
       }
@@ -1081,8 +1118,9 @@ class PlayerNotifier extends Notifier<PlayerState> {
       final List<Track>? full = _offlineFullQueue;
       if (full != null) {
         final List<Track> full2 = List<Track>.of(full);
-        final int curAt =
-            full2.indexWhere((Track t) => t.id == state.currentTrack?.id);
+        final int curAt = full2.indexWhere(
+          (Track t) => t.id == state.currentTrack?.id,
+        );
         full2.insert((curAt + 1).clamp(0, full2.length), target);
         _offlineFullQueue = full2;
       }
@@ -1157,8 +1195,9 @@ class PlayerNotifier extends Notifier<PlayerState> {
         // 从缓存文件名 `songId_level.done` 提取真实档位回填音质展示
         //（与实际播放音频一致；解析不出不影响播放）
         final String base = t.source.split(Platform.pathSeparator).last;
-        final RegExpMatch? m =
-            RegExp(r'^\d+_([A-Za-z0-9]+)\.done$').firstMatch(base);
+        final RegExpMatch? m = RegExp(
+          r'^\d+_([A-Za-z0-9]+)\.done$',
+        ).firstMatch(base);
         if (m != null) _markCacheLevelMeta(nid, m.group(1)!);
         resolvedById[nid] = t;
         continue;
@@ -1197,15 +1236,18 @@ class PlayerNotifier extends Notifier<PlayerState> {
         // 由 302 端点服务端决定），播放源直接指向 302 端点 —— 永不过期
         for (final MapEntry<int, Track> e in pending.entries) {
           resolvedById[e.key] = e.value.copyWith(
-              source: ref
-                  .read(neteaseRepositoryProvider)
-                  .songUrlRedirectEndpoint(e.key, level: level));
+            source: ref
+                .read(neteaseRepositoryProvider)
+                .songUrlRedirectEndpoint(e.key, level: level),
+          );
         }
       } else {
         try {
           final NeteaseRepository repo = ref.read(neteaseRepositoryProvider);
-          final List<SongUrlInfo> urls =
-              await repo.songUrls(pending.keys.toList(), level: level);
+          final List<SongUrlInfo> urls = await repo.songUrls(
+            pending.keys.toList(),
+            level: level,
+          );
           // 同步真实音质元数据（需求：音质项展示真实频率/真实品质）
           ref.read(songMetaProvider.notifier).upsertAll(<int, SongUrlInfo>{
             for (final SongUrlInfo u in urls) u.id: u,
@@ -1334,7 +1376,8 @@ class PlayerNotifier extends Notifier<PlayerState> {
     // 重试限流（官方 retry count exceed limit 同款）：60s 窗口计数，
     // 换曲重置；超过上限静默，等待用户手动重播或切歌自然恢复
     final DateTime now = DateTime.now();
-    final bool freshWindow = _recoveryTrackId != nid ||
+    final bool freshWindow =
+        _recoveryTrackId != nid ||
         _recoveryWindowStart == null ||
         now.difference(_recoveryWindowStart!) > kRecoveryWindow;
     final int attempts = freshWindow ? 0 : _recoveryAttempts;
@@ -1374,7 +1417,7 @@ class PlayerNotifier extends Notifier<PlayerState> {
     final int idx = state.index.clamp(0, state.queue.length - 1);
     final List<int> targets = <int>[
       idx,
-      if (state.queue.length > 1) (idx + 1) % state.queue.length
+      if (state.queue.length > 1) (idx + 1) % state.queue.length,
     ];
     for (final int i in targets) {
       final Track t = state.queue[i];
@@ -1408,7 +1451,10 @@ class PlayerNotifier extends Notifier<PlayerState> {
   /// 重取当前曲直链并热替换（保留进度与播放状态）。
   /// 复用 changeQuality 的重装载模式（工程内验证过的安全路径）。
   /// [forceResume] 为 true 时错误后内核已停转仍强制续播（错误恢复专用）。
-  Future<void> _refreshCurrentSource({Duration? resumePos, bool forceResume = false}) async {
+  Future<void> _refreshCurrentSource({
+    Duration? resumePos,
+    bool forceResume = false,
+  }) async {
     final PlayerState s = state;
     if (!s.hasQueue) return;
     final int idx = s.index.clamp(0, s.queue.length - 1);
@@ -1419,16 +1465,22 @@ class PlayerNotifier extends Notifier<PlayerState> {
       final SongUrlInfo? info = await _resolveSingleUrl(nid);
       if (info == null || !info.playable) return; // 离线等场景：保持现状
       final Track fresh = await _withCacheSource(cur, info);
-      await _applyFreshCurrent(fresh,
-          resumePos: resumePos, forceResume: forceResume);
+      await _applyFreshCurrent(
+        fresh,
+        resumePos: resumePos,
+        forceResume: forceResume,
+      );
     } catch (_) {
       // 热替换失败不影响播放（内核仍持有旧源，失败时由播放/重试路径兑底）
     }
   }
 
   /// 将热替换后的 [fresh] 轨道写回状态并重装载内核（保鲜/错误恢复共用）。
-  Future<void> _applyFreshCurrent(Track fresh,
-      {Duration? resumePos, bool forceResume = false}) async {
+  Future<void> _applyFreshCurrent(
+    Track fresh, {
+    Duration? resumePos,
+    bool forceResume = false,
+  }) async {
     final PlayerState s = state;
     if (!s.hasQueue) return;
     final int idx = s.index.clamp(0, s.queue.length - 1);
@@ -1528,8 +1580,9 @@ class PlayerNotifier extends Notifier<PlayerState> {
       if (force) _urlCache.remove(id);
       final NeteaseRepository repo = ref.read(neteaseRepositoryProvider);
       final String level = ref.read(audioQualityProvider).apiValue;
-      final List<SongUrlInfo> urls =
-          await repo.songUrls(<int>[id], level: level);
+      final List<SongUrlInfo> urls = await repo.songUrls(<int>[
+        id,
+      ], level: level);
       ref.read(songMetaProvider.notifier).upsertAll(<int, SongUrlInfo>{
         for (final SongUrlInfo u in urls) u.id: u,
       });
@@ -1553,7 +1606,8 @@ class PlayerNotifier extends Notifier<PlayerState> {
     // 需求第二十九批：当前曲直链临期/无获取记录同样触发整体重解析 ——
     // 旧版只在存在未解析曲目时重建，跨次启动/长时间挂起后队列直链全部
     // 过期也判为「就绪」，恢复播放必命中过期直链
-    final bool needsResolve = state.queue.any((Track t) => t.needsUrlResolve) ||
+    final bool needsResolve =
+        state.queue.any((Track t) => t.needsUrlResolve) ||
         _isUrlStale(state.currentTrack);
     if (!needsResolve) return;
     final List<Track> resolved = await resolveTracks(state.queue);
@@ -1719,10 +1773,13 @@ class PlayerNotifier extends Notifier<PlayerState> {
   /// 返回错误文案（null 成功）。
   Future<String?> startPersonalFm() async {
     state = state.copyWith(
-        processing: AppProcessingState.loading, clearError: true);
+      processing: AppProcessingState.loading,
+      clearError: true,
+    );
     try {
-      final List<Song> songs =
-          await ref.read(neteaseRepositoryProvider).personalFm();
+      final List<Song> songs = await ref
+          .read(neteaseRepositoryProvider)
+          .personalFm();
       if (songs.isEmpty) {
         state = state.copyWith(processing: AppProcessingState.idle);
         return '私人漫游暂无可用歌曲';
@@ -1767,8 +1824,9 @@ class PlayerNotifier extends Notifier<PlayerState> {
     if (state.index < state.queue.length - 1) return;
     _fmReplenishing = true;
     try {
-      final List<Song> songs =
-          await ref.read(neteaseRepositoryProvider).personalFm();
+      final List<Song> songs = await ref
+          .read(neteaseRepositoryProvider)
+          .personalFm();
       if (!state.isFm) return; // 期间队列已被替换
       final Set<int> existing = <int>{
         for (final Track t in state.queue)
@@ -1816,7 +1874,7 @@ class PlayerNotifier extends Notifier<PlayerState> {
       // 当前曲放首位，后续为相似歌曲
       final List<Track> tracks = <Track>[
         current!,
-        ...songs.map((Song s) => s.toTrack())
+        ...songs.map((Song s) => s.toTrack()),
       ];
       state = state.copyWith(processing: AppProcessingState.idle);
       await playSongs(tracks, startIndex: 0, queueTitle: '心动模式 · 相似歌曲漫游');
@@ -1833,8 +1891,9 @@ class PlayerNotifier extends Notifier<PlayerState> {
     final int? songId = current?.neteaseId;
     if (songId == null || songId == 0) return '当前没有可插播的歌曲';
     try {
-      final List<Song> songs =
-          await ref.read(neteaseRepositoryProvider).simiSongs(songId);
+      final List<Song> songs = await ref
+          .read(neteaseRepositoryProvider)
+          .simiSongs(songId);
       if (songs.isEmpty) return '暂无相似歌曲';
       return await playSimilarNext(songs.first.toTrack());
     } catch (e) {
@@ -1970,8 +2029,9 @@ class PlayerNotifier extends Notifier<PlayerState> {
     //（_degradeToPlayableSubset 后队列仅含可播子集，safe 可能越界）
     final List<Track> q = state.queue;
     if (q.isEmpty) return;
-    final Track target =
-        safe < q.length ? q[safe] : q[state.index.clamp(0, q.length - 1)];
+    final Track target = safe < q.length
+        ? q[safe]
+        : q[state.index.clamp(0, q.length - 1)];
     final int relocated = q.indexWhere((Track t) => t.id == target.id);
     final int safe2 = relocated >= 0 ? relocated : safe.clamp(0, q.length - 1);
     state = state.copyWith(index: safe2);
@@ -1999,8 +2059,9 @@ class PlayerNotifier extends Notifier<PlayerState> {
     };
     state = state.copyWith(repeat: nextMode);
     // single-loop 交给内核循环；其余由上层逻辑负责
-    await _handler.player
-        .setLoopMode(nextMode == RepeatMode.one ? LoopMode.one : LoopMode.off);
+    await _handler.player.setLoopMode(
+      nextMode == RepeatMode.one ? LoopMode.one : LoopMode.off,
+    );
   }
 
   Future<void> setSpeed(double speed) async {

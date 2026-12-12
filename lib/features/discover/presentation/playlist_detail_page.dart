@@ -38,6 +38,7 @@ import 'widgets/song_tile.dart' show VipBadge;
 import '../../../core/widgets/sheet_host.dart' show showMingSheet;
 
 import '../../../core/widgets/app_notify.dart';
+
 class PlaylistDetailPage extends ConsumerStatefulWidget {
   const PlaylistDetailPage._({
     required this.playlistId,
@@ -104,8 +105,9 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
       // 每日推荐虚拟歌单（第十三批需求）：/recommend/songs 实时组装，
       // meta.id=0（不包 Hero）、副标题为今日日期；不写磁盘缓存
       if (widget.isDaily) {
-        final List<Song> songs =
-            await ref.read(neteaseRepositoryProvider).recommendSongs();
+        final List<Song> songs = await ref
+            .read(neteaseRepositoryProvider)
+            .recommendSongs();
         if (!mounted) return;
         final DateTime now = DateTime.now();
         setState(() {
@@ -244,7 +246,8 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
   /// 筛选：all / vip / free
   String _filter = 'all';
 
-  /// 排序：default / name / artist / duration
+  /// 排序：default / name / nameDesc / artist / album / duration / publish
+  /// （第三十六批需求：借鉴 YesPlayMusic 歌曲排序 UI，Windows 与移动端通用）
   String _sort = 'default';
 
   bool _subscribed = false;
@@ -262,12 +265,29 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
     final List<Song> out = list.toList(growable: false);
     switch (_sort) {
       case 'name':
+        // 标题 A-Z（YesPlayMusic 同款排序选项；中文按拼音序受 locale 影响，
+        // 此处使用码位序与网易云 Web 端行为一致）
         out.sort((Song a, Song b) => a.name.compareTo(b.name));
+      case 'nameDesc':
+        out.sort((Song a, Song b) => b.name.compareTo(a.name));
       case 'artist':
         out.sort((Song a, Song b) => a.artists.compareTo(b.artists));
+      case 'album':
+        out.sort((Song a, Song b) => a.album.compareTo(b.album));
       case 'duration':
-        out.sort((Song a, Song b) =>
-            (b.durationMs ?? 0).compareTo(a.durationMs ?? 0));
+        out.sort(
+          (Song a, Song b) => (b.durationMs ?? 0).compareTo(a.durationMs ?? 0),
+        );
+      case 'publish':
+        // 按发行时间：新→旧（发行时间缺失的歌曲置底）
+        out.sort((Song a, Song b) {
+          final int? at = a.publishTimeMs;
+          final int? bt = b.publishTimeMs;
+          if (at == null && bt == null) return 0;
+          if (at == null) return 1;
+          if (bt == null) return -1;
+          return bt.compareTo(at);
+        });
     }
     return out;
   }
@@ -277,16 +297,20 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
   void _playAll(int indexInVisible) {
     final List<Song> visible = _visible;
     if (visible.isEmpty) return;
-    ref.read(playerProvider.notifier).playSongs(
-      <Track>[for (final Song s in visible) s.toTrack()],
-      startIndex: indexInVisible,
-      queueTitle: _title,
-    );
+    ref
+        .read(playerProvider.notifier)
+        .playSongs(
+          <Track>[for (final Song s in visible) s.toTrack()],
+          startIndex: indexInVisible,
+          queueTitle: _title,
+        );
   }
 
   String _totalDurationText() {
-    final int ms = widget.tracks
-        .fold<int>(0, (int acc, Song s) => acc + (s.durationMs ?? 0));
+    final int ms = widget.tracks.fold<int>(
+      0,
+      (int acc, Song s) => acc + (s.durationMs ?? 0),
+    );
     if (ms <= 0) return '';
     final int minutes = ms ~/ 60000;
     if (minutes >= 60) {
@@ -330,11 +354,13 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
         content: Text('确定删除歌单「$_title」吗？该操作不可恢复。'),
         actions: <Widget>[
           TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('取消')),
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('取消'),
+          ),
           FilledButton(
             style: FilledButton.styleFrom(
-                backgroundColor: AppConstants.brandColor),
+              backgroundColor: AppConstants.brandColor,
+            ),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('删除'),
           ),
@@ -368,7 +394,9 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
     }
     if (!mounted) return;
     setState(() => _downloading = false);
-    AppNotify.show('下载完成：$okCount/${widget.tracks.length} 首，已保存到 Music/MingMusic');
+    AppNotify.show(
+      '下载完成：$okCount/${widget.tracks.length} 首，已保存到 Music/MingMusic',
+    );
   }
 
   void _showMoreMenu() {
@@ -381,69 +409,78 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
         ),
         child: SafeArea(
           top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              const SizedBox(height: 10),
-              Container(
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(2),
+          // 需求（第三十六批）：底部抽屉太短 —— 设定最小高度（40% 屏幕）
+          // 使弹层顶边向上抬起
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: MediaQuery.sizeOf(context).height * 0.40,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                const SizedBox(height: 10),
+                Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 6),
-              ListTile(
-                leading: const Icon(Icons.share_rounded, size: 22),
-                title: const Text('分享歌单', style: TextStyle(fontSize: 15)),
-                onTap: () async {
-                  Navigator.of(ctx).pop();
-                  await PlatformActions.shareText(
-                    // 每日推荐无真实歌单 id：分享文案只带歌单名
-                    widget.meta.id > 0
-                        ? '$_title https://music.163.com/#/playlist?id=${widget.meta.id}'
-                        : '$_title（MingMusic 每日推荐）',
-                  );
-                },
-              ),
-              // 每日推荐虚拟歌单：无真实 id，不提供收藏/移除操作
-              if (widget.meta.id > 0)
+                const SizedBox(height: 6),
                 ListTile(
-                  leading: Icon(
-                    _subscribed
-                        ? Icons.bookmark_added_rounded
-                        : Icons.bookmark_add_outlined,
-                    size: 22,
-                  ),
-                  title: Text(
-                    _subscribed ? '取消收藏歌单' : '收藏歌单',
-                    style: const TextStyle(fontSize: 15),
-                  ),
-                  onTap: () {
+                  leading: const Icon(Icons.share_rounded, size: 22),
+                  title: const Text('分享歌单', style: TextStyle(fontSize: 15)),
+                  onTap: () async {
                     Navigator.of(ctx).pop();
-                    _toggleSubscribe();
+                    await PlatformActions.shareText(
+                      // 每日推荐无真实歌单 id：分享文案只带歌单名
+                      widget.meta.id > 0
+                          ? '$_title https://music.163.com/#/playlist?id=${widget.meta.id}'
+                          : '$_title（MingMusic 每日推荐）',
+                    );
                   },
                 ),
-              if (widget.isMine)
-                ListTile(
-                  leading: const Icon(
-                    Icons.delete_outline_rounded,
-                    size: 22,
-                    color: AppConstants.brandColor,
+                // 每日推荐虚拟歌单：无真实 id，不提供收藏/移除操作
+                if (widget.meta.id > 0)
+                  ListTile(
+                    leading: Icon(
+                      _subscribed
+                          ? Icons.bookmark_added_rounded
+                          : Icons.bookmark_add_outlined,
+                      size: 22,
+                    ),
+                    title: Text(
+                      _subscribed ? '取消收藏歌单' : '收藏歌单',
+                      style: const TextStyle(fontSize: 15),
+                    ),
+                    onTap: () {
+                      Navigator.of(ctx).pop();
+                      _toggleSubscribe();
+                    },
                   ),
-                  title: const Text(
-                    '移除歌单',
-                    style:
-                        TextStyle(fontSize: 15, color: AppConstants.brandColor),
+                if (widget.isMine)
+                  ListTile(
+                    leading: const Icon(
+                      Icons.delete_outline_rounded,
+                      size: 22,
+                      color: AppConstants.brandColor,
+                    ),
+                    title: const Text(
+                      '移除歌单',
+                      style: TextStyle(
+                        fontSize: 15,
+                        color: AppConstants.brandColor,
+                      ),
+                    ),
+                    onTap: () {
+                      Navigator.of(ctx).pop();
+                      _deletePlaylist();
+                    },
                   ),
-                  onTap: () {
-                    Navigator.of(ctx).pop();
-                    _deletePlaylist();
-                  },
-                ),
-              const SizedBox(height: 10),
-            ],
+                const SizedBox(height: 10),
+              ],
+            ),
           ),
         ),
       ),
@@ -464,8 +501,10 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               const SizedBox(height: 12),
-              const Text('筛选歌曲',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+              const Text(
+                '筛选歌曲',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              ),
               const SizedBox(height: 6),
               for (final (String, String) f in const <(String, String)>[
                 ('all', '全部歌曲'),
@@ -475,8 +514,11 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
                 ListTile(
                   title: Text(f.$2, style: const TextStyle(fontSize: 15)),
                   trailing: _filter == f.$1
-                      ? const Icon(Icons.check_rounded,
-                          color: AppConstants.brandColor, size: 20)
+                      ? const Icon(
+                          Icons.check_rounded,
+                          color: AppConstants.brandColor,
+                          size: 20,
+                        )
                       : null,
                   onTap: () {
                     setState(() => _filter = f.$1);
@@ -491,6 +533,9 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
     );
   }
 
+  /// 排序面板（第三十六批需求：借鉴 YesPlayMusic 歌曲排序 UI）——
+  /// 选项含 标题 A-Z / 标题 Z-A / 按歌手 / 按专辑 / 按时长 / 按发行时间，
+  /// Windows 与移动端通用（统一玻璃弹窗）；当前项高亮打勾
   void _showSortSheet() {
     showMingSheet<void>(
       context,
@@ -505,20 +550,44 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               const SizedBox(height: 12),
-              const Text('排序方式',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+              const Text(
+                '歌曲排序',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              ),
               const SizedBox(height: 6),
-              for (final (String, String) f in const <(String, String)>[
-                ('default', '默认排序'),
-                ('name', '按歌名'),
-                ('artist', '按歌手'),
-                ('duration', '按时长'),
-              ])
+              for (final (String, String, IconData) f
+                  in const <(String, String, IconData)>[
+                    ('default', '默认排序', Icons.sort_rounded),
+                    ('name', '标题 A-Z', Icons.text_fields_rounded),
+                    ('nameDesc', '标题 Z-A', Icons.text_increase_rounded),
+                    ('artist', '按歌手', Icons.person_outline_rounded),
+                    ('album', '按专辑', Icons.album_outlined),
+                    ('duration', '按时长（长→短）', Icons.timer_outlined),
+                    ('publish', '按发行时间（新→旧）', Icons.event_rounded),
+                  ])
                 ListTile(
-                  title: Text(f.$2, style: const TextStyle(fontSize: 15)),
+                  leading: Icon(
+                    f.$3,
+                    size: 21,
+                    color: _sort == f.$1
+                        ? AppConstants.brandColor
+                        : Colors.white60,
+                  ),
+                  title: Text(
+                    f.$2,
+                    style: TextStyle(
+                      fontSize: 15,
+                      color: _sort == f.$1
+                          ? AppConstants.brandColor
+                          : Colors.white,
+                    ),
+                  ),
                   trailing: _sort == f.$1
-                      ? const Icon(Icons.check_rounded,
-                          color: AppConstants.brandColor, size: 20)
+                      ? const Icon(
+                          Icons.check_rounded,
+                          color: AppConstants.brandColor,
+                          size: 20,
+                        )
                       : null,
                   onTap: () {
                     setState(() => _sort = f.$1);
@@ -543,8 +612,9 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
       '${widget.tracks.length}首',
       if (_totalDurationText().isNotEmpty) _totalDurationText(),
     ].join(' · ');
-    final int currentId = ref.watch(playerProvider
-        .select((PlayerState s) => s.currentTrack?.neteaseId ?? 0));
+    final int currentId = ref.watch(
+      playerProvider.select((PlayerState s) => s.currentTrack?.neteaseId ?? 0),
+    );
 
     return CustomScrollView(
       slivers: <Widget>[
@@ -560,20 +630,29 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
           expandedHeight: coverH,
           toolbarHeight: 56,
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back_rounded,
-                size: 24, color: Colors.white),
+            icon: const Icon(
+              Icons.arrow_back_rounded,
+              size: 24,
+              color: Colors.white,
+            ),
             onPressed: () => Navigator.of(context).maybePop(),
           ),
           actions: <Widget>[
             IconButton(
               tooltip: '搜索页内歌曲',
-              icon: const Icon(Icons.search_rounded,
-                  size: 23, color: Colors.white),
+              icon: const Icon(
+                Icons.search_rounded,
+                size: 23,
+                color: Colors.white,
+              ),
               onPressed: () => context.push('/search'),
             ),
             IconButton(
-              icon: const Icon(Icons.more_vert_rounded,
-                  size: 24, color: Colors.white),
+              icon: const Icon(
+                Icons.more_vert_rounded,
+                size: 24,
+                color: Colors.white,
+              ),
               onPressed: _showMoreMenu,
             ),
           ],
@@ -583,9 +662,10 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-                fontSize: 16.5,
-                fontWeight: FontWeight.w600,
-                color: Colors.white),
+              fontSize: 16.5,
+              fontWeight: FontWeight.w600,
+              color: Colors.white,
+            ),
           ),
           flexibleSpace: _CoverHero(
             meta: widget.meta,
@@ -609,86 +689,22 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
             onSubscribe: _toggleSubscribe,
           ),
         ),
-        // ---------- 控制区 ----------
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  child: Material(
-                    color: AppConstants.brandColor.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(24),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(24),
-                      onTap: widget.tracks.isEmpty ? null : () => _playAll(0),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 5),
-                        child: Row(
-                          children: <Widget>[
-                            CircleAvatar(
-                              radius: 17,
-                              backgroundColor: AppConstants.brandColor,
-                              child: const Icon(Icons.play_arrow_rounded,
-                                  color: Colors.white, size: 24),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: <Widget>[
-                                  Text(
-                                    '播放全部',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w700,
-                                        color: Colors.white),
-                                  ),
-                                  Text(
-                                    subtitle,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurfaceVariant,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                _BarIcon(
-                  icon: Icons.filter_alt_outlined,
-                  tooltip: '筛选',
-                  onTap: _showFilterSheet,
-                ),
-                _BarIcon(
-                  icon: Icons.download_outlined,
-                  tooltip: '下载全部',
-                  busy: _downloading,
-                  progress: _downloading && widget.tracks.isNotEmpty
-                      ? _downloaded / widget.tracks.length
-                      : null,
-                  onTap: widget.tracks.isEmpty ? null : _downloadAll,
-                ),
-                _BarIcon(
-                  icon: Icons.swap_vert_rounded,
-                  tooltip: '排序',
-                  onTap: _showSortSheet,
-                ),
-              ],
-            ),
+        // ---------- 控制区（第三十六批需求：向下滑动至本区时钉在顶部） ----------
+        // 顶部固定栏 = 歌单封面（迷你，随钉住渐入）+ 播放全部 + 右侧功能键
+        // （筛选/下载/排序），SliverPersistentHeader(pinned) 滚动到位后常驻
+        SliverPersistentHeader(
+          pinned: true,
+          delegate: _PlayAllHeaderDelegate(
+            coverUrl: widget.meta.coverUrl,
+            subtitle: subtitle,
+            canPlay: widget.tracks.isNotEmpty,
+            downloading: _downloading,
+            downloaded: _downloaded,
+            trackCount: widget.tracks.length,
+            onPlayAll: () => _playAll(0),
+            onFilter: _showFilterSheet,
+            onDownload: widget.tracks.isEmpty ? null : _downloadAll,
+            onSort: _showSortSheet,
           ),
         ),
         if (_downloading)
@@ -753,7 +769,8 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
         // 不留白会遮挡末尾歌曲行导致无法交互
         SliverPadding(
           padding: EdgeInsets.only(
-              bottom: MediaQuery.paddingOf(context).bottom + 96),
+            bottom: MediaQuery.paddingOf(context).bottom + 96,
+          ),
         ),
       ],
     );
@@ -765,6 +782,162 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
     if (c >= 10000) return '${(c / 10000).toStringAsFixed(0)}万';
     return '$c';
   }
+}
+
+// ---------------------------------------------------------------- 钉住控制栏
+
+/// 控制区常驻头部（第三十六批需求）：滚动到位后钉在顶部，顶部栏 =
+/// [歌单迷你封面（随钉住渐入）] [播放全部] [筛选/下载/排序 功能键]。
+/// 未钉住时与旧版布局一致（透明背景、无迷你封面），随 shrinkOffset 平滑过渡。
+class _PlayAllHeaderDelegate extends SliverPersistentHeaderDelegate {
+  _PlayAllHeaderDelegate({
+    required this.coverUrl,
+    required this.subtitle,
+    required this.canPlay,
+    required this.downloading,
+    required this.downloaded,
+    required this.trackCount,
+    required this.onPlayAll,
+    required this.onFilter,
+    required this.onDownload,
+    required this.onSort,
+  });
+
+  final String? coverUrl;
+  final String subtitle;
+  final bool canPlay;
+  final bool downloading;
+  final int downloaded;
+  final int trackCount;
+  final VoidCallback onPlayAll;
+  final VoidCallback onFilter;
+  final VoidCallback? onDownload;
+  final VoidCallback onSort;
+
+  static const double _minH = 56;
+  static const double _maxH = 64;
+
+  @override
+  double get minExtent => _minH;
+
+  @override
+  double get maxExtent => _maxH;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    // 钉住程度 0→1：迷你封面从 0 宽渐入、背景由透明渐变为实底
+    final double t = (shrinkOffset / (_maxH - _minH)).clamp(0.0, 1.0);
+    final double coverW = 30 * t;
+    // 钉住背景透明度：前几像素内快速变实底，避免列表内容从栏后穿出
+    final double bgA = (shrinkOffset / 6).clamp(0.0, 1.0);
+
+    final Widget playAllPill = Expanded(
+      child: Material(
+        color: AppConstants.brandColor.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(24),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(24),
+          onTap: canPlay ? onPlayAll : null,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+            child: Row(
+              children: <Widget>[
+                CircleAvatar(
+                  radius: 17,
+                  backgroundColor: AppConstants.brandColor,
+                  child: const Icon(
+                    Icons.play_arrow_rounded,
+                    color: Colors.white,
+                    size: 24,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: <Widget>[
+                      const Text(
+                        '播放全部',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    return Container(
+      color: AppConstants.darkScaffold.withValues(alpha: bgA),
+      padding: EdgeInsets.fromLTRB(16, 0, 12, 6 + (1 - t) * 8),
+      child: Row(
+        children: <Widget>[
+          // 迷你歌单封面：未钉住时 0 宽不占位，钉住过程平滑展开
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: SizedBox(
+              width: coverW,
+              height: coverW > 0 ? 30 : 0,
+              child: Opacity(
+                opacity: t,
+                child: CoverImage(src: coverUrl, size: 30, radius: 6),
+              ),
+            ),
+          ),
+          if (coverW > 0) const SizedBox(width: 8),
+          playAllPill,
+          const SizedBox(width: 8),
+          _BarIcon(
+            icon: Icons.filter_alt_outlined,
+            tooltip: '筛选',
+            onTap: onFilter,
+          ),
+          _BarIcon(
+            icon: Icons.download_outlined,
+            tooltip: '下载全部',
+            busy: downloading,
+            progress: downloading && trackCount > 0
+                ? downloaded / trackCount
+                : null,
+            onTap: onDownload,
+          ),
+          _BarIcon(icon: Icons.swap_vert_rounded, tooltip: '排序', onTap: onSort),
+        ],
+      ),
+    );
+  }
+
+  @override
+  bool shouldRebuild(_PlayAllHeaderDelegate oldDelegate) =>
+      oldDelegate.coverUrl != coverUrl ||
+      oldDelegate.subtitle != subtitle ||
+      oldDelegate.canPlay != canPlay ||
+      oldDelegate.downloading != downloading ||
+      oldDelegate.downloaded != downloaded ||
+      oldDelegate.trackCount != trackCount;
 }
 
 // ---------------------------------------------------------------- Hero 封面区
@@ -836,114 +1009,125 @@ class _CoverHero extends StatelessWidget {
           ),
           // 信息区：标题（心形）+ 创作者行 + 三胶囊
           Positioned(
-            left: 0,
-            right: 0,
-            bottom: 18,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Row(
+                left: 0,
+                right: 0,
+                bottom: 18,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      const Icon(Icons.favorite_rounded,
-                          color: Colors.white, size: 19),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                      Row(
+                        children: <Widget>[
+                          const Icon(
+                            Icons.favorite_rounded,
                             color: Colors.white,
-                            fontSize: 21,
-                            fontWeight: FontWeight.w800,
+                            size: 19,
                           ),
-                        ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 21,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: <Widget>[
+                          CircleAvatar(
+                            radius: 12,
+                            backgroundColor: Colors.white24,
+                            backgroundImage:
+                                (meta.creatorAvatarUrl != null &&
+                                    meta.creatorAvatarUrl!.startsWith('http'))
+                                // 网易 CDN 对 Dart 默认 UA 返回 403（实测取证）——
+                                // 裸 NetworkImage 必须显式携带浏览器 UA（全库统一）
+                                ? NetworkImage(
+                                    meta.creatorAvatarUrl!,
+                                    headers: const <String, String>{
+                                      'User-Agent': CoverImage.kImageUserAgent,
+                                    },
+                                  )
+                                : null,
+                            child:
+                                (meta.creatorAvatarUrl == null ||
+                                    !meta.creatorAvatarUrl!.startsWith('http'))
+                                ? const Icon(
+                                    Icons.person_rounded,
+                                    size: 14,
+                                    color: Colors.white,
+                                  )
+                                : null,
+                          ),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              meta.creator ?? '未知创作者',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.86),
+                                fontSize: 12.5,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          // VIP 皇冠（创作者身份标识，紫金小皇冠）
+                          const _CrownBadge(),
+                          const Spacer(),
+                          if (playCountText.isNotEmpty)
+                            Text(
+                              '$playCountText次播放',
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.55),
+                                fontSize: 11.5,
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      // 互动胶囊组：分享 / 评论 / 收藏
+                      Row(
+                        children: <Widget>[
+                          _HeroPill(
+                            icon: Icons.share_rounded,
+                            label: playCount > 0 ? '分享' : '分享',
+                            onTap: onShare,
+                          ),
+                          const SizedBox(width: 10),
+                          _HeroPill(
+                            icon: Icons.mode_comment_outlined,
+                            label: commentCount > 0
+                                ? _formatCount(commentCount)
+                                : '评论',
+                            onTap: onComment,
+                          ),
+                          const SizedBox(width: 10),
+                          _HeroPill(
+                            icon: subscribed
+                                ? Icons.bookmark_rounded
+                                : Icons.bookmark_add_outlined,
+                            label: subscribed ? '已收藏' : '收藏',
+                            busy: subBusy,
+                            onTap: onSubscribe,
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: <Widget>[
-                      CircleAvatar(
-                        radius: 12,
-                        backgroundColor: Colors.white24,
-                        backgroundImage: (meta.creatorAvatarUrl != null &&
-                                meta.creatorAvatarUrl!.startsWith('http'))
-                            // 网易 CDN 对 Dart 默认 UA 返回 403（实测取证）——
-                            // 裸 NetworkImage 必须显式携带浏览器 UA（全库统一）
-                            ? NetworkImage(
-                                meta.creatorAvatarUrl!,
-                                headers: const <String, String>{
-                                  'User-Agent': CoverImage.kImageUserAgent,
-                                },
-                              )
-                            : null,
-                        child: (meta.creatorAvatarUrl == null ||
-                                !meta.creatorAvatarUrl!.startsWith('http'))
-                            ? const Icon(Icons.person_rounded,
-                                size: 14, color: Colors.white)
-                            : null,
-                      ),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          meta.creator ?? '未知创作者',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.86),
-                            fontSize: 12.5,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      // VIP 皇冠（创作者身份标识，紫金小皇冠）
-                      const _CrownBadge(),
-                      const Spacer(),
-                      if (playCountText.isNotEmpty)
-                        Text(
-                          '$playCountText次播放',
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.55),
-                            fontSize: 11.5,
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  // 互动胶囊组：分享 / 评论 / 收藏
-                  Row(
-                    children: <Widget>[
-                      _HeroPill(
-                        icon: Icons.share_rounded,
-                        label: playCount > 0 ? '分享' : '分享',
-                        onTap: onShare,
-                      ),
-                      const SizedBox(width: 10),
-                      _HeroPill(
-                        icon: Icons.mode_comment_outlined,
-                        label: commentCount > 0
-                            ? _formatCount(commentCount)
-                            : '评论',
-                        onTap: onComment,
-                      ),
-                      const SizedBox(width: 10),
-                      _HeroPill(
-                        icon: subscribed
-                            ? Icons.bookmark_rounded
-                            : Icons.bookmark_add_outlined,
-                        label: subscribed ? '已收藏' : '收藏',
-                        busy: subBusy,
-                        onTap: onSubscribe,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ).animate(delay: 60.ms).fadeIn(duration: 300.ms).slideY(
+                ),
+              )
+              .animate(delay: 60.ms)
+              .fadeIn(duration: 300.ms)
+              .slideY(
                 begin: 0.10,
                 end: 0,
                 curve: Curves.easeOutCubic,
@@ -971,11 +1155,15 @@ class _CrownBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-            colors: <Color>[Color(0xFFB8873B), Color(0xFFE8B45C)]),
+          colors: <Color>[Color(0xFFB8873B), Color(0xFFE8B45C)],
+        ),
         borderRadius: BorderRadius.circular(4),
       ),
-      child: const Icon(Icons.workspace_premium_rounded,
-          size: 11, color: Colors.white),
+      child: const Icon(
+        Icons.workspace_premium_rounded,
+        size: 11,
+        color: Colors.white,
+      ),
     );
   }
 }
@@ -1012,16 +1200,19 @@ class _HeroPill extends StatelessWidget {
                       width: 14,
                       height: 14,
                       child: CircularProgressIndicator(
-                          strokeWidth: 1.8, color: Colors.white),
+                        strokeWidth: 1.8,
+                        color: Colors.white,
+                      ),
                     )
                   : Icon(icon, size: 15, color: Colors.white),
               const SizedBox(width: 5),
               Text(
                 label,
                 style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600),
+                  color: Colors.white,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ],
           ),
@@ -1054,10 +1245,9 @@ class _BarIcon extends StatelessWidget {
       icon,
       size: 21,
       color: onTap == null
-          ? Theme.of(context)
-              .colorScheme
-              .onSurfaceVariant
-              .withValues(alpha: 0.4)
+          ? Theme.of(
+              context,
+            ).colorScheme.onSurfaceVariant.withValues(alpha: 0.4)
           : Theme.of(context).colorScheme.onSurfaceVariant,
     );
     if (busy) {
@@ -1128,15 +1318,18 @@ class _SwipeSongRow extends ConsumerWidget {
     // alpha 0.38；已缓存或正在播放正常显示）
     final Set<int> cachedIds =
         ref.watch(cachedSongIdsProvider).valueOrNull ?? const <int>{};
-    final bool online = ref.watch(networkAvailableProvider
-        .select((AsyncValue<bool> v) => v.valueOrNull ?? true));
+    final bool online = ref.watch(
+      networkAvailableProvider.select(
+        (AsyncValue<bool> v) => v.valueOrNull ?? true,
+      ),
+    );
     final bool cached = cachedIds.contains(song.id);
     final bool normal = playingNow || cached || online;
     final Color titleColor = playingNow
         ? AppConstants.brandColor
         : normal
-            ? theme.colorScheme.onSurface
-            : theme.colorScheme.onSurface.withValues(alpha: 0.38);
+        ? theme.colorScheme.onSurface
+        : theme.colorScheme.onSurface.withValues(alpha: 0.38);
     final Color subtitleColor = normal
         ? theme.colorScheme.onSurfaceVariant
         : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.38);
@@ -1189,10 +1382,7 @@ class _SwipeSongRow extends ConsumerWidget {
                         : '${song.artists} - ${song.album}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: subtitleColor,
-                      fontSize: 12.5,
-                    ),
+                    style: TextStyle(color: subtitleColor, fontSize: 12.5),
                   ),
                 ],
               ),
@@ -1284,8 +1474,11 @@ class _PlayingBadgeState extends State<_PlayingBadge>
               width: 1.6,
             ),
           ),
-          child: const Icon(Icons.graphic_eq_rounded,
-              size: 15, color: AppConstants.brandColor),
+          child: const Icon(
+            Icons.graphic_eq_rounded,
+            size: 15,
+            color: AppConstants.brandColor,
+          ),
         );
       },
     );
@@ -1316,21 +1509,27 @@ class _SwipeBg extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           if (alignRight) ...<Widget>[
-            Text(label,
-                style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600)),
+            Text(
+              label,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
             const SizedBox(width: 6),
           ],
           Icon(icon, color: Colors.white, size: 20),
           if (!alignRight) ...<Widget>[
             const SizedBox(width: 6),
-            Text(label,
-                style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600)),
+            Text(
+              label,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ],
         ],
       ),
@@ -1354,12 +1553,17 @@ class _ErrorPanel extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: <Widget>[
-          Icon(Icons.cloud_off_rounded,
-              size: 44, color: Theme.of(context).colorScheme.onSurfaceVariant),
+          Icon(
+            Icons.cloud_off_rounded,
+            size: 44,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
           const SizedBox(height: 10),
-          Text(message == null ? '加载失败，请检查网络' : '加载失败：$message',
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13)),
+          Text(
+            message == null ? '加载失败，请检查网络' : '加载失败：$message',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 13),
+          ),
           const SizedBox(height: 12),
           OutlinedButton(onPressed: onRetry, child: const Text('重试')),
         ],

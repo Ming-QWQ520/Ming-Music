@@ -16,6 +16,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:audio_service/audio_service.dart';
+import 'package:audio_session/audio_session.dart' as session_lib;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show ByteData, rootBundle;
 import 'package:just_audio/just_audio.dart' as ja;
@@ -26,8 +27,14 @@ import '../../library/domain/track.dart';
 
 class MingAudioHandler extends BaseAudioHandler with SeekHandler {
   MingAudioHandler({ja.AudioPlayer? player})
-      : _player = player ?? ja.AudioPlayer() {
+    : _player =
+          player ??
+          // 需求（第三十六批）：关闭 just_audio 内置的音频焦点打断自动
+          // 处理 —— 改由本类自行监听打断事件，按「允许与其他应用同时
+          // 播放」开关决定是否暂停（开启后刷抖音/网易云同放不被暂停）
+          ja.AudioPlayer(handleInterruptions: false) {
     _bindEventStreams();
+    unawaited(_bindInterruptions());
     // 需求：通知栏始终显示控制栏 —— 服务启动即广播一次完整状态，
     // 避免首次播放事件到达前通知以空 controls 渲染（部分 ROM 会隐藏按钮）。
     _broadcastState(_player.playbackEvent);
@@ -67,9 +74,24 @@ class MingAudioHandler extends BaseAudioHandler with SeekHandler {
   /// 为错误瞬间的播放进度（错误后内核可能已重置，必须此刻抓取）。
   Future<void> Function(Object error, Duration position)? _onPlaybackError;
 
+  /// 允许与其他应用同时播放（需求第三十六批）：true = 忽略系统音频
+  /// 焦点打断（其它应用发声不暂停本应用）；false = 标准焦点行为。
+  bool _allowSimultaneous = false;
+
+  /// 打断监听订阅（应用生命周期持有；调试/测试可主动取消）
+  StreamSubscription<session_lib.AudioInterruptionEvent>? _interruptionSub;
+  StreamSubscription<void>? _noisySub;
+
+  /// 主动取消打断监听（调试用途；正常生命周期内不调用）
+  void cancelInterruptionSubscriptions() {
+    _interruptionSub?.cancel();
+    _noisySub?.cancel();
+  }
+
   /// 播放错误恢复回调注入（上层 PlayerNotifier 调用）。
   void setPlaybackErrorHandler(
-      Future<void> Function(Object error, Duration position)? handler) {
+    Future<void> Function(Object error, Duration position)? handler,
+  ) {
     _onPlaybackError = handler;
   }
 
@@ -96,6 +118,58 @@ class MingAudioHandler extends BaseAudioHandler with SeekHandler {
     if (_liked == liked) return;
     _liked = liked;
     _broadcastState(_player.playbackEvent);
+  }
+
+  /// 允许与其他应用同时播放开关（需求第三十六批）：由上层设置
+  /// 变化时同步（app.dart 监听设置 provider）
+  void setAllowSimultaneousPlayback(bool on) {
+    _allowSimultaneous = on;
+    // 从「同时播放」切回标准行为时恢复完整音量（防 duck 态残留）
+    if (!on) {
+      _player.setVolume(1.0);
+    }
+  }
+
+  /// 音频焦点打断自行监听（第三十六批需求）：just_audio 内置打断处理
+  /// 已关闭（handleInterruptions: false），这里按「允许与其他应用同时
+  /// 播放」开关接管 —— 开启时忽略打断不暂停；关闭时保持标准行为
+  /// （打断开始暂停 / duck 压低音量、结束恢复），拔耳机（becomingNoisy）
+  /// 无论开关一律暂停（外放泄漏保护，与所有主流播放器一致）。
+  Future<void> _bindInterruptions() async {
+    try {
+      final session_lib.AudioSession session = await session_lib
+          .AudioSession
+          .instance
+          .timeout(const Duration(seconds: 5));
+      _interruptionSub = session.interruptionEventStream.listen((
+        session_lib.AudioInterruptionEvent event,
+      ) {
+        if (_allowSimultaneous) return; // 同时播放：忽略一切打断
+        if (event.begin) {
+          switch (event.type) {
+            case session_lib.AudioInterruptionType.pause:
+            case session_lib.AudioInterruptionType.unknown:
+              _player.pause();
+            case session_lib.AudioInterruptionType.duck:
+              _player.setVolume(0.3);
+          }
+        } else {
+          switch (event.type) {
+            case session_lib.AudioInterruptionType.duck:
+              _player.setVolume(1.0);
+            case session_lib.AudioInterruptionType.pause:
+            case session_lib.AudioInterruptionType.unknown:
+              // 打断结束不自动恢复（与网易云一致，由用户决定续播）
+              break;
+          }
+        }
+      });
+      _noisySub = session.becomingNoisyEventStream.listen((_) {
+        _player.pause();
+      });
+    } catch (e) {
+      debugPrint('MingAudioHandler audio_session bind failed: $e');
+    }
   }
 
   void _bindEventStreams() {
@@ -126,7 +200,8 @@ class MingAudioHandler extends BaseAudioHandler with SeekHandler {
         final DateTime? at = _pendingSeekAt;
         _pendingSeek = null;
         _pendingSeekAt = null;
-        final bool fresh = at != null &&
+        final bool fresh =
+            at != null &&
             DateTime.now().difference(at) <= const Duration(seconds: 15);
         if (fresh) {
           _player.seek(pending).catchError((Object e) {
@@ -143,8 +218,8 @@ class MingAudioHandler extends BaseAudioHandler with SeekHandler {
         .map((ja.SequenceState? s) => s?.currentIndex ?? -1)
         .distinct()
         .listen((int i) {
-      if (i >= 0) _notifyMediaItem(i);
-    });
+          if (i >= 0) _notifyMediaItem(i);
+        });
   }
 
   // ---------------------------------------------------------------- queue
@@ -249,8 +324,9 @@ class MingAudioHandler extends BaseAudioHandler with SeekHandler {
       album: t.album,
       title: t.title,
       artist: t.artist,
-      duration:
-          t.durationMs != null ? Duration(milliseconds: t.durationMs!) : null,
+      duration: t.durationMs != null
+          ? Duration(milliseconds: t.durationMs!)
+          : null,
       // 网络封面：异步解析为本地缓存文件（系统通知栏直接读文件，
       // 规避网易 CDN 对部分节点的 403）；asset 封面记录在 extras
       artUri: isUrlCover ? Uri.parse(cover) : null,
@@ -302,8 +378,9 @@ class MingAudioHandler extends BaseAudioHandler with SeekHandler {
     if (index < 0 || index >= q.length) return;
     final MediaItem item = q[index];
     if (item.artUri == null && item.extras?['assetCover'] is String) {
-      final Uri? uri =
-          await resolveArtworkUri(item.extras!['assetCover'] as String);
+      final Uri? uri = await resolveArtworkUri(
+        item.extras!['assetCover'] as String,
+      );
       if (uri != null) {
         mediaItem.add(item.copyWith(artUri: uri));
         return;
@@ -311,8 +388,9 @@ class MingAudioHandler extends BaseAudioHandler with SeekHandler {
     }
     if (item.extras?['urlCover'] is String &&
         (item.extras!['urlCover'] as String).startsWith('http')) {
-      final Uri? uri =
-          await resolveArtworkUri(item.extras!['urlCover'] as String);
+      final Uri? uri = await resolveArtworkUri(
+        item.extras!['urlCover'] as String,
+      );
       if (uri != null && uri.scheme == 'file') {
         mediaItem.add(item.copyWith(artUri: uri));
         return;
@@ -360,7 +438,8 @@ class MingAudioHandler extends BaseAudioHandler with SeekHandler {
     final ja.ProcessingState st = _player.processingState;
     // 装载期 seek 会被内核丢弃 → 挂起，ready 后补执行（15s TTL）
     if (st == ja.ProcessingState.loading || st == ja.ProcessingState.idle) {
-      final bool stale = _pendingSeekAt == null ||
+      final bool stale =
+          _pendingSeekAt == null ||
           DateTime.now().difference(_pendingSeekAt!) >
               const Duration(seconds: 15);
       if (stale) _pendingSeekAt = DateTime.now();
@@ -378,8 +457,10 @@ class MingAudioHandler extends BaseAudioHandler with SeekHandler {
   /// MediaAction.custom + CustomMediaAction(name) 路由到本回调；
   /// 喜欢操作由上层完成后再回写 [setLiked] 刷新图标。
   @override
-  Future<dynamic> customAction(String name,
-      [Map<String, dynamic>? extras]) async {
+  Future<dynamic> customAction(
+    String name, [
+    Map<String, dynamic>? extras,
+  ]) async {
     switch (name) {
       case 'toggleLike':
         final Future<void> Function()? h = _onToggleLike;

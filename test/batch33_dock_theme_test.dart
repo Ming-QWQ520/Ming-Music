@@ -33,8 +33,9 @@ Widget _host({
   Widget? builderChild,
   Widget? homeChild,
 }) {
-  final ThemeMode mode =
-      brightness == Brightness.dark ? ThemeMode.dark : ThemeMode.light;
+  final ThemeMode mode = brightness == Brightness.dark
+      ? ThemeMode.dark
+      : ThemeMode.light;
   // 第三十六批：LiquidGlassBarPanel 还 watch dockGlass* 三项（crystal 配方）
   // → 需要 sharedPreferences mock（默认 prism 磨砂档，pill 断言不变）。
   // [prefs] 由 _pump 预先 await 后传入。
@@ -55,8 +56,9 @@ Widget _host({
           ThemeMode.light => false,
           ThemeMode.system => platform == Brightness.dark,
         };
-        final ThemeData materialTheme =
-            dark ? AppTheme.dark() : AppTheme.light();
+        final ThemeData materialTheme = dark
+            ? AppTheme.dark()
+            : AppTheme.light();
         // 与 app.dart 相同的双主题桥：prism 继承链 + Material 继承链
         return pri.Theme(
           data: pri.ThemeData(
@@ -100,9 +102,10 @@ Widget _dock() {
       child: pri.NavigationDock(
         destinations: const <pri.NavigationDockDestination>[
           pri.NavigationDockDestination(
-              glyph: MingGlyphs.discover, label: '发现'),
-          pri.NavigationDockDestination(
-              glyph: MingGlyphs.profile, label: '我的'),
+            glyph: MingGlyphs.discover,
+            label: '发现',
+          ),
+          pri.NavigationDockDestination(glyph: MingGlyphs.profile, label: '我的'),
         ],
         selectedIndex: 0,
         onSelected: (_) {},
@@ -120,57 +123,76 @@ Future<void> _pump(
 }) async {
   SharedPreferences.setMockInitialValues(<String, Object>{});
   final SharedPreferences prefs = await SharedPreferences.getInstance();
-  await tester.pumpWidget(_host(
-    brightness: brightness,
-    glass: glass,
-    prefs: prefs,
-    builderChild: builderChild,
-    homeChild: homeChild,
-  ));
+  await tester.pumpWidget(
+    _host(
+      brightness: brightness,
+      glass: glass,
+      prefs: prefs,
+      builderChild: builderChild,
+      homeChild: homeChild,
+    ),
+  );
   // dock 的镜片/布局有 spring 动画，让首帧布局稳定
   await tester.pump(const Duration(milliseconds: 50));
 }
 
 void main() {
   group('dock（Navigator 内，真实位置）玻璃样式主题适应', () {
-    testWidgets('玻璃开启·深色：dock 玻璃 tint 为暗色（FlClash pill 深色分支）',
-        (WidgetTester tester) async {
-      await _pump(tester,
-          brightness: Brightness.dark, glass: true, homeChild: _dock());
-      final pri.LiquidGlass glass =
-          tester.widget<pri.LiquidGlass>(find.byType(pri.LiquidGlass).first);
+    testWidgets('玻璃开启·深色：dock 玻璃 tint 为暗色（FlClash pill 深色分支）', (
+      WidgetTester tester,
+    ) async {
+      await _pump(
+        tester,
+        brightness: Brightness.dark,
+        glass: true,
+        homeChild: _dock(),
+      );
+      final pri.LiquidGlass glass = tester.widget<pri.LiquidGlass>(
+        find.byType(pri.LiquidGlass).first,
+      );
       expect(
         glass.style.tint.computeLuminance(),
         lessThan(0.35),
-        reason: '深色模式 dock 玻璃 tint 应为暗色（pill 深色 tint 从 '
+        reason:
+            '深色模式 dock 玻璃 tint 应为暗色（pill 深色 tint 从 '
             'dark colorScheme 推导），实际 ${glass.style.tint}',
       );
       expect(glass.style.contrast, lessThan(0));
     });
 
-    testWidgets('玻璃开启·浅色：dock 玻璃 tint 为浅色固定配方（还原 FlClash）',
-        (WidgetTester tester) async {
-      await _pump(tester,
-          brightness: Brightness.light, glass: true, homeChild: _dock());
-      final pri.LiquidGlass glass =
-          tester.widget<pri.LiquidGlass>(find.byType(pri.LiquidGlass).first);
+    testWidgets('玻璃开启·浅色：dock 玻璃 tint 为浅色固定配方（还原 FlClash）', (
+      WidgetTester tester,
+    ) async {
+      await _pump(
+        tester,
+        brightness: Brightness.light,
+        glass: true,
+        homeChild: _dock(),
+      );
+      final pri.LiquidGlass glass = tester.widget<pri.LiquidGlass>(
+        find.byType(pri.LiquidGlass).first,
+      );
       expect(glass.style.tint, const Color(0x93F4F4F4));
       expect(glass.style.contrast, greaterThan(0));
     });
   });
 
   group('builder 层全局 Mini 条（真实位置）主题适应 —— Theme 桥修复验证', () {
-    testWidgets('玻璃开启·深色：LiquidGlassBarPanel 玻璃 tint 为暗色',
-        (WidgetTester tester) async {
+    testWidgets('玻璃开启·深色：LiquidGlassBarPanel 玻璃 tint 为暗色', (
+      WidgetTester tester,
+    ) async {
       // 修复前：builder 层 Theme.of = 默认浅色 → tint 0.93 白（红）
       await _pump(
         tester,
         brightness: Brightness.dark,
         glass: true,
-        builderChild: const LiquidGlassBarPanel(child: SizedBox(width: 40, height: 40)),
+        builderChild: const LiquidGlassBarPanel(
+          child: SizedBox(width: 40, height: 40),
+        ),
       );
-      final pri.LiquidGlass glass =
-          tester.widget<pri.LiquidGlass>(find.byType(pri.LiquidGlass).first);
+      final pri.LiquidGlass glass = tester.widget<pri.LiquidGlass>(
+        find.byType(pri.LiquidGlass).first,
+      );
       expect(
         glass.style.tint.computeLuminance(),
         lessThan(0.35),
@@ -178,18 +200,22 @@ void main() {
       );
     });
 
-    testWidgets('玻璃关闭·深色：LiquidGlassBarPanel 降级底为 70% 暗实底',
-        (WidgetTester tester) async {
+    testWidgets('玻璃关闭·深色：LiquidGlassBarPanel 降级底为 70% 暗实底', (
+      WidgetTester tester,
+    ) async {
       await _pump(
         tester,
         brightness: Brightness.dark,
         glass: false,
-        builderChild: const LiquidGlassBarPanel(child: SizedBox(width: 40, height: 40)),
+        builderChild: const LiquidGlassBarPanel(
+          child: SizedBox(width: 40, height: 40),
+        ),
       );
       expect(find.byType(pri.LiquidGlass), findsNothing);
       // 降级 Container 的 color = Color(0xFF14101B) @ 0.70（第二十九批）
-      final Container box =
-          tester.widget<Container>(find.byType(Container).first);
+      final Container box = tester.widget<Container>(
+        find.byType(Container).first,
+      );
       final Color? fill = box.decoration is BoxDecoration
           ? (box.decoration! as BoxDecoration).color
           : null;
@@ -201,16 +227,23 @@ void main() {
   });
 
   group('dock 玻璃关闭 fallback（Navigator 内）', () {
-    testWidgets('深色：fallback Surface 跟随深色 scheme（floatingOf=block）',
-        (WidgetTester tester) async {
-      await _pump(tester,
-          brightness: Brightness.dark, glass: false, homeChild: _dock());
+    testWidgets('深色：fallback Surface 跟随深色 scheme（floatingOf=block）', (
+      WidgetTester tester,
+    ) async {
+      await _pump(
+        tester,
+        brightness: Brightness.dark,
+        glass: false,
+        homeChild: _dock(),
+      );
       expect(find.byType(pri.LiquidGlass), findsNothing);
-      final pri.Surface surface =
-          tester.widget<pri.Surface>(find.byType(pri.Surface).first);
-      final pri.ColorScheme pScheme = asPriScheme(
-          ColorScheme.fromSeed(
-              seedColor: AppTheme.seedColor, brightness: Brightness.dark));
+      final pri.Surface surface = tester.widget<pri.Surface>(
+        find.byType(pri.Surface).first,
+      );
+      // 第三十七批：深色主题中性色阶改为黑偏灰（AppTheme.dark 覆盖
+      // surface 系）—— dock fallback 底色跟随的是 AppTheme.dark 的
+      // scheme（主题源），不再是裸 fromSeed 的暖调 scheme
+      final pri.ColorScheme pScheme = asPriScheme(AppTheme.dark().colorScheme);
       expect(
         surface.color,
         pri.SurfaceLevel.floatingOf(pScheme).colorOf(pScheme),
@@ -219,16 +252,25 @@ void main() {
       expect(surface.color!.computeLuminance(), lessThan(0.2));
     });
 
-    testWidgets('浅色：fallback Surface 跟随浅色 scheme（floatingOf=card）',
-        (WidgetTester tester) async {
-      await _pump(tester,
-          brightness: Brightness.light, glass: false, homeChild: _dock());
+    testWidgets('浅色：fallback Surface 跟随浅色 scheme（floatingOf=card）', (
+      WidgetTester tester,
+    ) async {
+      await _pump(
+        tester,
+        brightness: Brightness.light,
+        glass: false,
+        homeChild: _dock(),
+      );
       expect(find.byType(pri.LiquidGlass), findsNothing);
-      final pri.Surface surface =
-          tester.widget<pri.Surface>(find.byType(pri.Surface).first);
+      final pri.Surface surface = tester.widget<pri.Surface>(
+        find.byType(pri.Surface).first,
+      );
       final pri.ColorScheme pScheme = asPriScheme(
-          ColorScheme.fromSeed(
-              seedColor: AppTheme.seedColor, brightness: Brightness.light));
+        ColorScheme.fromSeed(
+          seedColor: AppTheme.seedColor,
+          brightness: Brightness.light,
+        ),
+      );
       expect(
         surface.color,
         pri.SurfaceLevel.floatingOf(pScheme).colorOf(pScheme),

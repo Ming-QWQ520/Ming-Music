@@ -47,6 +47,20 @@ class MingMusicApp extends ConsumerWidget {
     });
     // 需求：LRU 缓存上限/开关 → SongCacheService 同步（应用级常驻）
     ref.watch(cacheConfigSyncProvider);
+    // 需求（第三十七批）：「允许与其他应用同时播放」开关 → 音频内核同步。
+    // 应用启动即读当前值同步一次（防止重启后开关状态与内核行为脱节），
+    // 之后监听变化实时同步到 MingAudioHandler
+    ref.listen<bool>(allowSimultaneousPlaybackProvider, (
+      bool? prev,
+      bool next,
+    ) {
+      ref.read(audioHandlerProvider).setAllowSimultaneousPlayback(next);
+    });
+    ref
+        .read(audioHandlerProvider)
+        .setAllowSimultaneousPlayback(
+          ref.read(allowSimultaneousPlaybackProvider),
+        );
     // 需求：全局图片背景（除播放页外）—— 启用时页面底色透明化，
     // 背景图层铺在 Router 之下（BackdropFilter 仍可采样到）
     final AppBackgroundConfig appBg = ref.watch(appBackgroundProvider);
@@ -111,7 +125,8 @@ class MingMusicApp extends ConsumerWidget {
           // isMobile 判定与 vendored prism_ui 回退阈值一致（shortestSide < 600）。
           size: MediaQuery.sizeOf(context),
           isMobile:
-              MediaQuery.sizeOf(context).shortestSide < kViewScopeMobileBreakpoint,
+              MediaQuery.sizeOf(context).shortestSide <
+              kViewScopeMobileBreakpoint,
           child: pri_theme.Theme(
             data: pri_theme.ThemeData(
               colorScheme: asPriScheme(materialTheme.colorScheme),

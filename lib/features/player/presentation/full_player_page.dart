@@ -26,6 +26,7 @@
 library;
 
 import 'dart:async' show unawaited;
+import 'dart:io' show Platform;
 import 'dart:math' as math;
 import 'dart:ui' as ui show lerpDouble;
 
@@ -70,6 +71,7 @@ import 'player_more_sheet.dart';
 import 'widgets/cover_art_view.dart'
     show CoverArtView, kCoverScale, kSquareCoverRadiusRatio;
 import 'widgets/cover_viewer.dart';
+import 'widgets/desktop_player_body.dart';
 import 'widgets/karaoke_lyrics_view.dart';
 import 'widgets/player_background.dart';
 import 'widgets/progress_bar.dart';
@@ -241,7 +243,11 @@ class _FullPlayerPageState extends ConsumerState<FullPlayerPage> {
                   PlayerBackground(blurFactor: t, dimFactor: t),
             ),
             SafeArea(
-              child: useTabletLayout
+              // 需求（第三十六批）：Windows/桌面端播放页 = YesPlayMusic 布局
+              //（黑胶唱片 + 右侧歌词 + 底部控制行），与移动端/平板布局解耦
+              child: Platform.isWindows || Platform.isLinux || Platform.isMacOS
+                  ? const DesktopPlayerBody()
+                  : useTabletLayout
                   ? _TabletBody(mode: cfg.displayMode)
                   : _PhoneBody(
                       showLyrics: showLyrics,
@@ -380,10 +386,7 @@ class _PhoneBodyState extends ConsumerState<_PhoneBody> {
     final Widget bottomOverlay = Column(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        if (widget.showLyrics)
-          const _LyricsModeBottomBar()
-        else
-          _InfoSection(),
+        if (widget.showLyrics) const _LyricsModeBottomBar() else _InfoSection(),
         const _ProgressSection(),
         const _ControlBar(),
         // 需求（第三十六批）：底部功能区整条移除，只保留音量条
@@ -660,14 +663,36 @@ class _PlayerStackLayoutState extends ConsumerState<_PlayerStackLayout> {
     return Stack(
       fit: StackFit.expand,
       children: <Widget>[
-        // 中层：封面 ⇄ 歌词（AnimatedSwitcher 平滑切换）
+        // 中层：封面 ⇄ 歌词（曲线成形淡入淡出切换）
+        // 需求（第三十六批）修复两个观感问题：
+        //  1)「切换时封面有残影」—— 旧实现入场 easeOutCubic / 出场
+        //     easeInCubic 都是前段快后段慢，两帧画面同时接近全不透明，
+        //     与 Hero 飞行封面叠加后视觉上出现「重影」；
+        //  2)「歌词页切回封面页封面直接显示」—— 入场曲线前段过快，
+        //     封面在过渡开始 ~150ms 内就到达几乎全不透明，观感是瞬跳。
+        // 现改为：入场前 30% 保持隐藏后段淡入、出场前 55% 完成淡出；
+        // 不做位移（Hero 飞行的 from/to 矩形按切换瞬间捕获，位移会让
+        // 飞行落点与实际封面错位）。
         Positioned.fill(
           child: AnimatedSwitcher(
             duration: AppConstants.playerPageFlip,
-            switchInCurve: Curves.easeOutCubic,
-            switchOutCurve: Curves.easeInCubic,
-            transitionBuilder: (Widget child, Animation<double> anim) =>
-                FadeTransition(opacity: anim, child: child),
+            switchInCurve: Curves.linear,
+            switchOutCurve: Curves.linear,
+            transitionBuilder: (Widget child, Animation<double> anim) {
+              // 入场（anim 正向 0→1）：前 30% 隐藏后段淡入；
+              // 出场（anim 反向 1→0）：前 55% 完成淡出（两帧重叠期最短）
+              final bool entering = anim.status == AnimationStatus.forward;
+              return FadeTransition(
+                opacity: anim.drive(
+                  CurveTween(
+                    curve: entering
+                        ? const Interval(0.30, 1.0, curve: Curves.easeOut)
+                        : const Interval(0.45, 1.0, curve: Curves.easeOut),
+                  ),
+                ),
+                child: child,
+              );
+            },
             child: widget.showLyrics
                 ? Padding(
                     key: const ValueKey<String>('lyrics'),
@@ -1582,8 +1607,7 @@ class _LyricsModeHeaderState extends ConsumerState<_LyricsModeHeader>
     final double vx = d.velocity.pixelsPerSecond.dx;
     final bool pass = dx.abs() > _triggerDistance || vx.abs() > 800;
     final PlayerState ps = ref.read(playerProvider);
-    final bool canSwitch =
-        pass && ps.hasQueue && ps.queue.length > 1;
+    final bool canSwitch = pass && ps.hasQueue && ps.queue.length > 1;
     setState(() {
       _switching = canSwitch;
       _dir = dx > 0 || (dx == 0 && vx > 0) ? 1 : -1;
@@ -1812,18 +1836,16 @@ class _LyricsModeBottomBarState extends ConsumerState<_LyricsModeBottomBar> {
             height: 44,
             child: Row(
               children: <Widget>[
-                // 需求③：歌词设置按键（展开时高亮品牌色）
-                _PlayerIconButton(
+                // 需求（第三十六批）：歌词设置键改「圆形边框 + 横向三点」
+                //（展开时高亮品牌色）；点击展开/收起内联设置面板
+                _LyricsDotsSettingsButton(
                   tooltip: _showSettings ? '收起歌词设置' : '歌词设置',
+                  active: _showSettings,
                   onTap: () => setState(() => _showSettings = !_showSettings),
-                  child: Icon(
-                    Icons.tune_rounded,
-                    size: 21,
-                    color: _showSettings ? AppConstants.brandColor : tint,
-                  ),
                 ),
-                const SizedBox(width: 6),
-                // 需求④（第十九批）：翻译按键（非开关）—— 开启后按键带 √
+                const SizedBox(width: 10),
+                // 需求（第三十六批）：翻译按键改「椭圆边框单『译』字」——
+                // 未开启黯淡，开启后与当前播放行同款样式（实白加重）
                 _TranslateButton(
                   value: cfg.showTranslation,
                   onChanged: notifier.setShowTranslation,
@@ -2080,9 +2102,65 @@ class _MiniSwitch extends StatelessWidget {
   }
 }
 
-/// 翻译按键（第十九批需求：翻译不是开关选项而是按键，开启后按键带 √）：
-/// 关闭态 = 灰白描边胶囊 +「翻译」；开启态 = 品牌色胶囊 + 前置 √ 图标，
-/// 点击整键切换翻译副行显示。
+/// 歌词设置键（第三十六批需求，样式对齐参考图）：圆形边框 + 横向三点；
+/// 展开设置面板时三点/边框高亮品牌色
+class _LyricsDotsSettingsButton extends StatelessWidget {
+  const _LyricsDotsSettingsButton({
+    required this.tooltip,
+    required this.active,
+    required this.onTap,
+  });
+
+  final String tooltip;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color c = active
+        ? AppConstants.brandColor
+        : Colors.white.withValues(alpha: 0.45);
+    return Tooltip(
+      message: tooltip,
+      triggerMode: TooltipTriggerMode.longPress,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          width: 34,
+          height: 34,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: c, width: 1.2),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              for (int i = 0; i < 3; i++) ...<Widget>[
+                if (i > 0) const SizedBox(width: 3),
+                Container(
+                  width: 3.2,
+                  height: 3.2,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: active
+                        ? AppConstants.brandColor
+                        : Colors.white.withValues(alpha: 0.72),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 翻译按键（第三十六批需求，样式对齐参考图）：椭圆边框 + 单个「译」字 ——
+/// 未开启 = 黯淡（白 38% 边框/文字），开启 = 与当前播放行同款样式
+///（实白、加重）
 class _TranslateButton extends StatelessWidget {
   const _TranslateButton({required this.value, required this.onChanged});
 
@@ -2091,44 +2169,27 @@ class _TranslateButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color brand = AppConstants.brandColor;
+    // 当前播放行样式 = 实白（与歌词活跃行一致）；未开启 = 黯淡 38%
+    final Color c = value ? Colors.white : Colors.white.withValues(alpha: 0.38);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => onChanged(!value),
       child: Container(
-        height: 28,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
+        width: 42,
+        height: 32,
+        alignment: Alignment.center,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          color: value
-              ? brand.withValues(alpha: 0.16)
-              : Colors.white.withValues(alpha: 0.08),
-          border: Border.all(
-            color: value
-                ? brand.withValues(alpha: 0.55)
-                : Colors.white.withValues(alpha: 0.22),
-            width: 1,
-          ),
+          // 椭圆（胶囊）边框 = 圆角半径取半高
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: c, width: 1.2),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            // 需求：开启后按键有 √ 样式
-            if (value) ...<Widget>[
-              Icon(Icons.check_rounded, size: 14, color: brand),
-              const SizedBox(width: 3),
-            ],
-            Text(
-              '翻译',
-              style: TextStyle(
-                color: value
-                    ? Colors.white.withValues(alpha: 0.92)
-                    : Colors.white.withValues(alpha: 0.55),
-                fontSize: 11.5,
-                fontWeight: value ? FontWeight.w700 : FontWeight.w400,
-              ),
-            ),
-          ],
+        child: Text(
+          '译',
+          style: TextStyle(
+            color: c,
+            fontSize: 14,
+            fontWeight: value ? FontWeight.w800 : FontWeight.w400,
+          ),
         ),
       ),
     );
@@ -2483,21 +2544,11 @@ class _CoverLyricsPreview extends ConsumerWidget {
 /// 8px：w900 粗体字形右伸可达 5-6px，4px 余量在部分字形下仍贴边。
 const double _kLyricsTailRevealPad = 8.0;
 
-/// 封面页歌词预览的滚动切换过渡（第十三批需求：自动滚动效果）——
-/// 新行从下方滑入淡入，旧行向上滑出淡出；[currentKey] 用于区分
-/// 进入/退出行（退出方向反转形成上滚视觉）。裁剪防止相邻行溢出。
+/// 封面页歌词预览的换行过渡（第三十六批需求：借鉴 kgka_Music_hl
+/// 「下一行与当前重叠渐隐渐显」）—— 新旧行**同位置叠放**，旧行原地
+/// 淡出、新行原地淡入，交叉期间两行重叠呈现溶解观感（不再上下滚动）。
 Widget _rollTransition(Widget child, Animation<double> anim, Key currentKey) {
-  final bool isIncoming = child.key == currentKey;
-  final Tween<Offset> slide = Tween<Offset>(
-    begin: isIncoming ? const Offset(0, 0.55) : const Offset(0, -0.55),
-    end: Offset.zero,
-  );
-  return ClipRect(
-    child: FadeTransition(
-      opacity: anim,
-      child: SlideTransition(position: slide.animate(anim), child: child),
-    ),
-  );
+  return FadeTransition(opacity: anim, child: child);
 }
 
 /// 逐字卡拉OK主行（需求：原文有逐字歌词时封面页歌词需有逐字播放动画）。

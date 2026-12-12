@@ -5,6 +5,8 @@
 ///  - 旧版本缓存无元信息时以「歌曲 id」兜底显示。
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -19,11 +21,29 @@ import '../providers/player_providers.dart';
 import '../services/song_cache.dart';
 
 import '../../../core/widgets/app_notify.dart';
-class CacheSongsPage extends ConsumerWidget {
+
+class CacheSongsPage extends ConsumerStatefulWidget {
   const CacheSongsPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<CacheSongsPage> createState() => _CacheSongsPageState();
+}
+
+class _CacheSongsPageState extends ConsumerState<CacheSongsPage> {
+  // 需求（第三十六批）：进入页面即强制重建缓存条目 provider ——
+  // 重新读盘 + 触发元信息回填，修复「歌名/封面缺失在页面上停留」
+  @override
+  void initState() {
+    super.initState();
+    scheduleMicrotask(() {
+      if (mounted) {
+        ref.invalidate(cacheEntriesProvider);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final AsyncValue<List<CacheEntry>> async = ref.watch(cacheEntriesProvider);
     final bool listenCache = ref.watch(listenCacheProvider);
@@ -35,8 +55,10 @@ class CacheSongsPage extends ConsumerWidget {
     return Scaffold(
       backgroundColor: AppConstants.darkScaffold,
       appBar: AppBar(
-        title: const Text('缓存音乐',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+        title: const Text(
+          '缓存音乐',
+          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+        ),
         actions: <Widget>[
           if ((async.valueOrNull ?? const <CacheEntry>[]).isNotEmpty)
             IconButton(
@@ -56,8 +78,11 @@ class CacheSongsPage extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
             child: Row(
               children: <Widget>[
-                Icon(Icons.info_outline_rounded,
-                    size: 14, color: theme.colorScheme.onSurfaceVariant),
+                Icon(
+                  Icons.info_outline_rounded,
+                  size: 14,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
                 const SizedBox(width: 5),
                 Expanded(
                   child: Text(
@@ -82,10 +107,13 @@ class CacheSongsPage extends ConsumerWidget {
                 ),
               ),
               error: (Object e, StackTrace st) => Center(
-                child: Text('加载失败：$e',
-                    style: TextStyle(
-                        color: theme.colorScheme.onSurfaceVariant,
-                        fontSize: 13)),
+                child: Text(
+                  '加载失败：$e',
+                  style: TextStyle(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    fontSize: 13,
+                  ),
+                ),
               ),
               data: (List<CacheEntry> entries) {
                 if (entries.isEmpty) {
@@ -93,20 +121,28 @@ class CacheSongsPage extends ConsumerWidget {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: <Widget>[
-                        Icon(Icons.library_music_outlined,
-                            size: 46,
-                            color: theme.colorScheme.onSurfaceVariant),
+                        Icon(
+                          Icons.library_music_outlined,
+                          size: 46,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                         const SizedBox(height: 10),
-                        Text('暂无缓存歌曲',
-                            style: TextStyle(
-                                color: theme.colorScheme.onSurfaceVariant,
-                                fontSize: 14)),
+                        Text(
+                          '暂无缓存歌曲',
+                          style: TextStyle(
+                            color: theme.colorScheme.onSurfaceVariant,
+                            fontSize: 14,
+                          ),
+                        ),
                         const SizedBox(height: 4),
-                        Text('播放过的歌曲会自动缓存到此处',
-                            style: TextStyle(
-                                color: theme.colorScheme.onSurfaceVariant
-                                    .withValues(alpha: 0.7),
-                                fontSize: 12)),
+                        Text(
+                          '播放过的歌曲会自动缓存到此处',
+                          style: TextStyle(
+                            color: theme.colorScheme.onSurfaceVariant
+                                .withValues(alpha: 0.7),
+                            fontSize: 12,
+                          ),
+                        ),
                       ],
                     ),
                   );
@@ -117,7 +153,8 @@ class CacheSongsPage extends ConsumerWidget {
                   child: ListView.builder(
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: EdgeInsets.only(
-                        bottom: MediaQuery.paddingOf(context).bottom + 96),
+                      bottom: MediaQuery.paddingOf(context).bottom + 96,
+                    ),
                     itemCount: entries.length,
                     itemBuilder: (BuildContext ctx, int i) {
                       final CacheEntry e = entries[i];
@@ -137,7 +174,10 @@ class CacheSongsPage extends ConsumerWidget {
   }
 
   Future<void> _remove(
-      BuildContext context, WidgetRef ref, CacheEntry e) async {
+    BuildContext context,
+    WidgetRef ref,
+    CacheEntry e,
+  ) async {
     await ref.read(songCacheProvider).removeEntry(e.key);
     ref.invalidate(cacheEntriesProvider);
     ref.invalidate(cachedSongIdsProvider);
@@ -156,7 +196,8 @@ class CacheSongsPage extends ConsumerWidget {
           ),
           FilledButton(
             style: FilledButton.styleFrom(
-                backgroundColor: AppConstants.brandColor),
+              backgroundColor: AppConstants.brandColor,
+            ),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('清空'),
           ),
@@ -209,10 +250,9 @@ class _CacheRow extends ConsumerWidget {
           isCustom: false,
         );
         Navigator.of(context).pop();
-        await ref.read(playerProvider.notifier).playSongs(
-          <Track>[track],
-          queueTitle: '缓存音乐',
-        );
+        await ref.read(playerProvider.notifier).playSongs(<Track>[
+          track,
+        ], queueTitle: '缓存音乐');
       },
       onLongPress: onDelete,
       child: Padding(
@@ -220,9 +260,10 @@ class _CacheRow extends ConsumerWidget {
         child: Row(
           children: <Widget>[
             CoverImage(
-                src: entry.cover.isEmpty ? null : entry.cover,
-                size: 46,
-                radius: 8),
+              src: entry.cover.isEmpty ? null : entry.cover,
+              size: 46,
+              radius: 8,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -233,7 +274,9 @@ class _CacheRow extends ConsumerWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                        fontSize: 15.5, fontWeight: FontWeight.w500),
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                   const SizedBox(height: 2),
                   Text(
@@ -251,8 +294,11 @@ class _CacheRow extends ConsumerWidget {
             ),
             IconButton(
               tooltip: '删除缓存',
-              icon: Icon(Icons.close_rounded,
-                  size: 19, color: theme.colorScheme.onSurfaceVariant),
+              icon: Icon(
+                Icons.close_rounded,
+                size: 19,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
               onPressed: onDelete,
             ),
           ],
@@ -307,7 +353,8 @@ class _CacheLimitPanel extends ConsumerWidget {
           ),
           FilledButton(
             style: FilledButton.styleFrom(
-                backgroundColor: AppConstants.brandColor),
+              backgroundColor: AppConstants.brandColor,
+            ),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('关闭╥_╥'),
           ),
@@ -322,17 +369,18 @@ class _CacheLimitPanel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final int cacheLimit = ref.watch(cacheLimitProvider);
-    final double gb =
-        (cacheLimit / (1024 * 1024 * 1024)).clamp(_kMinGb, _kMaxGb);
+    final double gb = (cacheLimit / (1024 * 1024 * 1024)).clamp(
+      _kMinGb,
+      _kMaxGb,
+    );
 
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
       decoration: BoxDecoration(
-        color: Theme.of(context)
-            .colorScheme
-            .surfaceContainerHighest
-            .withValues(alpha: 0.35),
+        color: Theme.of(
+          context,
+        ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
@@ -341,15 +389,22 @@ class _CacheLimitPanel extends ConsumerWidget {
           Row(
             children: <Widget>[
               Expanded(
-                child: Text('最大缓存容量',
-                    style: const TextStyle(
-                        fontSize: 14.5, fontWeight: FontWeight.w600)),
+                child: Text(
+                  '最大缓存容量',
+                  style: const TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
-              Text(_fmtGb(gb),
-                  style: TextStyle(
-                      fontSize: 12.5,
-                      color: AppConstants.brandColor,
-                      fontWeight: FontWeight.w700)),
+              Text(
+                _fmtGb(gb),
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: AppConstants.brandColor,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ],
           ),
           SliderTheme(
@@ -365,9 +420,9 @@ class _CacheLimitPanel extends ConsumerWidget {
                       final double next = _kMinGb + v * (_kMaxGb - _kMinGb);
                       // 步进 0.5GB
                       final double stepped = (next * 2).roundToDouble() / 2;
-                      ref.read(cacheLimitProvider.notifier).set(
-                            (stepped * 1024 * 1024 * 1024).round(),
-                          );
+                      ref
+                          .read(cacheLimitProvider.notifier)
+                          .set((stepped * 1024 * 1024 * 1024).round());
                     }
                   : null,
             ),
@@ -377,8 +432,10 @@ class _CacheLimitPanel extends ConsumerWidget {
             dense: true,
             visualDensity: VisualDensity.compact,
             title: const Text('边听边缓存', style: TextStyle(fontSize: 14)),
-            subtitle: Text(listenCache ? '播放的歌曲自动缓存，离线可听' : '已关闭：无网将无法播放未缓存歌曲',
-                style: const TextStyle(fontSize: 11.5)),
+            subtitle: Text(
+              listenCache ? '播放的歌曲自动缓存，离线可听' : '已关闭：无网将无法播放未缓存歌曲',
+              style: const TextStyle(fontSize: 11.5),
+            ),
             value: listenCache,
             activeThumbColor: AppConstants.brandColor,
             onChanged: (bool v) => _toggle(context, ref, v),

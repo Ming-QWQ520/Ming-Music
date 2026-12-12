@@ -23,6 +23,7 @@ class Song {
     this.mvId,
     this.artistId,
     this.albumId,
+    this.publishTimeMs,
   });
 
   final int id;
@@ -44,66 +45,73 @@ class Song {
   /// 专辑 id（长按菜单「专辑」跳转 /album/:id 用）
   final int? albumId;
 
+  /// 专辑发行时间（ms 时间戳，al.publishTime；排序 UI 用，
+  /// 第三十七批需求；部分源不返回则为 null，排序时置底）
+  final int? publishTimeMs;
+
   bool get isVipOnly => fee == 1;
 
   /// 封面覆盖拷贝（搜索结果 /song/detail 批量补封面用）
   Song withCover(String? cover) => Song(
-        id: id,
-        name: name,
-        artists: artists,
-        album: album,
-        coverUrl: cover,
-        durationMs: durationMs,
-        fee: fee,
-        mvId: mvId,
-        artistId: artistId,
-        albumId: albumId,
-      );
+    id: id,
+    name: name,
+    artists: artists,
+    album: album,
+    coverUrl: cover,
+    durationMs: durationMs,
+    fee: fee,
+    mvId: mvId,
+    artistId: artistId,
+    albumId: albumId,
+    publishTimeMs: publishTimeMs,
+  );
 
   /// 序列化（歌单详情离线缓存用）
   Map<String, Object?> toJson() => <String, Object?>{
-        'id': id,
-        'name': name,
-        'artists': artists,
-        'album': album,
-        'coverUrl': coverUrl,
-        'durationMs': durationMs,
-        'fee': fee,
-        'mvId': mvId,
-        'artistId': artistId,
-        'albumId': albumId,
-      };
+    'id': id,
+    'name': name,
+    'artists': artists,
+    'album': album,
+    'coverUrl': coverUrl,
+    'durationMs': durationMs,
+    'fee': fee,
+    'mvId': mvId,
+    'artistId': artistId,
+    'albumId': albumId,
+    'publishTimeMs': publishTimeMs,
+  };
 
   static Song fromStoredJson(Map<String, Object?> j) => Song(
-        id: (j['id'] as num?)?.toInt() ?? 0,
-        name: (j['name'] as String?) ?? '未知歌曲',
-        artists: (j['artists'] as String?) ?? '未知歌手',
-        album: (j['album'] as String?) ?? '',
-        coverUrl: j['coverUrl'] as String?,
-        durationMs: (j['durationMs'] as num?)?.toInt(),
-        fee: (j['fee'] as num?)?.toInt() ?? 0,
-        mvId: (j['mvId'] as num?)?.toInt(),
-        artistId: (j['artistId'] as num?)?.toInt(),
-        albumId: (j['albumId'] as num?)?.toInt(),
-      );
+    id: (j['id'] as num?)?.toInt() ?? 0,
+    name: (j['name'] as String?) ?? '未知歌曲',
+    artists: (j['artists'] as String?) ?? '未知歌手',
+    album: (j['album'] as String?) ?? '',
+    coverUrl: j['coverUrl'] as String?,
+    durationMs: (j['durationMs'] as num?)?.toInt(),
+    fee: (j['fee'] as num?)?.toInt() ?? 0,
+    mvId: (j['mvId'] as num?)?.toInt(),
+    artistId: (j['artistId'] as num?)?.toInt(),
+    albumId: (j['albumId'] as num?)?.toInt(),
+    publishTimeMs: (j['publishTimeMs'] as num?)?.toInt(),
+  );
 
   /// 转为播放队列条目：source 留空，播放前经 /song/url/v1 统一解析
   Track toTrack() => Track(
-        id: 'netease_$id',
-        neteaseId: id,
-        mvId: mvId,
-        title: name,
-        artist: artists.isEmpty ? '未知歌手' : artists,
-        album: album.isEmpty ? '单曲' : album,
-        source: '',
-        cover: coverUrl,
-        durationMs: durationMs,
-        isNetwork: true,
-        isCustom: false,
-        fee: fee,
-        artistId: artistId,
-        albumId: albumId,
-      );
+    id: 'netease_$id',
+    neteaseId: id,
+    mvId: mvId,
+    title: name,
+    artist: artists.isEmpty ? '未知歌手' : artists,
+    album: album.isEmpty ? '单曲' : album,
+    source: '',
+    cover: coverUrl,
+    durationMs: durationMs,
+    isNetwork: true,
+    isCustom: false,
+    fee: fee,
+    artistId: artistId,
+    albumId: albumId,
+  );
 
   static Song fromCloudJson(Map<String, Object?> j) {
     return Song(
@@ -118,6 +126,7 @@ class Song {
       mvId: (j['mv'] as num?)?.toInt(),
       artistId: _firstArtistId(j),
       albumId: _albumId(j),
+      publishTimeMs: _publishTimeMs(j),
     );
   }
 
@@ -135,6 +144,20 @@ class Song {
     final Object? al = j['al'] ?? j['album'];
     if (al is Map<String, Object?>) {
       return (al['id'] as num?)?.toInt();
+    }
+    return null;
+  }
+
+  /// 专辑发行时间（ms 时间戳）：优先 al.publishTime（新版数值），
+  /// 兼容旧版字符串「2018-06-23」解析；解析失败返回 null
+  static int? _publishTimeMs(Map<String, Object?> j) {
+    final Object? al = j['al'] ?? j['album'];
+    if (al is! Map<String, Object?>) return null;
+    final Object? v = al['publishTime'];
+    if (v is num) return v.toInt();
+    if (v is String && v.isNotEmpty) {
+      final DateTime? d = DateTime.tryParse(v);
+      return d?.millisecondsSinceEpoch;
     }
     return null;
   }
@@ -208,21 +231,22 @@ class PlaylistMeta {
   final int? commentCount;
 
   static PlaylistMeta fromJson(Map<String, Object?> j) => PlaylistMeta(
-        id: (j['id'] as num?)?.toInt() ?? 0,
-        name: (j['name'] as String?) ?? '歌单',
-        coverUrl: _pickCover(j),
-        playCount: (j['playCount'] as num?)?.toInt(),
-        trackCount: (j['trackCount'] as num?)?.toInt() ??
-            (j['trackIds'] as List<Object?>?)?.length,
-        creator: _creatorName(j),
-        description: j['description'] as String?,
-        creatorUserId: (j['userId'] as num?)?.toInt(),
-        subscribed: j['subscribed'] as bool?,
-        creatorAvatarUrl: normalizeNeteaseUrl(
-          ((j['creator'] as Map<String, Object?>?)?['avatarUrl']) as String?,
-        ),
-        commentCount: (j['commentCount'] as num?)?.toInt(),
-      );
+    id: (j['id'] as num?)?.toInt() ?? 0,
+    name: (j['name'] as String?) ?? '歌单',
+    coverUrl: _pickCover(j),
+    playCount: (j['playCount'] as num?)?.toInt(),
+    trackCount:
+        (j['trackCount'] as num?)?.toInt() ??
+        (j['trackIds'] as List<Object?>?)?.length,
+    creator: _creatorName(j),
+    description: j['description'] as String?,
+    creatorUserId: (j['userId'] as num?)?.toInt(),
+    subscribed: j['subscribed'] as bool?,
+    creatorAvatarUrl: normalizeNeteaseUrl(
+      ((j['creator'] as Map<String, Object?>?)?['avatarUrl']) as String?,
+    ),
+    commentCount: (j['commentCount'] as num?)?.toInt(),
+  );
 
   static String? _pickCover(Map<String, Object?> j) {
     for (final String key in <String>['coverImgUrl', 'picUrl']) {
@@ -240,32 +264,32 @@ class PlaylistMeta {
 
   /// 序列化（歌单详情离线缓存用）
   Map<String, Object?> toJson() => <String, Object?>{
-        'id': id,
-        'name': name,
-        'coverUrl': coverUrl,
-        'playCount': playCount,
-        'trackCount': trackCount,
-        'creator': creator,
-        'description': description,
-        'creatorUserId': creatorUserId,
-        'subscribed': subscribed,
-        'creatorAvatarUrl': creatorAvatarUrl,
-        'commentCount': commentCount,
-      };
+    'id': id,
+    'name': name,
+    'coverUrl': coverUrl,
+    'playCount': playCount,
+    'trackCount': trackCount,
+    'creator': creator,
+    'description': description,
+    'creatorUserId': creatorUserId,
+    'subscribed': subscribed,
+    'creatorAvatarUrl': creatorAvatarUrl,
+    'commentCount': commentCount,
+  };
 
   static PlaylistMeta fromStoredJson(Map<String, Object?> j) => PlaylistMeta(
-        id: (j['id'] as num?)?.toInt() ?? 0,
-        name: (j['name'] as String?) ?? '歌单',
-        coverUrl: j['coverUrl'] as String?,
-        playCount: (j['playCount'] as num?)?.toInt(),
-        trackCount: (j['trackCount'] as num?)?.toInt(),
-        creator: j['creator'] as String?,
-        description: j['description'] as String?,
-        creatorUserId: (j['creatorUserId'] as num?)?.toInt(),
-        subscribed: j['subscribed'] as bool?,
-        creatorAvatarUrl: j['creatorAvatarUrl'] as String?,
-        commentCount: (j['commentCount'] as num?)?.toInt(),
-      );
+    id: (j['id'] as num?)?.toInt() ?? 0,
+    name: (j['name'] as String?) ?? '歌单',
+    coverUrl: j['coverUrl'] as String?,
+    playCount: (j['playCount'] as num?)?.toInt(),
+    trackCount: (j['trackCount'] as num?)?.toInt(),
+    creator: j['creator'] as String?,
+    description: j['description'] as String?,
+    creatorUserId: (j['creatorUserId'] as num?)?.toInt(),
+    subscribed: j['subscribed'] as bool?,
+    creatorAvatarUrl: j['creatorAvatarUrl'] as String?,
+    commentCount: (j['commentCount'] as num?)?.toInt(),
+  );
 }
 
 /// 歌单详情（meta + 完整曲目）
@@ -277,15 +301,16 @@ class PlaylistDetail {
 
   /// 序列化（歌单详情离线缓存用：无网时也可打开歌单查看）
   Map<String, Object?> toJson() => <String, Object?>{
-        'meta': meta.toJson(),
-        'tracks': <Object?>[for (final Song s in tracks) s.toJson()],
-        'savedAt': DateTime.now().millisecondsSinceEpoch,
-      };
+    'meta': meta.toJson(),
+    'tracks': <Object?>[for (final Song s in tracks) s.toJson()],
+    'savedAt': DateTime.now().millisecondsSinceEpoch,
+  };
 
   static PlaylistDetail fromStoredJson(Map<String, Object?> j) =>
       PlaylistDetail(
         meta: PlaylistMeta.fromStoredJson(
-            (j['meta'] as Map<String, Object?>?) ?? const <String, Object?>{}),
+          (j['meta'] as Map<String, Object?>?) ?? const <String, Object?>{},
+        ),
         tracks: <Song>[
           for (final Object? t
               in (j['tracks'] as List<Object?>? ?? const <Object?>[]))
@@ -350,17 +375,17 @@ class SongUrlInfo {
   }
 
   static SongUrlInfo fromJson(Map<String, Object?> j) => SongUrlInfo(
-        id: (j['id'] as num?)?.toInt() ?? 0,
-        url: normalizeNeteaseUrl(j['url'] as String?),
-        br: (j['br'] as num?)?.toInt(),
-        type: j['type'] as String?,
-        fee: (j['fee'] as num?)?.toInt() ?? 0,
-        isTrial: j['freeTrialInfo'] != null,
-        level: j['level'] as String?,
-        sr: (j['sr'] as num?)?.toInt(),
-        expi: (j['expi'] as num?)?.toInt() ?? kDefaultUrlExpiSeconds,
-        fetchedAt: DateTime.now(),
-      );
+    id: (j['id'] as num?)?.toInt() ?? 0,
+    url: normalizeNeteaseUrl(j['url'] as String?),
+    br: (j['br'] as num?)?.toInt(),
+    type: j['type'] as String?,
+    fee: (j['fee'] as num?)?.toInt() ?? 0,
+    isTrial: j['freeTrialInfo'] != null,
+    level: j['level'] as String?,
+    sr: (j['sr'] as num?)?.toInt(),
+    expi: (j['expi'] as num?)?.toInt() ?? kDefaultUrlExpiSeconds,
+    fetchedAt: DateTime.now(),
+  );
 }
 
 /// 歌词数据：优先逐字（yrc），否则逐行 LRC + 可选翻译/音译
@@ -391,8 +416,12 @@ class LyricData {
 
 /// 热搜词（/search/hot/detail）
 class HotWord {
-  const HotWord(
-      {required this.word, this.iconUrl, this.score = 0, this.iconType = 0});
+  const HotWord({
+    required this.word,
+    this.iconUrl,
+    this.score = 0,
+    this.iconType = 0,
+  });
 
   final String word;
   final String? iconUrl;
@@ -404,11 +433,11 @@ class HotWord {
   final int iconType;
 
   static HotWord fromJson(Map<String, Object?> j) => HotWord(
-        word: (j['searchWord'] as String?) ?? '',
-        iconUrl: normalizeNeteaseUrl(j['iconUrl'] as String?),
-        score: (j['score'] as num?)?.toDouble() ?? 0,
-        iconType: (j['iconType'] as num?)?.toInt() ?? 0,
-      );
+    word: (j['searchWord'] as String?) ?? '',
+    iconUrl: normalizeNeteaseUrl(j['iconUrl'] as String?),
+    score: (j['score'] as num?)?.toDouble() ?? 0,
+    iconType: (j['iconType'] as num?)?.toInt() ?? 0,
+  );
 }
 
 /// MV 详情（/mv/detail → data）：标题/艺人/封面/时长/播放量，
@@ -431,13 +460,13 @@ class MvDetail {
   final String? coverUrl;
 
   static MvDetail fromJson(int id, Map<String, Object?> j) => MvDetail(
-        id: (j['id'] as num?)?.toInt() ?? id,
-        name: (j['name'] as String?) ?? 'MV',
-        artistName: (j['artistName'] as String?) ?? _artistsNames(j['artists']),
-        durationMs: (j['duration'] as num?)?.toInt() ?? 0,
-        playCount: (j['playCount'] as num?)?.toInt() ?? 0,
-        coverUrl: normalizeNeteaseUrl(j['cover'] as String?),
-      );
+    id: (j['id'] as num?)?.toInt() ?? id,
+    name: (j['name'] as String?) ?? 'MV',
+    artistName: (j['artistName'] as String?) ?? _artistsNames(j['artists']),
+    durationMs: (j['duration'] as num?)?.toInt() ?? 0,
+    playCount: (j['playCount'] as num?)?.toInt() ?? 0,
+    coverUrl: normalizeNeteaseUrl(j['cover'] as String?),
+  );
 
   static String _artistsNames(Object? raw) {
     if (raw is! List<Object?>) return '';
@@ -461,10 +490,10 @@ class MvUrlInfo {
   final int? r;
 
   static MvUrlInfo fromJson(Map<String, Object?> j) => MvUrlInfo(
-        id: (j['id'] as num?)?.toInt() ?? 0,
-        url: normalizeNeteaseUrl(j['url'] as String?),
-        r: (j['r'] as num?)?.toInt(),
-      );
+    id: (j['id'] as num?)?.toInt() ?? 0,
+    url: normalizeNeteaseUrl(j['url'] as String?),
+    r: (j['r'] as num?)?.toInt(),
+  );
 }
 
 /// 艺人详情（/artist/detail → data）：身份描述 + 作品/专辑/MV 数量。
@@ -607,7 +636,8 @@ class SongWikiSummary {
             }
             final Object? tp = ext['musicTotalPlayDto'];
             if (tp is Map<String, Object?>) {
-              totalPlay = (tp['playCount'] is num
+              totalPlay =
+                  (tp['playCount'] is num
                       ? (tp['playCount'] as num).toInt()
                       : int.tryParse('${tp['playCount'] ?? ''}')) ??
                   totalPlay;
@@ -627,10 +657,10 @@ class SongWikiSummary {
         if (c is! Map<String, Object?>) continue;
         final Map<String, Object?> ue =
             (c['uiElement'] as Map<String, Object?>?) ??
-                const <String, Object?>{};
+            const <String, Object?>{};
         final Map<String, Object?> mt =
             (ue['mainTitle'] as Map<String, Object?>?) ??
-                const <String, Object?>{};
+            const <String, Object?>{};
         final String title = (mt['title'] as String?) ?? '';
         if (title.isEmpty) continue;
         final List<String> items = <String>[];
@@ -650,10 +680,10 @@ class SongWikiSummary {
             if (r is! Map<String, Object?>) continue;
             final Map<String, Object?> rue =
                 (r['uiElement'] as Map<String, Object?>?) ??
-                    const <String, Object?>{};
+                const <String, Object?>{};
             final Map<String, Object?> rmt =
                 (rue['mainTitle'] as Map<String, Object?>?) ??
-                    const <String, Object?>{};
+                const <String, Object?>{};
             final String? t = rmt['title'] as String?;
             if (t != null && t.isNotEmpty) items.add(t);
           }
@@ -684,11 +714,7 @@ class WikiGroup {
 
 /// 听歌排行 / 最近播放条目（/user/record、/record/recent/song）
 class PlayRecordSong {
-  const PlayRecordSong({
-    required this.song,
-    this.score = 0,
-    this.playAt,
-  });
+  const PlayRecordSong({required this.song, this.score = 0, this.playAt});
 
   /// 歌曲体（/user/record 为 {song:{...}, playCount}；/record/recent 为
   /// {data:{list:[{data:{...歌曲体}, playTime}]}} 双层 data 包裹）
@@ -730,11 +756,7 @@ class PlayRecordSong {
 
 /// 音乐云盘歌曲（/user/cloud → data[].simpleSong）
 class CloudSong {
-  const CloudSong({
-    required this.song,
-    this.fileSize = 0,
-    this.fileName = '',
-  });
+  const CloudSong({required this.song, this.fileSize = 0, this.fileName = ''});
 
   final Song song;
 
@@ -766,11 +788,7 @@ class CloudSong {
 
 /// 音乐云盘容量信息（/user/cloud 顶层字段）
 class CloudDriveInfo {
-  const CloudDriveInfo({
-    this.count = 0,
-    this.size = 0,
-    this.maxSize = 0,
-  });
+  const CloudDriveInfo({this.count = 0, this.size = 0, this.maxSize = 0});
 
   /// 云盘歌曲总数（分页无关的顶层 count）
   final int count;
@@ -782,10 +800,10 @@ class CloudDriveInfo {
   final int maxSize;
 
   static CloudDriveInfo fromJson(Map<String, Object?> j) => CloudDriveInfo(
-        count: (j['count'] as num?)?.toInt() ?? 0,
-        size: (j['size'] as num?)?.toInt() ?? 0,
-        maxSize: (j['maxSize'] as num?)?.toInt() ?? 0,
-      );
+    count: (j['count'] as num?)?.toInt() ?? 0,
+    size: (j['size'] as num?)?.toInt() ?? 0,
+    maxSize: (j['maxSize'] as num?)?.toInt() ?? 0,
+  );
 }
 
 /// 专辑详情（/album）
@@ -885,9 +903,9 @@ class SuggestSegment {
   final bool highlighted;
 
   static SuggestSegment fromJson(Map<String, Object?> j) => SuggestSegment(
-        text: (j['text'] as String?) ?? '',
-        highlighted: j['highLighted'] == true,
-      );
+    text: (j['text'] as String?) ?? '',
+    highlighted: j['highLighted'] == true,
+  );
 }
 
 /// 单条联想词
@@ -935,10 +953,15 @@ class SuggestWord {
       }
       if (idx > i) {
         out.add(
-            SuggestSegment(text: text.substring(i, idx), highlighted: false));
+          SuggestSegment(text: text.substring(i, idx), highlighted: false),
+        );
       }
-      out.add(SuggestSegment(
-          text: text.substring(idx, idx + k.length), highlighted: true));
+      out.add(
+        SuggestSegment(
+          text: text.substring(idx, idx + k.length),
+          highlighted: true,
+        ),
+      );
       i = idx + k.length;
     }
     return out;
@@ -975,10 +998,12 @@ class SuggestWord {
     Song? hit;
     if (j['resourceType'] == 'entity_card') {
       final Object? related = j['relatedResource'];
-      final Object? baseInfo =
-          related is Map<String, Object?> ? related['baseInfo'] : null;
-      final Object? simple =
-          baseInfo is Map<String, Object?> ? baseInfo['simpleSongData'] : null;
+      final Object? baseInfo = related is Map<String, Object?>
+          ? related['baseInfo']
+          : null;
+      final Object? simple = baseInfo is Map<String, Object?>
+          ? baseInfo['simpleSongData']
+          : null;
       if (simple is Map<String, Object?>) {
         final Song s = Song.fromCloudJson(simple);
         if (s.id != 0) hit = s;
@@ -1085,11 +1110,13 @@ class KeywordSuggest {
         // 其余条目 → 类型徽标联想词行
         final String name = (it['name'] as String?) ?? '';
         if (name.isEmpty) continue;
-        rows.add(SuggestWord(
-          keyword: name,
-          segments: SuggestWord.clientHighlight(name, kw),
-          tag: groupLabel[g] ?? g,
-        ));
+        rows.add(
+          SuggestWord(
+            keyword: name,
+            segments: SuggestWord.clientHighlight(name, kw),
+            tag: groupLabel[g] ?? g,
+          ),
+        );
       }
     }
     return KeywordSuggest(
@@ -1109,7 +1136,9 @@ class KeywordSuggest {
   /// 与官方 App 同源，见 NeteaseRepository.searchKeywordSuggest）。
   /// 官方 /api/search/suggest/web 与服务代理 /search/suggest 同构。
   static KeywordSuggest entitiesFromWebSuggest(
-      Map<String, Object?> res, String kw) {
+    Map<String, Object?> res,
+    String kw,
+  ) {
     final Object? r = res['result'];
     if (r is! Map<String, Object?>) return const KeywordSuggest();
     Song? hitSong;
@@ -1220,7 +1249,8 @@ class SearchArtist {
       id: (j['id'] as num?)?.toInt() ?? 0,
       name: (j['name'] as String?) ?? '未知歌手',
       picUrl: SearchAlbum._picOf(
-          j['picUrl'] as String? ?? j['img1v1Url'] as String?),
+        j['picUrl'] as String? ?? j['img1v1Url'] as String?,
+      ),
       alias: alias.isEmpty ? '' : alias.join(' / '),
       albumSize: (j['albumSize'] as num?)?.toInt(),
       musicSize: (j['musicSize'] as num?)?.toInt(),
@@ -1244,12 +1274,11 @@ class SearchUser {
   final String signature;
 
   static SearchUser fromJson(Map<String, Object?> j) => SearchUser(
-        userId:
-            (j['userId'] as num?)?.toInt() ?? (j['id'] as num?)?.toInt() ?? 0,
-        nickname: (j['nickname'] as String?) ?? '未知用户',
-        avatarUrl: SearchAlbum._picOf(j['avatarUrl'] as String?),
-        signature: (j['signature'] as String?) ?? '',
-      );
+    userId: (j['userId'] as num?)?.toInt() ?? (j['id'] as num?)?.toInt() ?? 0,
+    nickname: (j['nickname'] as String?) ?? '未知用户',
+    avatarUrl: SearchAlbum._picOf(j['avatarUrl'] as String?),
+    signature: (j['signature'] as String?) ?? '',
+  );
 }
 
 /// MV 搜索结果（/search type=1004 → result.mvs[]）
@@ -1271,13 +1300,13 @@ class SearchMv {
   final int? playCount;
 
   static SearchMv fromJson(Map<String, Object?> j) => SearchMv(
-        id: (j['id'] as num?)?.toInt() ?? 0,
-        name: (j['name'] as String?) ?? 'MV',
-        artistName: (j['artistName'] as String?) ?? '',
-        coverUrl: SearchAlbum._picOf(j['cover'] as String?),
-        durationMs: (j['duration'] as num?)?.toInt(),
-        playCount: (j['playCount'] as num?)?.toInt(),
-      );
+    id: (j['id'] as num?)?.toInt() ?? 0,
+    name: (j['name'] as String?) ?? 'MV',
+    artistName: (j['artistName'] as String?) ?? '',
+    coverUrl: SearchAlbum._picOf(j['cover'] as String?),
+    durationMs: (j['duration'] as num?)?.toInt(),
+    playCount: (j['playCount'] as num?)?.toInt(),
+  );
 }
 
 /// 分类搜索聚合结果（repository.searchByType 产物；type 对应的列表非空，

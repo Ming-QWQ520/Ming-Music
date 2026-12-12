@@ -29,14 +29,15 @@ import '../domain/settings_models.dart';
 /// 由 main.dart override 注入
 final Provider<SharedPreferences> sharedPreferencesProvider =
     Provider<SharedPreferences>(
-  (Ref ref) => throw UnimplementedError('必须在 main.dart 中 override 注入'),
-);
+      (Ref ref) => throw UnimplementedError('必须在 main.dart 中 override 注入'),
+    );
 
 // ---------------------------------------------------------------- background
 
 final NotifierProvider<BackgroundNotifier, BackgroundConfig>
-    backgroundProvider = NotifierProvider<BackgroundNotifier, BackgroundConfig>(
-        BackgroundNotifier.new);
+backgroundProvider = NotifierProvider<BackgroundNotifier, BackgroundConfig>(
+  BackgroundNotifier.new,
+);
 
 class BackgroundNotifier extends Notifier<BackgroundConfig> {
   late SharedPreferences _prefs;
@@ -69,8 +70,10 @@ class BackgroundNotifier extends Notifier<BackgroundConfig> {
   Future<void> pickImage() async {
     final XFile? picked;
     try {
-      picked = await ImagePicker()
-          .pickImage(source: ImageSource.gallery, imageQuality: 88);
+      picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 88,
+      );
     } catch (_) {
       // Windows/Linux 桌面端 image_picker 无平台实现：明确告知而非静默失败
       AppNotify.show('当前平台暂不支持相册选图');
@@ -139,9 +142,10 @@ class GlassModeNotifier extends Notifier<GlassMode> {
 /// 底部导航坞玻璃样式（hobo 的 DockGlassPreset）：prism 磨砂 / crystal 清透。
 /// 枚举直接用 prism_ui 的 `pri.DockGlassPreset`（与 hobo 同源）。
 final NotifierProvider<DockGlassStyleNotifier, pri.DockGlassPreset>
-    dockGlassStyleProvider =
+dockGlassStyleProvider =
     NotifierProvider<DockGlassStyleNotifier, pri.DockGlassPreset>(
-        DockGlassStyleNotifier.new);
+      DockGlassStyleNotifier.new,
+    );
 
 class DockGlassStyleNotifier extends Notifier<pri.DockGlassPreset> {
   late SharedPreferences _prefs;
@@ -172,8 +176,7 @@ class DockFrostNotifier extends Notifier<double> {
   double build() {
     _prefs = ref.watch(sharedPreferencesProvider);
     return normalizeDockGlassAmount(
-      _prefs.getDouble(PrefsKeys.dockFrostAmount) ??
-          kDefaultDockFrostAmount,
+      _prefs.getDouble(PrefsKeys.dockFrostAmount) ?? kDefaultDockFrostAmount,
     );
   }
 
@@ -185,9 +188,9 @@ class DockFrostNotifier extends Notifier<double> {
 
 /// 清透液态玻璃折射强度 [0,1]（hobo dockRefractionAmount）
 final NotifierProvider<DockRefractionNotifier, double>
-    dockRefractionAmountProvider =
-    NotifierProvider<DockRefractionNotifier, double>(
-        DockRefractionNotifier.new);
+dockRefractionAmountProvider = NotifierProvider<DockRefractionNotifier, double>(
+  DockRefractionNotifier.new,
+);
 
 class DockRefractionNotifier extends Notifier<double> {
   late SharedPreferences _prefs;
@@ -212,25 +215,26 @@ class DockRefractionNotifier extends Notifier<double> {
 /// 玻璃总开关关闭时返回 null（dock 内部 `glass=false` 走实底）。
 final Provider<pri.NavigationDockGlassStyle?> navigationDockGlassStyleProvider =
     Provider<pri.NavigationDockGlassStyle?>((Ref ref) {
-  final bool glassOn = ref.watch(glassEnabledProvider);
-  if (!glassOn) return null;
-  final pri.DockGlassPreset preset = ref.watch(dockGlassStyleProvider);
-  if (preset == pri.DockGlassPreset.crystal) {
-    return pri.NavigationDockGlassStyle.crystal(
-      frost: ref.watch(dockFrostAmountProvider),
-      refraction: ref.watch(dockRefractionAmountProvider),
-    );
-  }
-  return const pri.NavigationDockGlassStyle.prism();
-});
+      final bool glassOn = ref.watch(glassEnabledProvider);
+      if (!glassOn) return null;
+      final pri.DockGlassPreset preset = ref.watch(dockGlassStyleProvider);
+      if (preset == pri.DockGlassPreset.crystal) {
+        return pri.NavigationDockGlassStyle.crystal(
+          frost: ref.watch(dockFrostAmountProvider),
+          refraction: ref.watch(dockRefractionAmountProvider),
+        );
+      }
+      return const pri.NavigationDockGlassStyle.prism();
+    });
 
 // ---------------------------------------------------------------- 我的页歌单排列
 
 /// 我的页歌单排列方式（需求：宫格/列表切换，默认宫格，持久化）
 final NotifierProvider<LibraryLayoutNotifier, LibraryPlaylistLayout>
-    libraryPlaylistLayoutProvider =
+libraryPlaylistLayoutProvider =
     NotifierProvider<LibraryLayoutNotifier, LibraryPlaylistLayout>(
-        LibraryLayoutNotifier.new);
+      LibraryLayoutNotifier.new,
+    );
 
 class LibraryLayoutNotifier extends Notifier<LibraryPlaylistLayout> {
   late SharedPreferences _prefs;
@@ -254,16 +258,17 @@ class LibraryLayoutNotifier extends Notifier<LibraryPlaylistLayout> {
   }
 
   void toggle() => set(
-        state == LibraryPlaylistLayout.grid
-            ? LibraryPlaylistLayout.list
-            : LibraryPlaylistLayout.grid,
-      );
+    state == LibraryPlaylistLayout.grid
+        ? LibraryPlaylistLayout.list
+        : LibraryPlaylistLayout.grid,
+  );
 }
 
 /// 设备是否具备流畅运行液态玻璃的能力（异步探测，默认按支持处理）。
 /// 仅作参考信息（设置页提示文案），不再自动降级 —— 三档由用户自选。
-final FutureProvider<bool> deviceGlassCapableProvider =
-    FutureProvider<bool>((Ref ref) async {
+final FutureProvider<bool> deviceGlassCapableProvider = FutureProvider<bool>((
+  Ref ref,
+) async {
   try {
     if (!Platform.isAndroid) return true;
     final AndroidDeviceInfo info = await DeviceInfoPlugin().androidInfo;
@@ -315,9 +320,10 @@ class ThemeModeNotifier extends Notifier<ThemeMode> {
 ///  - 重定向 redirect：播放源直接指向 /song/url/v1/302 端点，
 ///    服务端 302 跳转真实音频，本地永不缓存直链。
 final NotifierProvider<MusicFetchModeNotifier, MusicFetchMode>
-    musicFetchModeProvider =
+musicFetchModeProvider =
     NotifierProvider<MusicFetchModeNotifier, MusicFetchMode>(
-        MusicFetchModeNotifier.new);
+      MusicFetchModeNotifier.new,
+    );
 
 class MusicFetchModeNotifier extends Notifier<MusicFetchMode> {
   late SharedPreferences _prefs;
@@ -334,11 +340,40 @@ class MusicFetchModeNotifier extends Notifier<MusicFetchMode> {
   }
 }
 
+// ---------------------------------------------------------------- 同时播放
+
+/// 允许与其他应用同时播放（需求第三十六批）：开启后忽略系统音频焦点
+/// 打断事件 —— 刷抖音/使用网易云等其它应用发声时本应用不再被自动暂停；
+/// 默认关闭保持标准焦点行为（被其它应用抢焦点时自动暂停）。
+/// 实际生效点在 MingAudioHandler（构造时 handleInterruptions 关闭，
+/// 改为自行监听打断事件并按本开关决定是否暂停）。
+final NotifierProvider<AllowSimultaneousNotifier, bool>
+allowSimultaneousPlaybackProvider =
+    NotifierProvider<AllowSimultaneousNotifier, bool>(
+      AllowSimultaneousNotifier.new,
+    );
+
+class AllowSimultaneousNotifier extends Notifier<bool> {
+  late SharedPreferences _prefs;
+
+  @override
+  bool build() {
+    _prefs = ref.watch(sharedPreferencesProvider);
+    return _prefs.getBool(PrefsKeys.allowSimultaneousPlayback) ?? false;
+  }
+
+  void set(bool on) {
+    state = on;
+    _prefs.setBool(PrefsKeys.allowSimultaneousPlayback, on);
+  }
+}
+
 // ---------------------------------------------------------------- audio quality
 
 final NotifierProvider<AudioQualityNotifier, AudioQuality>
-    audioQualityProvider = NotifierProvider<AudioQualityNotifier, AudioQuality>(
-        AudioQualityNotifier.new);
+audioQualityProvider = NotifierProvider<AudioQualityNotifier, AudioQuality>(
+  AudioQualityNotifier.new,
+);
 
 class AudioQualityNotifier extends Notifier<AudioQuality> {
   late SharedPreferences _prefs;
@@ -438,9 +473,9 @@ class AppBackgroundConfig {
   Object get identityKey => '$enabled-${imagePath ?? 'none'}';
 
   Map<String, Object?> toMap() => <String, Object?>{
-        'enabled': enabled,
-        'imagePath': imagePath,
-      };
+    'enabled': enabled,
+    'imagePath': imagePath,
+  };
 
   AppBackgroundConfig copyWith({bool? enabled, String? imagePath}) {
     return AppBackgroundConfig(
@@ -458,9 +493,10 @@ class AppBackgroundConfig {
 }
 
 final NotifierProvider<AppBackgroundNotifier, AppBackgroundConfig>
-    appBackgroundProvider =
+appBackgroundProvider =
     NotifierProvider<AppBackgroundNotifier, AppBackgroundConfig>(
-        AppBackgroundNotifier.new);
+      AppBackgroundNotifier.new,
+    );
 
 class AppBackgroundNotifier extends Notifier<AppBackgroundConfig> {
   late SharedPreferences _prefs;
@@ -491,8 +527,10 @@ class AppBackgroundNotifier extends Notifier<AppBackgroundConfig> {
   Future<void> pickImage() async {
     final XFile? picked;
     try {
-      picked = await ImagePicker()
-          .pickImage(source: ImageSource.gallery, imageQuality: 85);
+      picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+      );
     } catch (_) {
       // Windows/Linux 桌面端 image_picker 无平台实现：明确告知而非静默失败
       AppNotify.show('当前平台暂不支持相册选图');

@@ -14,6 +14,7 @@
 library;
 
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
@@ -30,6 +31,7 @@ import '../../../core/storage/prefs_keys.dart';
 import '../../../core/widgets/app_glyphs.dart';
 import '../../discover/presentation/discover_page.dart';
 import '../../library/presentation/my_music_page.dart';
+import '../../player/presentation/widgets/desktop_play_bar.dart';
 import '../../player/presentation/widgets/mini_player.dart';
 import '../../player/providers/player_providers.dart';
 import '../../settings/presentation/widgets/update_dialog.dart';
@@ -177,10 +179,18 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
                     // 需求：平板 Mini 条同样带 上滑放大/下滑缩小 出入动画；
                     // 第三十六批：全局 standard 档作用域驱动，与导航坞同
                     // 配方（crystal 档 crystalBar），撤第三十四批局部 ultra。
-                    MiniBarSwitcher(
-                      visible: ref.watch(hasQueueProvider),
-                      child: const MiniPlayer(),
-                    ),
+                    // 需求（第三十七批）：桌面端（Windows/Linux/macOS）改用
+                    // 椭圆胶囊分段播放栏（对齐用户提供的桌面截图样式），
+                    // Android/iOS 平板保持 Mini 条
+                    if (Platform.isWindows ||
+                        Platform.isLinux ||
+                        Platform.isMacOS)
+                      const DesktopPlayBar()
+                    else
+                      MiniBarSwitcher(
+                        visible: ref.watch(hasQueueProvider),
+                        child: const MiniPlayer(),
+                      ),
                   ],
                 ),
               ),
@@ -242,8 +252,9 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
 
   /// 导航坞（第三十六批：hobo glassStyle 接线）
   Widget _dock(BuildContext context, WidgetRef ref, int tab) {
-    final NavigationDockGlassStyle? glassStyle =
-        ref.watch(navigationDockGlassStyleProvider);
+    final NavigationDockGlassStyle? glassStyle = ref.watch(
+      navigationDockGlassStyleProvider,
+    );
     // hobo shell.dart 同语义：清透液态玻璃时选中态才着主色
     //（tintSelection: blurEffects && dockGlassStyle == crystal）。
     final bool tintSelection = glassStyle?.isCrystal ?? false;

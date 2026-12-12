@@ -109,8 +109,8 @@ final NotifierProvider<AuthNotifier, AuthState> authProvider =
 /// 网易云账号仓库
 final Provider<NeteaseAuthRepository> neteaseAuthRepositoryProvider =
     Provider<NeteaseAuthRepository>(
-  (Ref ref) => NeteaseAuthRepository(ref.watch(neteaseApiProvider)),
-);
+      (Ref ref) => NeteaseAuthRepository(ref.watch(neteaseApiProvider)),
+    );
 
 class AuthNotifier extends Notifier<AuthState> {
   NeteaseAuthRepository get _repo => ref.read(neteaseAuthRepositoryProvider);
@@ -151,15 +151,18 @@ class AuthNotifier extends Notifier<AuthState> {
       likedIds: const <int>{},
     );
     // 系统通知（与欢迎通知同通道，Android 13+ 权限启动时已申请）
-    unawaited(PlatformActions.postStatusNotice(
-      title: 'MingMusic',
-      text: '登录已失效：当前设备可能已被移除，请重新登录',
-    ));
+    unawaited(
+      PlatformActions.postStatusNotice(
+        title: 'MingMusic',
+        text: '登录已失效：当前设备可能已被移除，请重新登录',
+      ),
+    );
   }
 
   Future<void> _restore() async {
-    final String? saved =
-        ref.read(sharedPreferencesProvider).getString(PrefsKeys.userCookie);
+    final String? saved = ref
+        .read(sharedPreferencesProvider)
+        .getString(PrefsKeys.userCookie);
     if (saved == null || saved.isEmpty) {
       state = state.copyWith(status: AuthStatus.guest);
       return;
@@ -259,12 +262,15 @@ class AuthNotifier extends Notifier<AuthState> {
 
   /// 便捷：读取本地资料缓存（离线恢复登录态）
   NeteaseProfile? _cachedProfile() {
-    final String? raw =
-        ref.read(sharedPreferencesProvider).getString(PrefsKeys.userProfileCache);
+    final String? raw = ref
+        .read(sharedPreferencesProvider)
+        .getString(PrefsKeys.userProfileCache);
     if (raw == null || raw.isEmpty) return null;
     try {
       final Object? decoded = jsonDecode(raw);
-      if (decoded is Map<String, Object?>) return NeteaseProfile.fromMap(decoded);
+      if (decoded is Map<String, Object?>) {
+        return NeteaseProfile.fromMap(decoded);
+      }
       if (decoded is Map) {
         return NeteaseProfile.fromMap(
           decoded.map<String, Object?>((k, v) => MapEntry(k.toString(), v)),

@@ -38,6 +38,11 @@ class PrefsKeys {
   /// 需求第二十九批：根治播放直链过期导致的播放暂停）
   static const String musicFetchMode = 'player.musicFetchMode';
 
+  /// 允许与其他应用同时播放（需求第三十六批：刷抖音/网易云同放不被暂停
+  /// —— 开启后忽略系统音频焦点打断，不再自动暂停；默认关闭保持标准焦点行为）
+  static const String allowSimultaneousPlayback =
+      'player.allowSimultaneousPlayback';
+
   /// 边听边缓存（默认开启；缓存文件仅在设置中清理）
   static const String listenCache = 'player.listenCache';
 
