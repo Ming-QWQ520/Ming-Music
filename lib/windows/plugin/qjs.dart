@@ -2,6 +2,12 @@
 //
 // JsRuntime is synchronous and can only be used in the isolate that created it. JS has a single exit:
 // the global function __host(op, json), which calls back into [JsRuntime.host] synchronously.
+//
+//（第四十五批补：C size_t 参数一律用 UintPtr 绑定而非 dart:ffi 的 Size ——
+//  Android AOT gen_snapshot 对 @Native 签名中的 dart:ffi Size 存在
+//  「Unexpected object (Class with illegal cid, full-aot)」崩溃（SIGABRT -6，
+//  同类 flutter/flutter#188060）；UintPtr 与 size_t 同为指针宽度的无符号
+//  整数，各目标 ABI 传参完全一致，上游桌面版无 Android 构建故未踩中）
 
 @DefaultAsset('package:ming_music/qjs')
 library;
@@ -13,10 +19,10 @@ import 'package:ffi/ffi.dart';
 
 final class _Qjs extends Opaque {}
 
-typedef _HostFn = Void Function(Int64, Pointer<Utf8>, Pointer<Uint8>, Size);
+typedef _HostFn = Void Function(Int64, Pointer<Utf8>, Pointer<Uint8>, UintPtr);
 
 @Native<
-  Pointer<_Qjs> Function(Int64, Size, Size, Pointer<NativeFunction<_HostFn>>)
+  Pointer<_Qjs> Function(Int64, UintPtr, UintPtr, Pointer<NativeFunction<_HostFn>>)
 >(symbol: 'qjs_new')
 external Pointer<_Qjs> _qjsNew(
   int id,
@@ -31,12 +37,12 @@ external void _qjsFree(Pointer<_Qjs> q);
 @Native<Void Function(Pointer<_Qjs>, Int64)>(symbol: 'qjs_set_budget')
 external void _qjsSetBudget(Pointer<_Qjs> q, int ms);
 
-@Native<Void Function(Pointer<_Qjs>, Pointer<Uint8>, Size, Int)>(
+@Native<Void Function(Pointer<_Qjs>, Pointer<Uint8>, UintPtr, Int)>(
   symbol: 'qjs_reply',
 )
 external void _qjsReply(Pointer<_Qjs> q, Pointer<Uint8> s, int len, int error);
 
-@Native<Int Function(Pointer<_Qjs>, Pointer<Uint8>, Size, Pointer<Utf8>)>(
+@Native<Int Function(Pointer<_Qjs>, Pointer<Uint8>, UintPtr, Pointer<Utf8>)>(
   symbol: 'qjs_eval',
 )
 external int _qjsEval(
