@@ -17,13 +17,15 @@ const warnColor = Color(0xFFF5B14C);
 Widget sectionLabel(String s) => tx(s, 13, w: w600, c: P.faint);
 const errorColor = Color(0xFFFF8589);
 
-/// 可选的音乐源：本地音乐在前，其余按注册顺序（网易云）。
+/// 可选的音乐源：网易云在前（默认源），其余按注册顺序，本地音乐最后。
 /// 只有提供曲库或搜索能力的源才可选中。
 List<({String id, String name})> musicSources(AppState app) => [
-  (id: 'local', name: L.sourceLocal),
+  (id: 'netease', name: L.pluginSourceNetease),
   for (final s in app.sources.all)
-    if (s.id != 'local' && (s.can(Op.search) || s.can(Op.library)))
+    if (s.id != 'local' && s.id != 'netease' &&
+        (s.can(Op.search) || s.can(Op.library)))
       (id: s.id, name: s.info.name),
+  (id: 'local', name: L.sourceLocal),
 ];
 
 /// 「扫描中…」，读到文件后带数量。

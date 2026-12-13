@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show File;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -12,6 +13,8 @@ import '../l10n/l10n.dart';
 import '../music/live_spectrum.dart';
 import '../music/spectrum.dart';
 import '../music/source.dart';
+import 'package:file_selector/file_selector.dart';
+
 import '../state.dart';
 import '../theme.dart';
 import '../ui.dart';
@@ -120,8 +123,8 @@ class InputBox extends StatefulWidget {
   const InputBox({
     super.key,
     required this.controller,
-    required this.focusNode,
     required this.placeholder,
+    this.focusNode,
     this.size = 13,
     this.weight = FontWeight.w500,
     this.onChanged,
@@ -129,12 +132,12 @@ class InputBox extends StatefulWidget {
     this.autofocus = false,
     this.color,
     this.maxLength,
+    this.maxLines = 1,
   });
 
   /// Maximum number of characters (counted as characters, not UTF-16 units).
   final int? maxLength;
   final TextEditingController controller;
-  final FocusNode focusNode;
   final String placeholder;
   final double size;
   final FontWeight weight;
@@ -142,11 +145,25 @@ class InputBox extends StatefulWidget {
   final bool autofocus;
   final Color? color;
 
+  /// 多行输入（歌单描述等）；1 为单行。
+  final int maxLines;
+  final FocusNode? focusNode;
+
   @override
   State<InputBox> createState() => _InputBoxState();
 }
 
 class _InputBoxState extends State<InputBox> {
+  FocusNode? _ownFocus;
+
+  FocusNode get _effectiveFocus =>
+      widget.focusNode ?? (_ownFocus ??= FocusNode());
+
+  @override
+  void dispose() {
+    _ownFocus?.dispose();
+    super.dispose();
+  }
   @override
   Widget build(BuildContext context) {
     return Stack(
@@ -170,7 +187,7 @@ class _InputBoxState extends State<InputBox> {
             key: key,
             rendererIgnoresPointer: true,
             controller: widget.controller,
-            focusNode: widget.focusNode,
+            focusNode: _effectiveFocus,
             autofocus: widget.autofocus,
             style: ts(widget.size, w: widget.weight, c: widget.color ?? P.ink),
             cursorColor: accent,
@@ -184,7 +201,7 @@ class _InputBoxState extends State<InputBox> {
             cursorRadius: const Radius.circular(1),
             onChanged: widget.onChanged,
             onSubmitted: widget.onSubmitted,
-            maxLines: 1,
+            maxLines: widget.maxLines,
           ),
         ),
       ],
@@ -968,4 +985,176 @@ Future<bool> confirmSignOut(BuildContext context, Source s) async {
   );
   if (ok && context.mounted) await context.appRead.signOut(s);
   return ok;
+}
+
+/// 歌单资料编辑（名称/描述/封面，与 Android 端「编辑歌单资料」抽屉对齐）：
+/// 点击封面从文件选择器换图即时预览；保存顺序名称 → 描述 → 封面，任一步
+/// 失败即中断（与 Android 端分步保存一致）。返回 null=取消/无改动/全部
+/// 失败；非 null=至少一项已保存，值为保存后的歌单名（详情页应刷新）。
+Future<String?> editPlaylistInfo(
+  BuildContext context, {
+  required String source,
+  required String id,
+  required String currentName,
+  required String currentDesc,
+  required String currentCover,
+}) async {
+  final app = context.appRead;
+  final l = context.l10n;
+  // 完成=null：取消/无改动/全部失败；非 null=至少一项已保存，
+  // 值为保存后的歌单名（调用方用它乐观刷新标题，第四十五批补）。
+  final done = Completer<String?>();
+  final nameCtrl = TextEditingController(text: currentName);
+  final descCtrl = TextEditingController(text: currentDesc);
+  final focus = FocusNode();
+  final valid = ValueNotifier(currentName.trim().isNotEmpty);
+  final coverPath = ValueNotifier<String?>(null);
+  final busy = ValueNotifier(false);
+  nameCtrl.addListener(() => valid.value = nameCtrl.text.trim().isNotEmpty);
+  late VoidCallback close;
+
+  Future<void> pickCover() async {
+    final x = await openFile(
+      acceptedTypeGroups: const [
+        XTypeGroup(label: 'Images', extensions: ['jpg', 'jpeg', 'png', 'webp', 'bmp', 'gif']),
+      ],
+    );
+    if (x != null) coverPath.value = x.path;
+  }
+
+  Future<void> save() async {
+    if (!valid.value || busy.value) return;
+    busy.value = true;
+    bool anyOk = false;
+    final name = nameCtrl.text.trim();
+    if (name != currentName.trim()) {
+      anyOk = await app.renamePlaylist(source, id, name) || anyOk;
+    }
+    final desc = descCtrl.text.trim();
+    if (desc != currentDesc.trim()) {
+      anyOk = await app.updatePlaylistDesc(id, desc) || anyOk;
+    }
+    final picked = coverPath.value;
+    if (picked != null) {
+      anyOk = await app.updatePlaylistCover(id, picked) || anyOk;
+    }
+    busy.value = false;
+    if (!done.isCompleted) done.complete(anyOk ? name : null);
+    close();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      nameCtrl.dispose();
+      descCtrl.dispose();
+      focus.dispose();
+      valid.dispose();
+      coverPath.dispose();
+      busy.dispose();
+    });
+  }
+
+  _openActionDialog(
+    context,
+    icon: 'edit',
+    title: l.playlistEditTitle,
+    action: l.actionSave,
+    canSubmit: valid,
+    content: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // 封面：点击换图，本地选中即时预览（与 Android 端抽屉一致）
+        Center(
+          child: ValueListenableBuilder<String?>(
+            valueListenable: coverPath,
+            builder: (_, picked, __) {
+              return GestureDetector(
+                onTap: busy.value ? null : pickCover,
+                child: Container(
+                  width: 96,
+                  height: 96,
+                  decoration: squircle(16, color: wa(0.08)),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: picked != null
+                            ? Image.file(
+                                File(picked),
+                                fit: BoxFit.cover,
+                                gaplessPlayback: true,
+                              )
+                            : Cover(
+                                currentCover,
+                                w: 96,
+                                h: 96,
+                                r: 16,
+                              ),
+                      ),
+                      Center(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: ba(0.55),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: tx(
+                            l.playlistEditCoverTap,
+                            11,
+                            w: w600,
+                            c: white,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 20),
+        Container(
+          height: 48,
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          decoration: squircle(24, color: wa(0.08)),
+          child: InputBox(
+            controller: nameCtrl,
+            focusNode: focus,
+            placeholder: l.menuPlaylistNamePlaceholder,
+            size: 15,
+            maxLength: 40,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Container(
+          height: 84,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+          decoration: squircle(16, color: wa(0.08)),
+          child: InputBox(
+            controller: descCtrl,
+            placeholder: l.playlistEditDescPlaceholder,
+            size: 14,
+            maxLines: 3,
+          ),
+        ),
+      ],
+    ),
+    onSubmit: save,
+    onCancel: () {
+      if (!done.isCompleted) done.complete(null);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        nameCtrl.dispose();
+        descCtrl.dispose();
+        focus.dispose();
+        valid.dispose();
+        coverPath.dispose();
+        busy.dispose();
+      });
+    },
+    bindClose: (c) => close = c,
+  );
+  WidgetsBinding.instance.addPostFrameCallback((_) => focus.requestFocus());
+  return done.future;
 }

@@ -625,36 +625,50 @@ class _PlayerStackLayoutState extends ConsumerState<_PlayerStackLayout> {
         // 组件永不重挂载，暂停缩放（0.90）与布局位置跨切换保持，根治
         // 「暂停切换变播放态大小再缩小」与「归位后二次移动」；歌词态
         // 封面层不参与命中测试，手势只落在歌词层。
+        //（第四十五批：在常驻不重挂载的前提下叠加几何过渡——缩放+上浮
+        //  均为纯绘制变换，不触发布局重排与测量落点计算，杜绝旧 Hero
+        //  方案的归位错位/暂停态跳变；不透明度改分段曲线，前 30% 飞行
+        //  全可见，后 70% 交叉淡入，切换有明显 hero 观感）
         Positioned.fill(
           child: IgnorePointer(
             ignoring: showLyrics,
-            child: AnimatedOpacity(
-              opacity: showLyrics ? 0 : 1,
+            child: AnimatedSlide(
+              offset: showLyrics ? const Offset(0, -0.26) : Offset.zero,
               duration: AppConstants.playerPageFlip,
               curve: Curves.easeOutCubic,
-              child: Padding(
-                padding: EdgeInsets.only(bottom: _overlayHeight),
-                child: LayoutBuilder(
-                  builder: (BuildContext ctx, BoxConstraints cons) {
-                    // 封面页歌词预览占位预留，避免溢出（kgka 移植后预览加高）
-                    final double reserve = switch (widget.cfg.coverLyrics) {
-                      NpCoverLyricsMode.none => 0.0,
-                      NpCoverLyricsMode.one => 60.0,
-                      NpCoverLyricsMode.two => 102.0,
-                    };
-                    final double maxCover = (cons.maxHeight - reserve)
-                        .clamp(0.0, cons.maxHeight);
-                    // 第十八批：size 为预缩放基准，实际渲染 = size ×
-                    // kCoverScale × 0.92 —— 钳制值按渲染系数收敛。
-                    final double size = widget.coverSize
-                        .clamp(0.0, maxCover / (kCoverScale * 0.92))
-                        .toDouble();
-                    return _CoverSwipeArea(
-                      cfg: widget.cfg,
-                      size: size,
-                      onToggleLyrics: widget.onToggleLyrics,
-                    );
-                  },
+              child: AnimatedScale(
+                scale: showLyrics ? 0.62 : 1.0,
+                duration: AppConstants.playerPageFlip,
+                curve: Curves.easeOutCubic,
+                child: AnimatedOpacity(
+                  opacity: showLyrics ? 0 : 1,
+                  duration: AppConstants.playerPageFlip,
+                  curve: const Interval(0.3, 1.0, curve: Curves.easeOutCubic),
+                  child: Padding(
+                    padding: EdgeInsets.only(bottom: _overlayHeight),
+                    child: LayoutBuilder(
+                      builder: (BuildContext ctx, BoxConstraints cons) {
+                        // 封面页歌词预览占位预留，避免溢出（kgka 移植后预览加高）
+                        final double reserve = switch (widget.cfg.coverLyrics) {
+                          NpCoverLyricsMode.none => 0.0,
+                          NpCoverLyricsMode.one => 60.0,
+                          NpCoverLyricsMode.two => 102.0,
+                        };
+                        final double maxCover = (cons.maxHeight - reserve)
+                            .clamp(0.0, cons.maxHeight);
+                        // 第十八批：size 为预缩放基准，实际渲染 = size ×
+                        // kCoverScale × 0.92 —— 钳制值按渲染系数收敛。
+                        final double size = widget.coverSize
+                            .clamp(0.0, maxCover / (kCoverScale * 0.92))
+                            .toDouble();
+                        return _CoverSwipeArea(
+                          cfg: widget.cfg,
+                          size: size,
+                          onToggleLyrics: widget.onToggleLyrics,
+                        );
+                      },
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -669,7 +683,8 @@ class _PlayerStackLayoutState extends ConsumerState<_PlayerStackLayout> {
               child: AnimatedOpacity(
                 opacity: showLyrics ? 1 : 0,
                 duration: AppConstants.playerPageFlip,
-                curve: Curves.easeOutCubic,
+                // 分段淡入：封面飞离的前 30% 歌词层仍处透明，飞行可见后交叉淡入
+                curve: const Interval(0.3, 1.0, curve: Curves.easeOutCubic),
                 child: Padding(
                   padding: EdgeInsets.only(bottom: _overlayHeight),
                   child: KaraokeLyricsView(
@@ -2348,6 +2363,13 @@ class _KaraokeTextState extends ConsumerState<_KaraokeText>
   /// 已唱像素宽度（当前字内按时间进度线性展开）。
   /// 第十六批：词尾按 [widget.lineEnd] 钳制（末词时间戳越过行尾时，
   /// 行唱完时擦除必定走满）。
+  /// 词尾墨迹余量（px，第四十五批）：w900 字形右伸与抗锯齿边缘 ——
+  /// 已唱裁剪停在字形盒右缘时末字母仍残留一丝未唱色（观感即「最后
+  /// 一个字母被擦除边界遮挡 / 擦除未至字母末尾」）。逐词完成后统一
+  /// +2px（与歌词页 _WipePainter 的逐词余量同源），擦除进行中随进度
+  /// 等比补足，clip 边缘始终贴住墨迹右缘，不再只在行尾 allSung 才补。
+  static const double _kWordInkPad = 2.0;
+
   double _sungWidth(Duration pos) {
     final List<Rect>? boxes = _boxes;
     if (boxes == null) return 0;
@@ -2358,10 +2380,12 @@ class _KaraokeTextState extends ConsumerState<_KaraokeText>
       final Rect box = boxes[i];
       if (box == Rect.zero) continue; // 空格等无字形区间
       if (pos >= w.end) {
-        width = box.right;
+        // 唱完的词：字形盒右缘 + 墨迹余量（末字母不再被裁出未唱残边）
+        width = box.right + _kWordInkPad;
       } else if (pos > w.start) {
-        return box.left +
-            (box.right - box.left) * yrcWordProgress(w, pos, widget.lineEnd);
+        final double frac = yrcWordProgress(w, pos, widget.lineEnd);
+        // 擦除进行中：余量随进度等比补足，擦除边缘始终盖到墨迹右缘
+        return box.left + (box.right - box.left) * frac + _kWordInkPad * frac;
       } else {
         break;
       }
@@ -2443,7 +2467,7 @@ class _KaraokeTextState extends ConsumerState<_KaraokeText>
         }
       }
       if (singable <= 0) singable = _painter?.width ?? 0;
-      sungWidth = singable + 2;
+      sungWidth = singable + _kWordInkPad;
     }
 
     final double anchorScrollX = karaokeOverflowScrollX(

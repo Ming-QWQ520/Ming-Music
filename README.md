@@ -5,7 +5,7 @@
 **高颜值 · 高可玩性的跨端音乐播放器**
 
 Android 端：Flutter 3.50.1 · Material Design 3 · Riverpod · just_audio + audio_service
-Windows 端：**YesPlayMusic 3.1.1 源码构建，品牌定制为 MingMusic**（原生直连 musicapi.mingqwq.top，无插件系统）
+Windows 端：**YesPlayMusic 3.1.1 源码构建，品牌定制为 MingMusic**（原生内置网易云源直连 musicapi.mingqwq.top，同时保留 YesPlayMusic 原版插件生态）
 
 </div>
 
@@ -21,9 +21,10 @@ MingMusic 是一款跨端音乐播放器，**单一代码库（一个 Flutter �
 - **Windows 端**（`lib/windows`）：**完整使用 [YesPlayMusic](https://github.com/qier222/YesPlayMusic)
   项目源码**构建，并按 MingMusic 发行版定制：产物 `ming_music.exe`、显示名 / 图标
   MingMusic、数据目录 `%APPDATA%\MingMusic`、自绘紧凑标题栏与本项目圆角 App 图标。
-  网易云音源为**原生内置**（`lib/windows/netease`，直接对接 Android 端所用的同一 API
-  部署 `musicapi.mingqwq.top`）：扫码登录、云盘、歌单、排行榜、每日推荐、逐字歌词、
-  音质切换一应俱全 —— 不依赖任何外部插件。
+  网易云音源为**原生内置且默认选中**（`lib/windows/netease`，直接对接 Android 端所用的
+  同一 API 部署 `musicapi.mingqwq.top`）：扫码登录、云盘、歌单、排行榜、每日推荐、
+  逐字歌词、音质切换一应俱全；同时**恢复了 YesPlayMusic 原版插件机制**（QuickJS
+  引擎 + 插件安装器 + 17 语言文案），可直接安装上游插件生态中的音源插件。
 
 > [!Warning]
 > 提示：本项目目前处于早期测试版，功能正在持续迭代中，如有 Bug 请及时提 Issues。
@@ -50,12 +51,15 @@ Windows 端的诉求完全一致：
 | 定制 | 位置 | 说明 |
 | --- | --- | --- |
 | 源码并入主工程 | `lib/windows/` | YesPlayMusic 源码树直接存放于主工程 `lib/windows`（不再是独立工程），共享一份 pubspec / 依赖 / 测试与 CI |
-| 原生网易云音源 | `lib/windows/netease/` | 原内置「网易云源插件」的 Dart 原生实现（`netease_client.dart` 传输层 + `netease_mapping.dart` 协议映射 + `netease_source.dart` 全 op 面），对接 `musicapi.mingqwq.top`（NeteaseCloudMusicAPI Enhanced，与 Android 端同一部署、同一套端点、同样的 cookie 参数透传与 timestamp 防缓存语义） |
-| 插件系统 / MCP / 遥测移除 | `lib/windows/`、`lib/windows/l10n/` | QuickJS 插件引擎、插件安装与诊断、MCP Server、GA4 遥测全部删除（含 17 语言 arb 中全部 plugin*/mcp*/能力徽章/匿名统计文案的孤儿键清理）；`hook/build.dart` 只保留播放器所需的 mpv 回调保护 / WASAPI 采集 / 频谱 / 窗口几何原生库 |
+| 原生网易云音源（默认选中） | `lib/windows/netease/`、`lib/windows/state.dart` | 原内置「网易云源插件」的 Dart 原生实现（`netease_client.dart` 传输层 + `netease_mapping.dart` 协议映射 + `netease_source.dart` 全 op 面），对接 `musicapi.mingqwq.top`（NeteaseCloudMusicAPI Enhanced，与 Android 端同一部署、同一套端点）；**默认音乐源为网易云**（首启即选中，排序第一），安全回退仍为本地音乐（离线始终可用） |
+| 插件机制恢复（QuickJS） | `lib/windows/plugin/`、`native/quickjs/` | **恢复 YesPlayMusic 原版插件系统**：QuickJS 引擎（quickjs-ng 合并源 + qjs_shim 封装，不定义 QJS_BUILD_LIBC —— 插件无文件/进程能力）、插件安装器（zip / GitHub 链接）、插件设置 / 诊断 / UI 宿主页、17 语言全部 plugin 文案；适配 YesPlayMusic 插件生态，随包不内置任何插件 |
+| MCP / 遥测移除 | `lib/windows/` | MCP Server 与 GA4 遥测保持删除；`hook/build.dart` 保留播放器所需原生库 + 新增 `ming_qjs` 插件引擎库 |
 | **MingMusic 品牌定制** | `lib/windows`、`windows/` 全域 | 产物 `ming_music.exe`、方法通道前缀 `ming_music/*`、数据目录 `%APPDATA%\MingMusic`、窗口 / 托盘 / 安装包显示名与图标 MingMusic；上游版权声明与许可证按 GPL-3.0 完整保留 |
 | 自绘标题栏紧凑化 | `lib/windows/shell.dart` | 拖拽条 72px → 44px → **36px**，窗口按钮 40×28 → **34×24**，各页标题带整体上移 8px（紧凑顶栏） |
 | 侧栏品牌图标 | `lib/windows/shell.dart` | YesPlayMusic 椭圆 logo → 本项目圆角 App 图标（`assets/icon/app_icon.png`，与 Android 端同图） |
-| 听歌打卡对齐 | `lib/windows/netease/netease_source.dart` | 补齐 Android 端同一 `/scrobble` 端点（听歌排行 + 最近播放同步）；资产目录 `assets/plugins/` → `assets/sources/`（去插件化） |
+| 听歌打卡对齐 | `lib/windows/music/scrobble.dart`、`lib/windows/netease/netease_source.dart` | **与 Android 端完全相同的双端点上报**：① `/scrobble` 开播 2.5s 打卡（最近播放 + 听歌排行）；② `/scrobble/v1` 切歌 / 播完上报实际收听时长（听歌足迹，isAutoNext 语义一致）；Last.fm 式插件生态广播（last.fm / ListenBrainz 等）由插件机制承担，互不重复 |
+| 歌单能力对齐 Android 端 | `lib/windows/netease/netease_source.dart`、`lib/windows/pages/` | 修改歌单名称 / 描述 / 封面（「编辑歌单资料」弹窗，与 Android 端分步保存一致）；收藏 / 取消收藏歌单；音乐库歌单页「全部 / 我创建的 / 收藏的」三分类，创建者头像正确渲染 |
+| 品牌图标方形圆角 | `assets/icon/`、`windows/runner/resources/` | App 图标与窗口 / 托盘 ico 均为方形圆角（ico 含 16→256 七档全尺寸，不出现直角方形） |
 | 更新源中性化 | `lib/windows/updater.dart` | 「检查更新」指向本仓库 Releases |
 | Windows 打包流水线 | `.github/workflows/windows_build.yml` | 单工程 analyze（0 error / 0 warning 闸门）+ 全量 test + 源码布局校验 + `flutter build windows --release` + 产物校验 |
 
@@ -63,11 +67,13 @@ Windows 端的诉求完全一致：
 
 1. 从 **Actions → Windows Build** 手动触发构建，下载
    `ming-music-windows-x64` 产物并解压；
-2. 运行 `ming_music.exe`，侧边栏底部头像把音乐源切到 **网易云音乐**（内置，
-   无需安装任何东西）；
+2. 运行 `ming_music.exe` —— **音乐源默认已是网易云**（无需手动切换；
+   侧边栏头像菜单可随时切换 本地音乐 / 网易云 / 已安装插件）；
 3. 点击 **登录**，用网易云音乐 App 扫码并在手机上确认登录；
 4. 在 设置 → 音乐源 → 网易云音乐 → 设置 中选择音质（默认跟随播放器），
-   也可开启「隐藏歌词翻译」。
+   也可开启「隐藏歌词翻译」；
+5. 如需其他音源：设置 → 插件 → 从 zip / GitHub 链接安装 YesPlayMusic
+   生态插件（随包不内置任何插件，网易云为原生源）。
 
 > 音源数据存储（Windows）：`%APPDATA%\MingMusic\netease-storage.json`
 > （登录 cookie / 红心缓存种子 / 音源设置），缓存位于 `%APPDATA%\MingMusic\cache\`。
@@ -77,9 +83,10 @@ Windows 端的诉求完全一致：
 - `lib/windows/` 目录内容来自
   [YesPlayMusic](https://github.com/qier222/YesPlayMusic)（**GPL-3.0 License**），
   版权声明见 `docs/yesplaymusic/LICENSE` 与 `THIRD_PARTY_NOTICES.md`；本仓库仅替换
-  发行标识（产物名 / 通道前缀 / 数据目录 / 显示名 / 图标）并移除插件系统 / MCP /
-  遥测，未删改其版权与许可声明。GPLv3 代码可依其条款并入 AGPLv3 项目，本仓库
-  根目录以 AGPL-3.0 发布；`lib/windows/` 内的代码继续遵循其原 GPL-3.0 许可。
+  发行标识（产物名 / 通道前缀 / 数据目录 / 显示名 / 图标），移除 MCP / 遥测，
+  并保留其原版插件机制，未删改其版权与许可声明。GPLv3 代码可依其条款并入
+  AGPLv3 项目，本仓库根目录以 AGPL-3.0 发布；`lib/windows/` 内的代码继续遵循其
+  原 GPL-3.0 许可。
 - 感谢 YesPlayMusic 与 NeteaseCloudMusicApiEnhanced 社区的开源工作。
 
 ## Android 端核心亮点
@@ -89,7 +96,11 @@ Windows 端的诉求完全一致：
 - 🪟 **液态玻璃**：`LiquidGlassContainer` 封装（BackdropFilter + ImageFilter.blur），
   仅用于 Mini 播放条与底部导航栏两处，提供低端机自动降级开关
 - 🎨 **高度自定义播放页**：显示模式 / 封面样式 / 背景模糊与变暗 / 歌词排版与
-  逐字着色 / 底部功能条按钮自定义与排序，全部设置实时生效并序列化到本地
+  逐字着色（已唱 / 未唱双色可还原默认）/ 底部功能条按钮自定义与排序，全部设置
+  实时生效并序列化到本地；封面⇄歌词切换为几何过渡（缩放 + 上浮 + 分段淡入）
+- 💿 **唱片架**：我的页新增「唱片架」（收藏专辑），书架模式（书脊陈列 +
+  年份时间轴滑杆）与 3D Coverflow 流动模式（透视轮播 + 倒影 + 背景主色）
+  双视图，与 Windows 端同源同风格
 - 🎤 **逐字歌词**：yrc 逐词擦除动画 + LRC 回退，支持翻译 / 音译副行、
   双击行 seek、拖动浏览与「时刻保持居中」跟随
 - 🧭 **发现页**：YesPlayMusic 风格问候语头部（日期 + 时段问候 + 昵称）、
@@ -122,8 +133,9 @@ Ming-Music/
 │   └── windows_build.yml              # Windows CI：analyze + test + 布局校验 + 构建 exe（手动触发）
 ├── android/                           # Android 工程
 ├── windows/                           # Windows runner（自绘标题栏 / 托盘 / 单实例 / 媒体会话）
-├── native/                            # 原生 C：mpv 回调保护 / WASAPI 采集 / 频谱 / 窗口几何
-├── hook/                              # 原生资产构建钩子（hook/build.dart）
+├── native/                            # 原生 C：mpv 回调保护 / WASAPI 采集 / 频谱 /
+│                                      # 窗口几何 / QuickJS（native/quickjs + qjs_shim.c）
+├── hook/                              # 原生资产构建钩子（hook/build.dart，含 ming_qjs）
 ├── lib/
 │   ├── main.dart                      # 统一入口：Windows → YesPlayMusic UI；其余 → 移动端 UI
 │   ├── app.dart, core/, features/     # Android 端源码（feature-first）
@@ -134,11 +146,11 @@ Ming-Music/
 │   │   ├── settings/                  #   设置
 │   │   └── shell/                     #   主骨架（底部导航：发现 / 搜索 / 我的）
 │   └── windows/                       # Windows 端 = YesPlayMusic 源码树（GPL-3.0）
-│       ├── netease/                   #   原生网易云音源（musicapi.mingqwq.top 直连）
+│       ├── netease/                   #   原生网易云音源（musicapi.mingqwq.top 直连，默认选中）
+│       ├── plugin/                    #   YesPlayMusic 原版插件引擎（QuickJS）
 │       ├── music/, pages/, ui/        #   播放器 / 页面 / 组件（上游同源）
 │       ├── l10n/                      #   17 语言 arb + 生成文件
 │       └── ...
-├── assets/                            # 双端共享资产：icon / icons / fonts / sources 音源图标
 ├── test/                              # 全部单元测试（Android + Windows 端）
 ├── integration_test/                   # Windows 端 e2e
 ├── docs/yesplaymusic/                 # 上游版权文档（LICENSE / THIRD_PARTY_NOTICES 等）
@@ -152,7 +164,7 @@ Ming-Music/
 ```bash
 flutter pub get        # 需要 Flutter 3.50.1+（Dart ^3.14）
 flutter analyze        # 0 error / 0 warning（info 级遵循既有口径）
-flutter test           # 双端全量单测（含 Windows 端 694 项）
+flutter test           # 双端全量单测（含 Windows 端 1091 项）
 
 # Android 端
 flutter build apk --release

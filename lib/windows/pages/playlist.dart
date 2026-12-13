@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 
 import '../cover_color.dart';
 import '../data.dart';
+import '../cache/requests.dart' show DataReq;
 import '../l10n/l10n.dart';
 import '../menus.dart';
 import '../music/source.dart';
@@ -23,6 +24,7 @@ class PlaylistData {
     required this.description,
     required this.cover,
     required this.rows,
+    this.ownerAvatar = '',
     this.count = 0,
     this.from = '',
     this.tags = const [],
@@ -31,6 +33,9 @@ class PlaylistData {
     this.saved = false,
     this.onToggleSave,
   });
+
+  /// 创建者头像 URL（缺失为空串，UI 回退首字圆标）。
+  final String ownerAvatar;
 
   /// The id in the source of the user's own playlist: enables "Remove from playlist" in the context menu. Empty for other people's playlists.
   final String editable;
@@ -59,6 +64,7 @@ class PlaylistData {
   PlaylistData copyWith({String? name}) => PlaylistData(
     name: name ?? this.name,
     owner: owner,
+    ownerAvatar: ownerAvatar,
     description: description,
     cover: cover,
     rows: rows,
@@ -370,15 +376,24 @@ class _PlaylistPageState extends State<PlaylistPage> {
     });
   }
 
+  /// 编辑歌单资料（名称/描述/封面，与 Android 端「编辑歌单资料」对齐）：
+  /// 保存成功后标题立即乐观显示新名，并失效详情缓存重新拉取新封面/描述。
   Future<void> _rename() async {
     final d = _data;
-    final name = await renamePlaylistFlow(
+    final app = context.appRead;
+    final saved = await editPlaylistInfo(
       context,
       source: d.source,
       id: d.editable,
       currentName: d.name,
+      currentDesc: d.description,
+      currentCover: d.cover,
     );
-    if (name != null && mounted) setState(() => _nameOverride = name);
+    if (saved != null && mounted) {
+      // 乐观显示新名（服务端已保存）；封面/描述重拉前先由缓存失效触发重建
+      setState(() => _nameOverride = saved);
+      app.dropData(DataReq.playlist(d.source, d.editable));
+    }
   }
 
   /// Plays this playlist from [t]; songs that can't be played are left out of the queue. For [shuffled] see [AppState.playList].
@@ -728,20 +743,11 @@ class _Panel extends StatelessWidget {
                     const SizedBox(height: 12),
                     Row(
                       children: [
-                        Container(
-                          width: 24,
-                          height: 24,
-                          alignment: Alignment.center,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFF6A3FB5),
-                            shape: BoxShape.circle,
-                          ),
-                          child: tx(
-                            d.owner.isEmpty ? '?' : d.owner.characters.first,
-                            11,
-                            w: w800,
-                            c: white,
-                          ),
+                        // 创建者头像：有真图用图（磁盘缓存，与封面同链路），
+                        // 缺失/加载失败回退首字圆标。
+                        _OwnerAvatar(
+                          avatar: d.ownerAvatar,
+                          fallback: d.owner,
                         ),
                         const SizedBox(width: 8),
                         tx(meta, 13, w: w600, c: wa(0.75)),
@@ -1028,6 +1034,50 @@ class _DragGrip extends StatelessWidget {
               ),
             ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 歌单创建者头像：有 URL 时加载真图（磁盘缓存，与封面同链路），
+/// 缺失或加载失败回退到首字圆标（旧行为）。
+class _OwnerAvatar extends StatelessWidget {
+  const _OwnerAvatar({required this.avatar, required this.fallback});
+
+  final String avatar;
+  final String fallback;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget fallbackBadge() => Container(
+      width: 24,
+      height: 24,
+      alignment: Alignment.center,
+      decoration: const BoxDecoration(
+        color: Color(0xFF6A3FB5),
+        shape: BoxShape.circle,
+      ),
+      child: tx(
+        fallback.isEmpty ? '?' : fallback.characters.first,
+        11,
+        w: w800,
+        c: white,
+      ),
+    );
+    if (avatar.isEmpty) return fallbackBadge();
+    return SizedBox(
+      width: 24,
+      height: 24,
+      child: ClipOval(
+        child: Image(
+          image: coverImage(avatar, px: 96),
+          width: 24,
+          height: 24,
+          fit: BoxFit.cover,
+          filterQuality: FilterQuality.medium,
+          gaplessPlayback: true,
+          errorBuilder: (_, _, _) => fallbackBadge(),
         ),
       ),
     );

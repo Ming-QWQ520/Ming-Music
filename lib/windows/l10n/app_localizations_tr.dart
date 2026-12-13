@@ -1350,4 +1350,731 @@ class AppLocalizationsTr extends AppLocalizations {
   String shortcutConflictUsedBy(String action) {
     return '\"$action\" tarafından kullanılıyor';
   }
+
+  @override
+  String mcpCopiedLabel(String label) {
+    return '$label kopyalandı';
+  }
+
+  @override
+  String pluginAndYourServer(String hosts) {
+    return '$hosts ve ayarlarda belirtilen sunucu';
+  }
+
+  @override
+  String pluginAutoUpdatedToast(String name, String version) {
+    return '\"$name\", $version sürümüne güncellendi';
+  }
+
+  @override
+  String pluginCanAccessHosts(String hosts) {
+    return '$hosts erişimi';
+  }
+
+  @override
+  String pluginCanAccessHostsMore(String hosts, int count) {
+    return '$hosts ve toplam $count adrese erişim';
+  }
+
+  @override
+  String pluginDisabledToast(String name) {
+    return '\"$name\" devre dışı bırakıldı';
+  }
+
+  @override
+  String pluginEnabledToast(String name) {
+    return '\"$name\" etkinleştirildi';
+  }
+
+  @override
+  String pluginErrDownloadHttp(int code) {
+    return 'İndirme başarısız: HTTP $code';
+  }
+
+  @override
+  String pluginErrDownloadNetwork(String error) {
+    return 'İndirme başarısız, ağınızı kontrol edin: $error';
+  }
+
+  @override
+  String pluginErrDuplicateId(String id) {
+    return 'Yinelenen eklenti kimliği: $id';
+  }
+
+  @override
+  String pluginErrIdTaken(String id) {
+    return '$id kimliği zaten kullanımda';
+  }
+
+  @override
+  String pluginErrInvalidStreamUrl(String name) {
+    return '$name geçersiz bir akış URL\'si döndürdü';
+  }
+
+  @override
+  String pluginErrManifestIcon(String file) {
+    return 'icon \"$file\" eklenti klasörü içinde png, jpg veya webp dosyası olmalıdır';
+  }
+
+  @override
+  String pluginErrManifestIdChars(String id) {
+    return 'id \"$id\" yalnızca küçük harf, rakam ve . _ - içerebilir';
+  }
+
+  @override
+  String pluginErrManifestJson(String error) {
+    return 'plugin.json geçerli bir JSON değil: $error';
+  }
+
+  @override
+  String pluginErrManifestMain(String file) {
+    return 'main \"$file\" eklenti klasörü içinde bir .js dosyası olmalıdır';
+  }
+
+  @override
+  String pluginErrManifestPlayer(String value) {
+    return 'permissions.player desteklenmeyen \"$value\" değerini içeriyor; yalnızca \"state\" ve \"lyrics\" desteklenir';
+  }
+
+  @override
+  String pluginErrMinAppVersion(String required, String current) {
+    return 'MingMusic $required veya üzeri gerekir (mevcut: $current)';
+  }
+
+  @override
+  String pluginErrMinVersionSimple(String name, String version) {
+    return '$name, MingMusic $version veya üzerini gerektirir';
+  }
+
+  @override
+  String pluginErrMissingEntry(String file) {
+    return 'Eklentide $file giriş dosyası eksik';
+  }
+
+  @override
+  String pluginErrNoManifestDir(String dir) {
+    return '$dir: plugin.json eksik';
+  }
+
+  @override
+  String pluginErrNoManifestInPath(String path) {
+    return '$path içinde plugin.json bulunamadı';
+  }
+
+  @override
+  String pluginErrNotArray(String name, String op) {
+    return '$name.$op bir dizi döndürmedi';
+  }
+
+  @override
+  String pluginErrNotFoundUrl(String url) {
+    return 'Bulunamadı: $url';
+  }
+
+  @override
+  String pluginErrNotObject(String name, String op) {
+    return '$name.$op bir nesne döndürmedi';
+  }
+
+  @override
+  String pluginErrOpTimeout(String op, int seconds) {
+    return '$op zaman aşımına uğradı ($seconds sn)';
+  }
+
+  @override
+  String pluginErrProcessExited(String name) {
+    return '$name: eklenti işlemi beklenmedik şekilde sonlandı';
+  }
+
+  @override
+  String pluginErrRepoNotFound(String slug) {
+    return '$slug GitHub deposu bulunamadı';
+  }
+
+  @override
+  String pluginErrStopped(String name) {
+    return '$name durduruldu';
+  }
+
+  @override
+  String pluginErrSyncIdMismatch(String expected, String actual) {
+    return 'Klasör \"$actual\" eklentisini içeriyor, beklenen \"$expected\"';
+  }
+
+  @override
+  String pluginErrTimeoutDisabled(int seconds) {
+    return 'Eklenti $seconds sn içinde yanıt vermedi ve devre dışı bırakıldı';
+  }
+
+  @override
+  String pluginIdConflict(String name, String source) {
+    return '\"$name\" aynı kimlikle farklı bir kaynaktan ($source) zaten yüklü. Değiştirmek ayarlarını, giriş durumunu ve verilen izinleri temizler.';
+  }
+
+  @override
+  String pluginIdConflictUnknown(String name) {
+    return '\"$name\" aynı kimlikle zaten yüklü ancak aynı kaynaktan geldiği doğrulanamıyor. Değiştirmek ayarlarını, giriş durumunu ve verilen izinleri temizler.';
+  }
+
+  @override
+  String pluginInstallFailed(String error) {
+    return 'Yükleme başarısız: $error';
+  }
+
+  @override
+  String pluginInstalledToast(String name) {
+    return '\"$name\" yüklendi';
+  }
+
+  @override
+  String pluginInstalledVersion(String version) {
+    return 'Yüklü $version';
+  }
+
+  @override
+  String pluginNeedSetting(String field) {
+    return '$field gerekli';
+  }
+
+  @override
+  String pluginPermIpcDetail(String names) {
+    return 'Bu bilgisayardaki diğer uygulamalarla iletişim kurar: $names';
+  }
+
+  @override
+  String pluginPermProcessDetail(String programs) {
+    return '$programs. Varsayılan olarak kapalıdır; eklenti ayarlarından açılabilir';
+  }
+
+  @override
+  String pluginPublishedAgo(String ago) {
+    return ', $ago yayımlandı';
+  }
+
+  @override
+  String pluginSyncedToast(String name) {
+    return '\"$name\" eşitlendi';
+  }
+
+  @override
+  String pluginUiFrom(String name) {
+    return 'Kaynak: $name';
+  }
+
+  @override
+  String pluginUninstallTitle(String name) {
+    return '\"$name\" kaldırılsın mı?';
+  }
+
+  @override
+  String pluginUninstalled(String name) {
+    return '\"$name\" kaldırıldı';
+  }
+
+  @override
+  String pluginUpToDate(String name) {
+    return '\"$name\" güncel';
+  }
+
+  @override
+  String pluginUpdateAvailable(String version) {
+    return 'Güncelleme mevcut: $version';
+  }
+
+  @override
+  String pluginUpdateCheckFailed(String error) {
+    return 'Güncellemeler denetlenemedi: $error';
+  }
+
+  @override
+  String pluginUpdateFoundToast(String name, String version) {
+    return '\"$name\", $version sürümüne güncellenebilir';
+  }
+
+  @override
+  String pluginUpdatedToast(String name) {
+    return '\"$name\" güncellendi';
+  }
+
+  @override
+  String pluginsLoadedToast(int count) {
+    return '$count eklenti yüklendi';
+  }
+
+  @override
+  String stateSaveFailed(String error) {
+    return 'Kaydedilemedi: $error';
+  }
+
+  @override
+  String timeMonthsAgo(int count) {
+    return '$count ay önce';
+  }
+
+  @override
+  String timeYearsAgo(int count) {
+    return '$count yıl önce';
+  }
+
+  @override
+  String get pluginSourceNetease => 'Netease Cloud Music';
+
+  @override
+  String get playlistEditTitle => 'Edit playlist details';
+
+  @override
+  String get playlistEditCoverTap => 'Tap to change cover';
+
+  @override
+  String get playlistEditDescPlaceholder => 'Describe this playlist';
+
+  @override
+  String get actionSave => 'Save';
+
+  @override
+  String get toastPlaylistDescUpdated => 'Playlist description updated';
+
+  @override
+  String get toastPlaylistDescFailed =>
+      'Failed to update the description, try again later';
+
+  @override
+  String get toastPlaylistCoverUpdated => 'Playlist cover updated';
+
+  @override
+  String get toastPlaylistCoverFailed => 'Failed to update the cover';
+
+  @override
+  String get actionCopy => 'Kopyala';
+
+  @override
+  String get actionDone => 'Bitti';
+
+  @override
+  String get actionEnable => 'Etkinleştir';
+
+  @override
+  String get actionHide => 'Gizle';
+
+  @override
+  String get actionInstall => 'Yükle';
+
+  @override
+  String get actionManagePlugins => 'Eklentileri Yönet';
+
+  @override
+  String get actionReload => 'Yeniden Yükle';
+
+  @override
+  String get actionReplace => 'Değiştir';
+
+  @override
+  String get actionSaving => 'Kaydediliyor…';
+
+  @override
+  String get actionShow => 'Göster';
+
+  @override
+  String get actionSync => 'Eşitle';
+
+  @override
+  String get actionUninstall => 'Kaldır';
+
+  @override
+  String get actionUpdate => 'Güncelle';
+
+  @override
+  String get capAlbum => 'Albümler';
+
+  @override
+  String get capArtist => 'Sanatçılar';
+
+  @override
+  String get capDislike => 'Beğenmeme';
+
+  @override
+  String get capEditPlaylist => 'Liste Düzenleme';
+
+  @override
+  String get capFavorites => 'Favoriler';
+
+  @override
+  String get capHistory => 'Geçmiş';
+
+  @override
+  String get capLyrics => 'Şarkı Sözleri';
+
+  @override
+  String get capPlaybackStatus => 'Oynatma Durumu';
+
+  @override
+  String get capPlaylist => 'Çalma Listeleri';
+
+  @override
+  String get capRadio => 'Radyo';
+
+  @override
+  String get capScrobble => 'Scrobbling';
+
+  @override
+  String get capSimilar => 'Benzer';
+
+  @override
+  String get capSuggest => 'Öneriler';
+
+  @override
+  String get capTrackMenu => 'Parça Menüsü';
+
+  @override
+  String get navProfile => 'Profil';
+
+  @override
+  String get officialDiscordDesc => 'Dinlediğiniz şarkıyı Discord\'da gösterin';
+
+  @override
+  String get officialEmbyDesc => 'Bir Emby sunucusuna bağlanın';
+
+  @override
+  String get officialJellyfinDesc => 'Bir Jellyfin sunucusuna bağlanın';
+
+  @override
+  String get officialLastfmDesc => 'Dinlediklerinizi Last.fm\'e kaydedin';
+
+  @override
+  String get officialListenbrainzDesc =>
+      'ListenBrainz veya kendi sunucunuza scrobble gönderin';
+
+  @override
+  String get officialPlexDesc => 'Plex Media Server\'a bağlanın';
+
+  @override
+  String get officialSubsonicDesc =>
+      'Navidrome ve diğer Subsonic sunucularına bağlanın';
+
+  @override
+  String get officialWebdavDesc =>
+      'NAS, Nextcloud veya OpenList gibi WebDAV sunucularından müzik çalın';
+  @override
+  String get pluginAnyProgram => 'Herhangi bir yerel program';
+
+  @override
+  String get pluginAutoUpdate => 'Otomatik Güncelle';
+
+  @override
+  String get pluginAutoUpdateDetail =>
+      'Yeni sürümleri arka planda yükler. Yeni izin isteyen sürümler yine onayınızı gerektirir.';
+
+  @override
+  String get pluginAutoUpdateUnsupported =>
+      'Yalnızca GitHub\'dan yüklenen veya plugin.json içinde GitHub deposu belirtilen eklentiler için geçerlidir.';
+
+  @override
+  String get pluginCapabilitiesProvided => 'Sağlanan Özellikler';
+
+  @override
+  String get pluginCheckUpdate => 'Güncellemeleri Denetle';
+
+  @override
+  String get pluginChooseFolder => 'Klasör Seç';
+
+  @override
+  String get pluginComingSoon => 'Yakında';
+
+  @override
+  String get pluginDeleteEllipsis => 'Eklentiyi Sil…';
+
+  @override
+  String get pluginDevDocs => 'Eklenti Geliştirme Belgeleri ›';
+
+  @override
+  String get pluginDiagnostics => 'Tanılama';
+
+  @override
+  String get pluginDiagnosticsEmpty => 'Henüz tanılama kaydı yok';
+
+  @override
+  String get pluginDiagnosticsEmptySub =>
+      'Bu oturumdaki konsol çıktıları, yaşam döngüsü olayları ve çağrı sonuçları burada görünür';
+
+  @override
+  String get pluginDisable => 'Eklentiyi Devre Dışı Bırak';
+
+  @override
+  String get pluginDisabledBadge => 'Devre Dışı';
+
+  @override
+  String get pluginDisabledHint =>
+      'Eklenti devre dışı. Kullanmak için etkinleştirin';
+
+  @override
+  String get pluginEmptyHint => 'GitHub bağlantısıyla yükleyin';
+
+  @override
+  String get pluginEmptyTitle => 'Henüz eklenti yüklenmedi';
+
+  @override
+  String get pluginErrClosed => 'Eklenti kapatıldı';
+
+  @override
+  String get pluginErrEmptyLink => 'Lütfen bir bağlantı girin';
+
+  @override
+  String get pluginErrGithubRateLimit =>
+      'GitHub isteği geçici olarak reddetti (hız sınırı). Lütfen daha sonra tekrar deneyin';
+
+  @override
+  String get pluginErrInvalidLink => 'Geçersiz bağlantı';
+
+  @override
+  String get pluginErrInvalidZip =>
+      'İndirilen dosya geçerli bir .zip arşivi değil';
+
+  @override
+  String get pluginErrLoadTimeout => 'Yükleme zaman aşımına uğradı';
+
+  @override
+  String get pluginErrManifestIdLocal => 'id \"local\" ayrılmıştır';
+
+  @override
+  String get pluginErrManifestNoName => 'name alanı eksik';
+
+  @override
+  String get pluginErrManifestObject =>
+      'plugin.json bir JSON nesnesi olmalıdır';
+
+  @override
+  String get pluginErrNoManifestInLink =>
+      'Bu bağlantıda plugin.json bulunamadı';
+
+  @override
+  String get pluginErrOomDisabled =>
+      'Eklenti belleği tükendi ve devre dışı bırakıldı';
+
+  @override
+  String get pluginErrSyncOverlap =>
+      'Kaynak klasör yüklü eklenti diziniyle çakışıyor';
+
+  @override
+  String get pluginErrSyncSymlink =>
+      'Sembolik bağlantılı eklentilerin üzerine yazılamaz; eklentileri yeniden yükleyin';
+
+  @override
+  String get pluginErrTooLarge => 'Eklenti çok büyük (50 MB sınırını aşıyor)';
+
+  @override
+  String get pluginFind => 'Eklenti Bul';
+
+  @override
+  String get pluginGetIt => 'Al ›';
+
+  @override
+  String get pluginHasUpdate => 'Güncelleme';
+
+  @override
+  String get pluginInstallFromLink => 'Bağlantıdan Yükle';
+
+  @override
+  String get pluginInstallFromLinkHint => 'GitHub deposu, Release veya .zip';
+
+  @override
+  String get pluginInstallFromLocal => 'Yerel klasörden yükle…';
+
+  @override
+  String get pluginInstallFromZip => '.zip dosyasından yükle…';
+
+  @override
+  String get pluginInstallPlaceholder => 'github.com/sahip/depo';
+
+  @override
+  String get pluginInstallPrompt =>
+      'Bir GitHub deposu adresi\nveya eklenti indirme bağlantısı yapıştırın';
+
+  @override
+  String get pluginInstallSupportHint =>
+      'GitHub depoları, Release, plugin.json ve .zip bağlantıları desteklenir';
+
+  @override
+  String get pluginInstallTitle => 'Eklenti Yükle';
+
+  @override
+  String get pluginInstalling => 'Yükleniyor…';
+
+  @override
+  String get pluginLatestCode => 'En son kod';
+
+  @override
+  String get pluginLocalFolder => 'Yerel klasör';
+
+  @override
+  String get pluginLocalSourceMissingMessage =>
+      'Orijinal klasör taşınmış veya okunamıyor. Eşitlemek için yeni bir klasör seçin.';
+
+  @override
+  String get pluginLocalSourceMissingTitle => 'Yerel klasör bulunamadı';
+
+  @override
+  String get pluginLocalZip => 'Yerel .zip';
+
+  @override
+  String get pluginNextStep => 'İleri';
+
+  @override
+  String get pluginNotLoadedBadge => 'Yüklenmedi';
+
+  @override
+  String get pluginNotLoadedStatus => 'Eklenti yüklenemedi';
+
+  @override
+  String get pluginOnlyYourServer =>
+      'Yalnızca ayarlarda belirtilen sunucuya erişir';
+
+  @override
+  String get pluginOpenDir => 'Eklenti Klasörünü Aç';
+
+  @override
+  String get pluginPermAnyWebsite => 'Herhangi bir web sitesi';
+
+  @override
+  String get pluginPermAnyWebsiteDetail =>
+      'Herhangi bir web sitesine bağlanabilir';
+
+  @override
+  String get pluginPermAnyWebsiteFull => 'Herhangi bir web sitesine erişebilir';
+
+  @override
+  String get pluginPermIpc => 'Yerel uygulamalara bağlan';
+
+  @override
+  String get pluginPermNetwork => 'Ağ erişimi';
+
+  @override
+  String get pluginPermNoNetwork => 'Ağ erişimi yok';
+
+  @override
+  String get pluginPermNoNetworkDetail => 'Hiçbir web sitesine bağlanmaz';
+
+  @override
+  String get pluginPermPlayerLyrics => 'Geçerli şarkı sözlerini oku';
+
+  @override
+  String get pluginPermPlayerLyricsDetail =>
+      'Geçerli parçanın sözlerini ve çevirisini görebilir';
+
+  @override
+  String get pluginPermPlayerState => 'Oynatma durumunu oku';
+
+  @override
+  String get pluginPermPlayerStateDetail =>
+      'Geçerli parçayı, çal/duraklat durumunu ve konumu görebilir';
+
+  @override
+  String get pluginPermProcess => 'Yerel programları çalıştır';
+
+  @override
+  String get pluginPermProcessBadge => 'Ayrı izin gerekir';
+
+  @override
+  String get pluginPermSignInDetail =>
+      'Giriş sayfası açar ve giriş sonrası çerezleri okur';
+
+  @override
+  String get pluginPermStorage => 'Yerel depolama';
+
+  @override
+  String get pluginPermStorageDetail =>
+      'Ayarları, giriş durumunu ve önbelleği saklar';
+
+  @override
+  String get pluginPermissionsNeeded => 'Gerekli İzinler';
+
+  @override
+  String get pluginReading => 'Okunuyor…';
+
+  @override
+  String get pluginReload => 'Eklentileri Yeniden Yükle';
+
+  @override
+  String get pluginSectionAccount => 'Hesap';
+
+  @override
+  String get pluginSectionCapabilities => 'Özellikler';
+
+  @override
+  String get pluginSectionPermissions => 'İzinler';
+
+  @override
+  String get pluginSectionUpdates => 'Güncellemeler';
+
+  @override
+  String get pluginSettingsEllipsis => 'Eklenti Ayarları…';
+
+  @override
+  String get pluginSettingsTitle => 'Eklenti Ayarları';
+
+  @override
+  String get pluginSignInAccount => 'Giriş Yap';
+
+  @override
+  String get pluginSignInSyncHint =>
+      'Favorileri ve çalma listelerini eşitlemek için giriş yapın';
+
+  @override
+  String get pluginSyncLocal => 'Yerelden Eşitle';
+
+  @override
+  String get pluginSyncing => 'Eşitleniyor…';
+
+  @override
+  String get pluginTabInstalled => 'Yüklü';
+
+  @override
+  String get pluginTabOfficial => 'Resmi';
+
+  @override
+  String get pluginTestConnection => 'Bağlantıyı Test Et';
+
+  @override
+  String get pluginTestOk => 'Bağlandı';
+
+  @override
+  String get pluginTesting => 'Test ediliyor…';
+
+  @override
+  String get pluginThirdPartyHint =>
+      'Üçüncü taraf eklentiler kendi geliştiricileri tarafından sürdürülür';
+
+  @override
+  String get pluginTrustHint =>
+      'Yalnızca güvendiğiniz kaynaklardan eklenti yükleyin';
+
+  @override
+  String get pluginUninstallBtn => 'Eklentiyi Kaldır';
+
+  @override
+  String get pluginUninstallEllipsis => 'Eklentiyi Kaldır…';
+
+  @override
+  String get pluginUninstallMessage =>
+      'Eklenti ayarları ve giriş verileri de silinecektir';
+
+  @override
+  String get pluginYourServer => 'yapılandırdığınız sunucu';
+
+  @override
+  String get settingsPlugins => 'Eklentiler';
+
+  @override
+  String get sourceShowInFileManager => 'Dosya Yöneticisinde Göster';
+
+  @override
+  String get stateNone => 'Yok';
+
+  @override
+  String get statePleaseSelect => 'Seçin';
+
+  @override
+  String get stateSaved => 'Kaydedildi';
+
+  @override
+  String get stateSigningInShort => 'Giriş yapılıyor…';
 }

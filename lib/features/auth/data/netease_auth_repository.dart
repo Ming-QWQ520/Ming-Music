@@ -126,6 +126,64 @@ class NeteaseLevel {
   }
 }
 
+/// 收藏的专辑（/album/sublist 列表项，唱片架数据源）。
+class NeteaseUserAlbum {
+  const NeteaseUserAlbum({
+    required this.id,
+    required this.name,
+    required this.artist,
+    required this.coverUrl,
+    this.year = 0,
+    this.size = 0,
+  });
+
+  final int id;
+  final String name;
+  final String artist;
+  final String coverUrl;
+
+  /// 发行年份（publishTime 毫秒时间戳取年；未知为 0）
+  final int year;
+
+  /// 曲目数
+  final int size;
+
+  static NeteaseUserAlbum fromMap(Map<String, Object?> j) {
+    final Object? artists = j['artists'] ?? j['artist'];
+    String artist = '';
+    if (artists is List<Object?>) {
+      artist = artists
+          .whereType<Map<String, Object?>>()
+          .map((Map<String, Object?> a) => (a['name'] as String?) ?? '')
+          .where((String s) => s.isNotEmpty)
+          .join('/');
+    }
+    final num? publish = j['publishTime'] as num?;
+    final int year = publish != null
+        ? DateTime.fromMillisecondsSinceEpoch(publish.toInt()).year
+        : 0;
+    return NeteaseUserAlbum(
+      id: (j['id'] as num?)?.toInt() ?? 0,
+      name: (j['name'] as String?) ?? '',
+      artist: artist,
+      coverUrl: normalizeNeteaseUrl(
+        (j['picUrl'] as String?) ?? (j['coverImgUrl'] as String?),
+      ),
+      year: year,
+      size: (j['size'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  Map<String, Object?> toCacheMap() => <String, Object?>{
+    'id': id,
+    'name': name,
+    'artist': artist,
+    'picUrl': coverUrl,
+    'publishTime': year > 0 ? '$year' : '',
+    'size': size,
+  };
+}
+
 /// 歌单元信息（/user/playlist 列表项）
 class NeteaseUserPlaylist {
   const NeteaseUserPlaylist({
@@ -450,6 +508,32 @@ class NeteaseAuthRepository {
         .map(NeteaseUserPlaylist.fromMap)
         .where((NeteaseUserPlaylist p) => p.id != 0)
         .toList(growable: false);
+  }
+
+  /// 用户收藏的专辑（/album/sublist，唱片架数据源；第四十五批新增：
+  /// 与 Windows 端唱片书架/3D Coverflow 同源数据）。
+  /// 分页拉取全部页（每页 50，上限 500 防御）。
+  Future<List<NeteaseUserAlbum>> userAlbums(int uid) async {
+    final List<NeteaseUserAlbum> all = <NeteaseUserAlbum>[];
+    for (int offset = 0; offset < 500; offset += 50) {
+      final Map<String, Object?> res = await _api.get(
+        '/album/sublist',
+        <String, String>{'uid': '$uid', 'limit': '50', 'offset': '$offset'},
+        throwOnCode: false,
+      );
+      final Map<String, Object?> payload = apiPayload(res);
+      final Object? list = payload['albums'] ?? res['albums'];
+      if (list is! List<Object?>) break;
+      final List<NeteaseUserAlbum> page = list
+          .whereType<Map<String, Object?>>()
+          .map(NeteaseUserAlbum.fromMap)
+          .where((NeteaseUserAlbum a) => a.id != 0)
+          .toList(growable: false);
+      all.addAll(page);
+      // 不满一页 = 最后一页
+      if (page.length < 50) break;
+    }
+    return all;
   }
 
   // -------------------------------------------------------- profile detail

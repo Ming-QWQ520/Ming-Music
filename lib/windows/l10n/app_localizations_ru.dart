@@ -1361,4 +1361,728 @@ class AppLocalizationsRu extends AppLocalizations {
   String shortcutConflictUsedBy(String action) {
     return 'Занято: «$action»';
   }
+
+  @override
+  String mcpCopiedLabel(String label) {
+    return 'Скопировано: $label';
+  }
+
+  @override
+  String pluginAndYourServer(String hosts) {
+    return '$hosts, а также сервер из настроек';
+  }
+
+  @override
+  String pluginAutoUpdatedToast(String name, String version) {
+    return '«$name» обновлён до $version';
+  }
+
+  @override
+  String pluginCanAccessHosts(String hosts) {
+    return 'Доступ к $hosts';
+  }
+
+  @override
+  String pluginCanAccessHostsMore(String hosts, int count) {
+    return 'Доступ к $hosts (всего $count)';
+  }
+
+  @override
+  String pluginDisabledToast(String name) {
+    return '«$name» отключён';
+  }
+
+  @override
+  String pluginEnabledToast(String name) {
+    return '«$name» включён';
+  }
+
+  @override
+  String pluginErrDownloadHttp(int code) {
+    return 'Ошибка загрузки: HTTP $code';
+  }
+
+  @override
+  String pluginErrDownloadNetwork(String error) {
+    return 'Ошибка загрузки, проверьте сеть: $error';
+  }
+
+  @override
+  String pluginErrDuplicateId(String id) {
+    return 'Дублирующийся id плагина: $id';
+  }
+
+  @override
+  String pluginErrIdTaken(String id) {
+    return 'id $id уже занят';
+  }
+
+  @override
+  String pluginErrInvalidStreamUrl(String name) {
+    return '$name вернул некорректный URL потока';
+  }
+
+  @override
+  String pluginErrManifestIcon(String file) {
+    return 'icon «$file» должен быть файлом png, jpg или webp в папке плагина';
+  }
+
+  @override
+  String pluginErrManifestIdChars(String id) {
+    return 'id «$id» может содержать только строчные буквы, цифры и . _ -';
+  }
+
+  @override
+  String pluginErrManifestJson(String error) {
+    return 'plugin.json не является корректным JSON: $error';
+  }
+
+  @override
+  String pluginErrManifestMain(String file) {
+    return 'main «$file» должен быть файлом .js в папке плагина';
+  }
+
+  @override
+  String pluginErrManifestPlayer(String value) {
+    return 'permissions.player содержит неподдерживаемое значение \"$value\"; поддерживаются только \"state\" и \"lyrics\"';
+  }
+
+  @override
+  String pluginErrMinAppVersion(String required, String current) {
+    return 'Требуется MingMusic $required или новее (текущая: $current)';
+  }
+
+  @override
+  String pluginErrMinVersionSimple(String name, String version) {
+    return '$name требует MingMusic $version или новее';
+  }
+
+  @override
+  String pluginErrMissingEntry(String file) {
+    return 'Отсутствует входной файл $file';
+  }
+
+  @override
+  String pluginErrNoManifestDir(String dir) {
+    return '$dir: отсутствует plugin.json';
+  }
+
+  @override
+  String pluginErrNoManifestInPath(String path) {
+    return 'В $path нет plugin.json';
+  }
+
+  @override
+  String pluginErrNotArray(String name, String op) {
+    return '$name.$op вернул не массив';
+  }
+
+  @override
+  String pluginErrNotFoundUrl(String url) {
+    return 'Не найдено: $url';
+  }
+
+  @override
+  String pluginErrNotObject(String name, String op) {
+    return '$name.$op вернул не объект';
+  }
+
+  @override
+  String pluginErrOpTimeout(String op, int seconds) {
+    return 'Тайм-аут $op ($seconds с)';
+  }
+
+  @override
+  String pluginErrProcessExited(String name) {
+    return '$name: процесс плагина неожиданно завершился';
+  }
+
+  @override
+  String pluginErrRepoNotFound(String slug) {
+    return 'Репозиторий GitHub $slug не найден';
+  }
+
+  @override
+  String pluginErrStopped(String name) {
+    return '$name остановлен';
+  }
+
+  @override
+  String pluginErrSyncIdMismatch(String expected, String actual) {
+    return 'В папке плагин «$actual», ожидался «$expected»';
+  }
+
+  @override
+  String pluginErrTimeoutDisabled(int seconds) {
+    return 'Плагин не отвечал более $seconds с и был отключён';
+  }
+
+  @override
+  String pluginIdConflict(String name, String source) {
+    return '«$name» уже установлен из $source — это другой источник с тем же id. При замене его настройки, вход и выданные разрешения будут удалены.';
+  }
+
+  @override
+  String pluginIdConflictUnknown(String name) {
+    return '«$name» уже установлен с тем же id, но нельзя подтвердить, что он из того же источника. При замене его настройки, вход и выданные разрешения будут удалены.';
+  }
+
+  @override
+  String pluginInstallFailed(String error) {
+    return 'Ошибка установки: $error';
+  }
+
+  @override
+  String pluginInstalledToast(String name) {
+    return '«$name» установлен';
+  }
+
+  @override
+  String pluginInstalledVersion(String version) {
+    return 'Установлено $version';
+  }
+
+  @override
+  String pluginNeedSetting(String field) {
+    return 'Требуется $field';
+  }
+
+  @override
+  String pluginPermIpcDetail(String names) {
+    return 'Обменивается данными с другими приложениями на этом компьютере: $names';
+  }
+
+  @override
+  String pluginPermProcessDetail(String programs) {
+    return '$programs. По умолчанию выкл.; включается в настройках плагина';
+  }
+
+  @override
+  String pluginPublishedAgo(String ago) {
+    return ', опубликовано $ago';
+  }
+
+  @override
+  String pluginSyncedToast(String name) {
+    return '«$name» синхронизирован';
+  }
+
+  @override
+  String pluginUiFrom(String name) {
+    return 'От $name';
+  }
+
+  @override
+  String pluginUninstallTitle(String name) {
+    return 'Удалить «$name»?';
+  }
+
+  @override
+  String pluginUninstalled(String name) {
+    return '«$name» удалён';
+  }
+
+  @override
+  String pluginUpToDate(String name) {
+    return '«$name» — последняя версия';
+  }
+
+  @override
+  String pluginUpdateAvailable(String version) {
+    return 'Доступно обновление $version';
+  }
+
+  @override
+  String pluginUpdateCheckFailed(String error) {
+    return 'Не удалось проверить обновления: $error';
+  }
+
+  @override
+  String pluginUpdateFoundToast(String name, String version) {
+    return '«$name» можно обновить до $version';
+  }
+
+  @override
+  String pluginUpdatedToast(String name) {
+    return '«$name» обновлён';
+  }
+
+  @override
+  String pluginsLoadedToast(int count) {
+    return 'Загружено плагинов: $count';
+  }
+
+  @override
+  String stateSaveFailed(String error) {
+    return 'Ошибка сохранения: $error';
+  }
+
+  @override
+  String timeMonthsAgo(int count) {
+    return '$count мес. назад';
+  }
+
+  @override
+  String timeYearsAgo(int count) {
+    return '$count г. назад';
+  }
+
+  @override
+  String get pluginSourceNetease => 'Netease Cloud Music';
+
+  @override
+  String get playlistEditTitle => 'Edit playlist details';
+
+  @override
+  String get playlistEditCoverTap => 'Tap to change cover';
+
+  @override
+  String get playlistEditDescPlaceholder => 'Describe this playlist';
+
+  @override
+  String get actionSave => 'Save';
+
+  @override
+  String get toastPlaylistDescUpdated => 'Playlist description updated';
+
+  @override
+  String get toastPlaylistDescFailed =>
+      'Failed to update the description, try again later';
+
+  @override
+  String get toastPlaylistCoverUpdated => 'Playlist cover updated';
+
+  @override
+  String get toastPlaylistCoverFailed => 'Failed to update the cover';
+
+  @override
+  String get actionCopy => 'Копировать';
+
+  @override
+  String get actionDone => 'Готово';
+
+  @override
+  String get actionEnable => 'Включить';
+
+  @override
+  String get actionHide => 'Скрыть';
+
+  @override
+  String get actionInstall => 'Установить';
+
+  @override
+  String get actionManagePlugins => 'Управление плагинами';
+
+  @override
+  String get actionReload => 'Перезагрузить';
+
+  @override
+  String get actionReplace => 'Заменить';
+
+  @override
+  String get actionSaving => 'Сохранение…';
+
+  @override
+  String get actionShow => 'Показать';
+
+  @override
+  String get actionSync => 'Синхронизировать';
+
+  @override
+  String get actionUninstall => 'Удалить';
+
+  @override
+  String get actionUpdate => 'Обновить';
+
+  @override
+  String get capAlbum => 'Альбомы';
+
+  @override
+  String get capArtist => 'Исполнители';
+
+  @override
+  String get capDislike => 'Не интересно';
+
+  @override
+  String get capEditPlaylist => 'Редактирование плейлистов';
+
+  @override
+  String get capFavorites => 'Избранное';
+
+  @override
+  String get capHistory => 'История';
+
+  @override
+  String get capLyrics => 'Тексты';
+
+  @override
+  String get capPlaybackStatus => 'Состояние воспроизведения';
+
+  @override
+  String get capPlaylist => 'Плейлисты';
+
+  @override
+  String get capRadio => 'Радио';
+
+  @override
+  String get capScrobble => 'Скробблинг';
+
+  @override
+  String get capSimilar => 'Похожие';
+
+  @override
+  String get capSuggest => 'Подсказки';
+
+  @override
+  String get capTrackMenu => 'Меню трека';
+
+  @override
+  String get navProfile => 'Профиль';
+
+  @override
+  String get officialDiscordDesc => 'Показывает в Discord, что вы слушаете';
+
+  @override
+  String get officialEmbyDesc => 'Подключение к серверу Emby';
+
+  @override
+  String get officialJellyfinDesc => 'Подключение к серверу Jellyfin';
+
+  @override
+  String get officialLastfmDesc => 'Скробблинг прослушанного в Last.fm';
+
+  @override
+  String get officialListenbrainzDesc =>
+      'Скробблинг в ListenBrainz или на свой сервер';
+
+  @override
+  String get officialPlexDesc => 'Подключение к Plex Media Server';
+
+  @override
+  String get officialSubsonicDesc =>
+      'Подключение к Navidrome и серверам Subsonic';
+
+  @override
+  String get officialWebdavDesc =>
+      'Музыка с WebDAV-серверов: NAS, Nextcloud, OpenList и др.';
+  @override
+  String get pluginAnyProgram => 'Любая локальная программа';
+
+  @override
+  String get pluginAutoUpdate => 'Обновлять автоматически';
+
+  @override
+  String get pluginAutoUpdateDetail =>
+      'Устанавливает новые версии в фоне. Версии, запрашивающие новые разрешения, по-прежнему нужно подтвердить вручную.';
+
+  @override
+  String get pluginAutoUpdateUnsupported =>
+      'Доступно только для плагинов, установленных с GitHub или указавших репозиторий GitHub в plugin.json.';
+
+  @override
+  String get pluginCapabilitiesProvided => 'Предоставляемые возможности';
+
+  @override
+  String get pluginCheckUpdate => 'Проверить обновления';
+
+  @override
+  String get pluginChooseFolder => 'Выбрать папку';
+
+  @override
+  String get pluginComingSoon => 'Скоро';
+
+  @override
+  String get pluginDeleteEllipsis => 'Удалить плагин…';
+
+  @override
+  String get pluginDevDocs => 'Документация плагинов ›';
+
+  @override
+  String get pluginDiagnostics => 'Диагностика';
+
+  @override
+  String get pluginDiagnosticsEmpty => 'Диагностики пока нет';
+
+  @override
+  String get pluginDiagnosticsEmptySub =>
+      'Вывод консоли, события жизненного цикла и результаты вызовов за этот сеанс приложения появятся здесь';
+
+  @override
+  String get pluginDisable => 'Отключить плагин';
+
+  @override
+  String get pluginDisabledBadge => 'Отключён';
+
+  @override
+  String get pluginDisabledHint => 'Плагин отключён. Включите для применения';
+
+  @override
+  String get pluginEmptyHint => 'Поддерживаются ссылки GitHub';
+
+  @override
+  String get pluginEmptyTitle => 'Плагины не установлены';
+
+  @override
+  String get pluginErrClosed => 'Плагин закрыт';
+
+  @override
+  String get pluginErrEmptyLink => 'Введите ссылку';
+
+  @override
+  String get pluginErrGithubRateLimit =>
+      'GitHub временно отклонил запрос (превышен лимит). Попробуйте позже';
+
+  @override
+  String get pluginErrInvalidLink => 'Нераспознанная ссылка';
+
+  @override
+  String get pluginErrInvalidZip =>
+      'Скачанный файл не является корректным .zip';
+
+  @override
+  String get pluginErrLoadTimeout => 'Превышено время загрузки';
+
+  @override
+  String get pluginErrManifestIdLocal => 'id «local» зарезервирован';
+
+  @override
+  String get pluginErrManifestNoName => 'Отсутствует поле name';
+
+  @override
+  String get pluginErrManifestObject => 'plugin.json должен быть объектом JSON';
+
+  @override
+  String get pluginErrNoManifestInLink =>
+      'По этой ссылке не найден plugin.json';
+
+  @override
+  String get pluginErrOomDisabled =>
+      'Плагину не хватило памяти, он был отключён';
+
+  @override
+  String get pluginErrSyncOverlap =>
+      'Исходная папка пересекается с каталогом установленного плагина';
+
+  @override
+  String get pluginErrSyncSymlink =>
+      'Плагины по символической ссылке нельзя перезаписать; просто перезагрузите их';
+
+  @override
+  String get pluginErrTooLarge => 'Плагин слишком большой (более 50 МБ)';
+
+  @override
+  String get pluginFind => 'Найти плагины';
+
+  @override
+  String get pluginGetIt => 'Получить ›';
+
+  @override
+  String get pluginHasUpdate => 'Обновление';
+
+  @override
+  String get pluginInstallFromLink => 'Установить по ссылке';
+
+  @override
+  String get pluginInstallFromLinkHint =>
+      'Репозиторий GitHub, Release или .zip';
+
+  @override
+  String get pluginInstallFromLocal => 'Установить из локальной папки…';
+
+  @override
+  String get pluginInstallFromZip => 'Установить из .zip…';
+
+  @override
+  String get pluginInstallPlaceholder => 'github.com/автор/репозиторий';
+
+  @override
+  String get pluginInstallPrompt =>
+      'Вставьте URL репозитория GitHub\nили ссылку для скачивания плагина';
+
+  @override
+  String get pluginInstallSupportHint =>
+      'Поддерживаются репозитории GitHub, Releases, plugin.json и .zip';
+
+  @override
+  String get pluginInstallTitle => 'Установить плагин';
+
+  @override
+  String get pluginInstalling => 'Установка…';
+
+  @override
+  String get pluginLatestCode => 'Последний код';
+
+  @override
+  String get pluginLocalFolder => 'Локальная папка';
+
+  @override
+  String get pluginLocalSourceMissingMessage =>
+      'Исходная папка перемещена или недоступна. Выберите другую папку.';
+
+  @override
+  String get pluginLocalSourceMissingTitle => 'Локальная папка не найдена';
+
+  @override
+  String get pluginLocalZip => 'Локальный .zip';
+
+  @override
+  String get pluginNextStep => 'Далее';
+
+  @override
+  String get pluginNotLoadedBadge => 'Не загружен';
+
+  @override
+  String get pluginNotLoadedStatus => 'Плагин не загружен';
+
+  @override
+  String get pluginOnlyYourServer =>
+      'Доступ только к серверу, указанному в настройках';
+
+  @override
+  String get pluginOpenDir => 'Открыть папку плагинов';
+
+  @override
+  String get pluginPermAnyWebsite => 'Любые сайты';
+
+  @override
+  String get pluginPermAnyWebsiteDetail => 'Может подключаться к любым сайтам';
+
+  @override
+  String get pluginPermAnyWebsiteFull => 'Может обращаться к любым сайтам';
+
+  @override
+  String get pluginPermIpc => 'Подключение к локальным приложениям';
+
+  @override
+  String get pluginPermNetwork => 'Доступ к сети';
+
+  @override
+  String get pluginPermNoNetwork => 'Без доступа к сети';
+
+  @override
+  String get pluginPermNoNetworkDetail => 'Не подключается к сайтам';
+
+  @override
+  String get pluginPermPlayerLyrics => 'Чтение текущего текста песни';
+
+  @override
+  String get pluginPermPlayerLyricsDetail =>
+      'Может видеть текст песни и перевод текущего трека';
+
+  @override
+  String get pluginPermPlayerState => 'Чтение состояния воспроизведения';
+
+  @override
+  String get pluginPermPlayerStateDetail =>
+      'Может видеть текущий трек, состояние воспроизведения/паузы и позицию';
+
+  @override
+  String get pluginPermProcess => 'Запуск локальных программ';
+
+  @override
+  String get pluginPermProcessBadge => 'Требуется разрешение';
+
+  @override
+  String get pluginPermSignInDetail =>
+      'Открывает страницу входа и читает cookie после входа';
+
+  @override
+  String get pluginPermStorage => 'Хранение данных';
+
+  @override
+  String get pluginPermStorageDetail => 'Сохраняет настройки, сессию и кэш';
+
+  @override
+  String get pluginPermissionsNeeded => 'Требуемые разрешения';
+
+  @override
+  String get pluginReading => 'Чтение…';
+
+  @override
+  String get pluginReload => 'Перезагрузить плагины';
+
+  @override
+  String get pluginSectionAccount => 'Аккаунт';
+
+  @override
+  String get pluginSectionCapabilities => 'Возможности';
+
+  @override
+  String get pluginSectionPermissions => 'Разрешения';
+
+  @override
+  String get pluginSectionUpdates => 'Обновления';
+
+  @override
+  String get pluginSettingsEllipsis => 'Настройки плагина…';
+
+  @override
+  String get pluginSettingsTitle => 'Настройки плагина';
+
+  @override
+  String get pluginSignInAccount => 'Войти в аккаунт';
+
+  @override
+  String get pluginSignInSyncHint =>
+      'Войдите для синхронизации избранного и плейлистов';
+
+  @override
+  String get pluginSyncLocal => 'Синхронизировать локально';
+
+  @override
+  String get pluginSyncing => 'Синхронизация…';
+
+  @override
+  String get pluginTabInstalled => 'Установленные';
+
+  @override
+  String get pluginTabOfficial => 'Официальные';
+
+  @override
+  String get pluginTestConnection => 'Проверить подключение';
+
+  @override
+  String get pluginTestOk => 'Подключено';
+
+  @override
+  String get pluginTesting => 'Проверка…';
+
+  @override
+  String get pluginThirdPartyHint =>
+      'Сторонние плагины поддерживаются их авторами';
+
+  @override
+  String get pluginTrustHint =>
+      'Устанавливайте плагины только из надёжных источников';
+
+  @override
+  String get pluginUninstallBtn => 'Удалить плагин';
+
+  @override
+  String get pluginUninstallEllipsis => 'Удалить плагин…';
+
+  @override
+  String get pluginUninstallMessage =>
+      'Настройки и данные входа плагина будут удалены';
+
+  @override
+  String get pluginYourServer => 'ваш сервер';
+
+  @override
+  String get settingsPlugins => 'Плагины';
+
+  @override
+  String get sourceShowInFileManager => 'Показать в проводнике';
+
+  @override
+  String get stateNone => 'Нет';
+
+  @override
+  String get statePleaseSelect => 'Выберите';
+
+  @override
+  String get stateSaved => 'Сохранено';
+
+  @override
+  String get stateSigningInShort => 'Вход…';
 }

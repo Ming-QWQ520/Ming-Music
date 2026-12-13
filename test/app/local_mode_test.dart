@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ming_music/windows/data.dart';
 import 'package:ming_music/windows/music/models.dart' as m;
 import 'package:ming_music/windows/music/source.dart';
 import 'package:ming_music/windows/state.dart';
+import 'package:path/path.dart' as p;
 
 class _Remote extends Source {
   _Remote(String id, this.ops) : info = m.SourceInfo(id: id, name: id);
@@ -16,6 +19,18 @@ class _Remote extends Source {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('全新安装默认音乐源为网易云（第四十五批需求）', () {
+    // 清掉同套件内 setSource 写入的 prefs，模拟首启
+    final prefs = File(p.join(AppState.supportDir(), 'prefs.json'));
+    if (prefs.existsSync()) prefs.deleteSync();
+    final fresh = AppState();
+    addTearDown(fresh.dispose);
+    expect(fresh.chosenSource, 'netease');
+    // 源未注册时启动呈 pending（真实应用 main 同步 initSources 后立即就绪）
+    expect(fresh.pendingSource, isTrue);
+    expect(fresh.effectiveSourceId, 'netease');
+  });
 
   late AppState app;
   setUp(() {
@@ -121,7 +136,10 @@ void main() {
     expect(app.pendingSource, isTrue);
     expect(app.effectiveSourceId, 'missing');
 
+    // 测试名即语义：pluginsLoaded 也置 true 后离开 pending（第四十五批
+    // 恢复插件机制后 pendingSource 需等 sourcesLoaded && pluginsLoaded）
     app.sourcesLoaded = true;
+    app.pluginsLoaded = true;
     expect(app.pendingSource, isFalse);
     expect(app.effectiveSourceId, 'local');
     expect(app.localMode, isTrue);

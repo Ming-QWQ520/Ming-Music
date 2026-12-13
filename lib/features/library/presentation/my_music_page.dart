@@ -305,6 +305,8 @@ class _MyMusicPageState extends ConsumerState<MyMusicPage> {
             const SizedBox(height: 10),
             // 功能行：听歌排行榜
             const _RankRow(),
+            // 功能行：唱片架（第四十五批新增，收藏专辑 书架/3D流动）
+            const _ShelfRow(),
             // 歌单分组：宫格（创建+收藏连续排列，无收藏折叠栏）/ 列表（原折叠分组）
             // 需求修复（离线直显）：离线/校验失败时（loggedIn=false）若
             // 本地有缓存歌单，同样展示歌单区 —— 离线播放入口不再丢失
@@ -900,6 +902,65 @@ class _RankRow extends StatelessWidget {
                 ),
                 Text(
                   '本周 / 所有时间',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 19,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------- 唱片架入口
+
+/// 功能行：唱片架（Windows 端同款「唱片书架式图书馆」与「3D Coverflow」
+/// 双视图，第四十五批新增；进入后右上角图标切换 书架/流动）
+class _ShelfRow extends StatelessWidget {
+  const _ShelfRow();
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+      child: Material(
+        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => context.push('/record-shelf'),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: <Widget>[
+                Icon(
+                  Icons.album_rounded,
+                  size: 20,
+                  color: AppConstants.brandColor,
+                ),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Text(
+                    '唱片架',
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                Text(
+                  '书架 / 3D 流动',
                   style: TextStyle(
                     fontSize: 11,
                     color: theme.colorScheme.onSurfaceVariant,

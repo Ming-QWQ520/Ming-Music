@@ -173,6 +173,7 @@ class _LyricSettingsList extends ConsumerWidget {
             _ColorTile(
               label: '已唱颜色',
               value: cfg.yrcPlayed,
+              defaultValue: const Color(0xFFFFFFFF),
               onChanged: (Color c) => ref
                   .read(npSettingsProvider.notifier)
                   .setYrcColors(c, cfg.yrcUnplayed),
@@ -180,6 +181,7 @@ class _LyricSettingsList extends ConsumerWidget {
             _ColorTile(
               label: '未唱颜色',
               value: cfg.yrcUnplayed,
+              defaultValue: const Color(0x66FFFFFF),
               onChanged: (Color c) => ref
                   .read(npSettingsProvider.notifier)
                   .setYrcColors(cfg.yrcPlayed, c),
@@ -552,13 +554,21 @@ class _ColorTile extends StatelessWidget {
     required this.label,
     required this.value,
     required this.onChanged,
+    required this.defaultValue,
   });
 
   final String label;
   final Color value;
   final ValueChanged<Color> onChanged;
 
+  /// 恢复默认色（已唱=纯白，未唱=半透明白）。
+  final Color defaultValue;
+
   static const List<Color> _presets = <Color>[
+    // 第四十五批：默认未唱色（半透明白）入列可直接选回；
+    //「白色」与已唱色相同——未唱选它会让擦除对比度归零，
+    // 逐字效果视觉上「消失」，故另配「默认」按钮一键还原。
+    Color(0x66FFFFFF),
     Color(0xFFFFFFFF),
     Color(0xFFFA233B),
     Color(0xFFFFC53D),
@@ -588,6 +598,34 @@ class _ColorTile extends StatelessWidget {
               alignment: WrapAlignment.end,
               spacing: 10,
               children: <Widget>[
+                // 默认色一键还原（已唱=纯白，未唱=半透明白）
+                GestureDetector(
+                  onTap: () => onChanged(defaultValue),
+                  child: Container(
+                    height: 26,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(13),
+                      border: Border.all(
+                        color: value == defaultValue
+                            ? Colors.white
+                            : Colors.white24,
+                        width: value == defaultValue ? 2.4 : 1,
+                      ),
+                    ),
+                    child: Text(
+                      '默认',
+                      style: TextStyle(
+                        color: value == defaultValue
+                            ? Colors.white
+                            : Colors.white.withValues(alpha: 0.55),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ),
                 for (final Color c in _presets)
                   GestureDetector(
                     onTap: () => onChanged(c),
@@ -598,8 +636,10 @@ class _ColorTile extends StatelessWidget {
                         color: c,
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: value == c ? Colors.white : Colors.white24,
-                          width: value == c ? 2.4 : 1,
+                          color: c.alpha < 0xFF
+                              ? Colors.white24
+                              : (value == c ? Colors.white : Colors.white24),
+                          width: value == c && c.alpha >= 0xFF ? 2.4 : 1,
                         ),
                       ),
                     ),

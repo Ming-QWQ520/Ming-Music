@@ -12,6 +12,7 @@ import 'pages/album.dart';
 import 'pages/coverflow.dart';
 import 'pages/library.dart';
 import 'pages/now_playing.dart';
+import 'pages/plugin_dialog_layer.dart';
 import 'pages/source_ui.dart' show SourceIcon;
 import 'pages/profile.dart';
 import 'pages/remote.dart';
@@ -302,6 +303,9 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
             ),
           ),
           Positioned.fill(child: NowPlayingHost(controller: _npController)),
+          // Plugin dialogs live in the Shell rather than in the root Overlay:
+          // app dialogs opened as overlay entries stay above them instead of being removed or replaced.
+          const Positioned.fill(child: PluginDialogLayer()),
           const Positioned.fill(child: SignInPromptLayer()),
           // Toasts sit at the bottom, 12 above the player bar, centered in the page area like the player bar:
           // floating player bar bottom 16 + height 64; on Now Playing the bar's bottom is 32 + height 72.
@@ -765,22 +769,20 @@ class Rail extends StatelessWidget {
           Positioned.fill(
             child: Column(
               children: [
-                const SizedBox(height: 48),
-                // 需求：左侧导航栏品牌图标改为本项目自带圆角的 App 图标
-                //（assets/icon/app_icon.png，与 Android 端同一张），
+                // 需求：品牌 logo 显示在左侧最顶部（贴窗口上沿，不再留 48px
+                // 顶部空隙）；图标为本项目自带圆角的 App 图标
+                //（assets/icon/app_icon.png，与 Android 端同一张，资产
+                // 本身带圆角，无需 ClipRRect 二次裁剪），
                 // 不再使用 YesPlayMusic 椭圆 logo 的着色渲染。
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: Image.asset(
-                    'assets/icon/app_icon.png',
-                    width: 40,
-                    height: 40,
-                    filterQuality: FilterQuality.medium,
-                    gaplessPlayback: true,
-                    excludeFromSemantics: true,
-                  ),
+                Image.asset(
+                  'assets/icon/app_icon.png',
+                  width: 40,
+                  height: 40,
+                  filterQuality: FilterQuality.medium,
+                  gaplessPlayback: true,
+                  excludeFromSemantics: true,
                 ),
-                const SizedBox(height: 28),
+                const SizedBox(height: 20),
                 // Hidden when the current source provides no home or Discover (local mode has neither)
                 if (app.hasHome) ...[
                   _NavBtn(

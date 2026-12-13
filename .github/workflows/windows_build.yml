@@ -50,25 +50,24 @@ jobs:
       - name: Run tests
         run: flutter test
 
-      # 产物口径校验：Windows 端并入主工程 + 直连 API + 无插件/遥测/MCP 残留
-      - name: Verify merged source layout & clean plugin/MCP/telemetry state
+      # 产物口径校验：Windows 端并入主工程 + 直连 API + 插件机制已恢复
+      #（第四十五批：MCP/遥测仍保持移除）
+      - name: Verify merged source layout & plugin engine state
         run: |
           grep -q 'sdk: \^3.14.0' pubspec.yaml || { echo "::error::sdk constraint not updated"; exit 1; }
           grep -q "set(BINARY_NAME \"ming_music\")" windows/CMakeLists.txt || { echo "::error::BINARY_NAME not rebranded"; exit 1; }
           test -f lib/windows/netease/netease_source.dart || { echo "::error::native netease source missing"; exit 1; }
           grep -q "musicapi.mingqwq.top" lib/windows/netease/netease_client.dart || { echo "::error::API domain not wired"; exit 1; }
-          test ! -e lib/windows/plugin || { echo "::error::plugin engine must be removed"; exit 1; }
+          # 第四十五批：YesPlayMusic 原版插件机制恢复（适配插件生态）
+          test -f lib/windows/plugin/plugin_source.dart || { echo "::error::plugin engine missing (must be restored)"; exit 1; }
+          test -f lib/windows/plugin/qjs.dart || { echo "::error::QuickJS bindings missing"; exit 1; }
+          test -f native/quickjs/quickjs-amalgam.c || { echo "::error::QuickJS native sources missing"; exit 1; }
+          grep -q "ming_qjs" hook/build.dart || { echo "::error::qjs native library not built"; exit 1; }
+          # MCP / 遥测仍然保持移除
           test ! -e lib/windows/mcp || { echo "::error::MCP server must be removed"; exit 1; }
           test ! -e lib/windows/analytics.dart || { echo "::error::telemetry must be removed"; exit 1; }
-          test ! -e assets/bundled-plugins || { echo "::error::bundled plugins must be removed"; exit 1; }
-          # 只检查代码行：注释里的历史说明不算残留
-          LEFT=$(grep -rniE "quickjs|ypm-plugin" lib/windows hook 2>/dev/null \
-            | grep -vE ':[0-9]+:\s*//' | grep -vE '\.arb' || true)
-          if [ -n "$LEFT" ]; then
-            echo "::error::leftover QuickJS / external plugin references"
-            echo "$LEFT"
-            exit 1
-          fi
+          # 随包不内置任何插件（内置网易云为 Dart 原生源；插件走用户目录安装）
+          test ! -e assets/bundled-plugins || { echo "::error::no bundled plugins expected (built-in netease is native)"; exit 1; }
           echo "Merged layout OK"
 
   build:

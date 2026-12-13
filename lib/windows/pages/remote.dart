@@ -1624,6 +1624,7 @@ class RemotePlaylistPage extends StatelessWidget {
           data: PlaylistData(
             name: p.name,
             owner: p.owner,
+            ownerAvatar: p.ownerAvatar,
             description: p.description,
             cover: p.imageUrl,
             count: p.trackCount,

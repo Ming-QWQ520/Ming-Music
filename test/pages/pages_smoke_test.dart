@@ -98,6 +98,9 @@ void main() {
 
   setUp(() {
     app = AppState();
+    // 默认来源已改为网易云（#6）；本套件验证本地模式 UI 行为，
+    // 显式切回本地（与旧默认行为等价）。
+    app.setSource('local');
     app.clearQueue();
   });
   tearDown(() => app.dispose());
@@ -129,12 +132,9 @@ void main() {
     );
     expect(logo, findsOneWidget);
     expect(find.ancestor(of: logo, matching: find.byType(Tap)), findsNothing);
-    expect(
-      t.getSize(
-        find.ancestor(of: logo, matching: find.byType(ClipRRect)).first,
-      ),
-      const Size(40, 40),
-    );
+    // 第四十五批：品牌 logo 贴左侧导航最顶部（无 ClipRRect —— 资产
+    // 自带圆角），图标自身即 40×40。
+    expect(t.getSize(logo), const Size(40, 40));
 
     final before = app.path;
     await t.tap(logo);

@@ -145,6 +145,8 @@ Json playlist(Object? x, [String userId = '']) {
     'imageUrl': image(j['coverImgUrl'] ?? j['picUrl']),
     'description': '${j['description'] ?? ''}',
     'owner': '${creator['nickname'] ?? ''}',
+    // 创建者头像（需求：歌单详情正确渲染创建者头像；缺失时空串回退首字圆标）
+    'ownerAvatar': image(creator['avatarUrl'] ?? j['creatorAvatarUrl']),
     'trackCount': j['trackCount'] is num
         ? (j['trackCount'] as num).toInt()
         : j['tracks'] is List

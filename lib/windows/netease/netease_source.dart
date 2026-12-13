@@ -13,6 +13,7 @@
 library;
 
 import 'dart:async';
+import 'dart:io';
 
 import '../music/models.dart' as m;
 import '../music/source.dart';
@@ -183,6 +184,7 @@ class NeteaseSource extends Source {
     'removeFromPlaylist',
     'createPlaylist',
     'renamePlaylist',
+    'savePlaylist',
     'deletePlaylist',
     'lyrics',
     'stream',
@@ -880,6 +882,62 @@ class NeteaseSource extends Source {
     await client.getJson('/playlist/name/update', {'id': id, 'name': name});
   }
 
+  /// 更新歌单描述（/playlist/desc/update）：与 Android 端
+  /// `playlistDescUpdate` 同端点同参数。
+  Future<void> updatePlaylistDesc(String id, String desc) async {
+    await _requireAccount();
+    await client.postJson('/playlist/desc/update', {
+      'id': id,
+      'desc': desc,
+    });
+  }
+
+  /// 更新歌单封面（/playlist/cover/update，multipart imgFile）：与 Android
+  /// 端 `playlistCoverUpdate` 同实现——query 带 id/imgSize=300/cookie，
+  /// 文件走手写 multipart 部件；业务码非 200 抛失败。
+  Future<void> updatePlaylistCover(String id, String imagePath) async {
+    await _requireAccount();
+    final file = File(imagePath);
+    if (!await file.exists()) {
+      throw const api.NeteaseApiException(
+        SourceErrorKind.failed,
+        '封面图片不存在，请重新选择',
+      );
+    }
+    final bytes = await file.readAsBytes();
+    // 文件名仅用于 multipart 头（服务端按 Content-Type 识别格式）；
+    // 反斜杠路径统一按 / 切尾段（与 Android 端一致）
+    final fileName = imagePath.replaceAll('\\', '/').split('/').last;
+    final j = await client.postMultipart(
+      '/playlist/cover/update',
+      fields: {'id': id, 'imgSize': '300'},
+      fileField: 'imgFile',
+      fileName: fileName,
+      bytes: bytes,
+    );
+    final code = j['code'];
+    if (code is int && code != 200) {
+      throw api.NeteaseApiException(
+        SourceErrorKind.failed,
+        '封面更新失败（$code）：请检查图片格式与大小',
+        code: code,
+      );
+    }
+  }
+
+  /// 收藏（[on]=true）/取消收藏歌单（/playlist/subscribe）：与 Android 端
+  /// `playlistSubscribe` 同端点同参数（t=1 收藏 / t=2 取消）。
+  @override
+  Future<void> savePlaylist(String id, bool on) async {
+    await _requireAccount();
+    final pid = int.tryParse(id);
+    if (pid == null || pid <= 0) return;
+    await client.postJson('/playlist/subscribe', {
+      't': on ? '1' : '2',
+      'id': '$pid',
+    });
+  }
+
   @override
   Future<void> deletePlaylist(String id) async {
     await _requireAccount();
@@ -1050,27 +1108,48 @@ class NeteaseSource extends Source {
       ..remove('likedAt');
   }
 
-  // ───── 听歌打卡（与 Android 端对齐） ─────
+  // ───── 听歌上报（与 Android 端对齐，由 PlayStatTracker 驱动） ─────
+  //（旧版 Last.fm 阈值式 scrobble 重写已移除：播满一半/4 分钟再报与
+  //  Android 开播 2.5s 打卡叠加会造成服务端重复计数；现在 /scrobble 只由
+  //  开播 2.5s 打卡触发一次，听歌足迹走 /scrobble/v1。）
 
-  /// 听歌打卡（/scrobble）：与 Android 端（netease_repository.dart）同一端点、
-  /// 同一参数语义——id/sourceid 缺省回退歌曲自身 id，time 为实际收听秒数；
-  /// 服务端同时计入「听歌排行」与「最近播放」。未登录或非数字曲目（本地
-  /// 文件等）静默跳过，不影响播放。
-  @override
-  Future<void> scrobble(
-    m.Track track, {
-    required DateTime startedAt,
-    required int playedMs,
-  }) async {
-    final id = int.tryParse(track.id);
-    if (id == null || id <= 0) return;
+  /// ① 最近播放/听歌排行打卡（/scrobble）：Android 端
+  /// `_reportRecentScrobble` 同端点同参数——id/sourceid 缺省回退歌曲自身
+  /// id，time 为实际收听秒数。未登录或非数字曲目静默跳过，不影响播放。
+  Future<void> recentScrobble(int id, int timeSec) async {
+    if (id <= 0) return;
     if (!hasSession) return;
-    final time = (playedMs / 1000).round();
-    if (time <= 0) return;
+    if (timeSec <= 0) return;
     await client.getJson('/scrobble', {
       'id': '$id',
       'sourceid': '$id',
-      'time': '$time',
+      'time': '$timeSec',
+    });
+  }
+
+  /// ② 听歌时长上报（/scrobble/v1，NCBL clientlog PLV/PLD → 听歌足迹）：
+  /// Android 端 `scrobbleV1` 同参数语义——0/空值字段全部省略，isAutoNext
+  /// =true 才携带；手动切歌 time=实际秒数，自然播完=完整时长。
+  Future<void> scrobbleV1Report({
+    required int id,
+    required int timeSec,
+    int? sourceId,
+    String? song,
+    String? artist,
+    int? total,
+    bool isAutoNext = false,
+  }) async {
+    if (id <= 0) return;
+    if (!hasSession) return;
+    if (timeSec <= 0) return;
+    await client.getJson('/scrobble/v1', {
+      'id': '$id',
+      'time': '$timeSec',
+      if (sourceId != null && sourceId > 0) 'sourceid': '$sourceId',
+      if (song != null && song.isNotEmpty) 'song': song,
+      if (artist != null && artist.isNotEmpty) 'artist': artist,
+      if (total != null && total > 0) 'total': '$total',
+      if (isAutoNext) 'isAutoNext': 'true',
     });
   }
 

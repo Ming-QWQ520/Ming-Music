@@ -14,6 +14,11 @@ import 'package:ming_music/windows/ui.dart';
 import 'pages_smoke_test.dart' show prepareEnv;
 
 class _LibraryApp extends AppState {
+  // 默认来源已改为网易云（#6）；本套件测本地音乐库 UI，显式切回本地。
+  _LibraryApp() {
+    setSource('local');
+  }
+
   @override
   final SourceLibrary library = SourceLibrary();
 }

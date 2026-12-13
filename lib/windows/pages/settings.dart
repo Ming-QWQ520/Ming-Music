@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:file_selector/file_selector.dart';
+import 'package:path/path.dart' as p;
 
 import '../l10n/l10n.dart';
 import '../log.dart';
@@ -19,10 +20,26 @@ import '../version.dart';
 import '../theme.dart';
 import '../ui.dart';
 import 'common.dart';
+import 'plugin_diagnostics.dart';
+import 'plugin_install.dart';
+import 'plugin_settings.dart';
+import 'plugin_ui.dart'
+    show
+        OfficialPlugin,
+        PluginIcon,
+        hostsText,
+        missingServer,
+        officialPlugins,
+        pluginIconPath,
+        pluginTr,
+        versionLabel;
+import '../plugin/installer.dart' show InstallError;
+import '../plugin/manifest.dart';
+import '../plugin/plugin_source.dart';
 import 'source_ui.dart';
 
 /// Category tabs on the Settings page.
-enum SettingsTab { general, shortcuts, sources, about }
+enum SettingsTab { general, shortcuts, sources, plugins, about }
 
 // Changing the theme rebuilds the whole tree, so the selected category lives outside
 final _nav = ValueNotifier(SettingsTab.general);
@@ -35,6 +52,10 @@ void openSettings(AppState app, [SettingsTab tab = SettingsTab.general]) {
 
 /// Opens the "Plugins" category of Settings (used by "Add music source" in the empty library).
 void openSourceSettings(AppState app) => openSettings(app, SettingsTab.sources);
+
+/// Opens the "Plugins" category of Settings (from "Add music source" and
+/// the source switcher's manage row).
+void openPluginSettings(AppState app) => openSettings(app, SettingsTab.plugins);
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({
@@ -91,6 +112,7 @@ class _SettingsPageState extends State<SettingsPage> {
       (SettingsTab.general, 'gear', l.settingsGeneral),
       (SettingsTab.shortcuts, 'keyboard', l.settingsShortcuts),
       (SettingsTab.sources, 'plugin', l.sourceMusicSource),
+      (SettingsTab.plugins, 'plugin', l.settingsPlugins),
       (SettingsTab.about, 'info', l.settingsAbout),
     ];
     final currentNav = _nav.value;
@@ -189,6 +211,9 @@ class _SettingsPageState extends State<SettingsPage> {
                     supportsMediaKeys:
                         widget._supportsMediaKeys ??
                         MediaSession.supportsMediaKeys,
+                  ),
+                  SettingsTab.plugins => const _PluginsTab(
+                    key: ValueKey('plugins'),
                   ),
                   SettingsTab.sources => const _SourcesTab(
                     key: ValueKey('sources'),
@@ -1782,8 +1807,8 @@ class _SourceCard extends StatelessWidget {
   const _SourceCard({
     required this.icon,
     required this.name,
-    required this.author,
     required this.status,
+    this.author = '',
     this.badges = const [],
     this.description = '',
     this.onSettings,
@@ -1893,8 +1918,8 @@ class _SourcesTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cards = <Widget>[
-      const _LocalCard(),
       if (context.app.netease != null) const _NeteaseCard(),
+      const _LocalCard(),
     ];
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 1048),
@@ -1923,13 +1948,6 @@ class _SourcesTab extends StatelessWidget {
                 ),
               ),
             ],
-            const SizedBox(height: 24),
-            tx(
-              'Windows 端音乐源直接内置（对接 musicapi.mingqwq.top，与 Android 端一致）；不再支持外部插件。',
-              13,
-              w: w500,
-              c: P.faint,
-            ),
           ],
         ),
       ),
@@ -1955,7 +1973,6 @@ class _NeteaseCard extends StatelessWidget {
         UiBadge(l.sourceBuiltIn),
         if (isCurrent) UiBadge(l.sourceInUse, accented: true),
       ],
-      author: 'musicapi.mingqwq.top',
       description: '网易云曲库、歌单、云盘、歌词、评论与扫码登录；与 Android 端使用同一 API。',
       status: (
         icon: account == null ? 'user' : 'check-circle',
@@ -2077,3 +2094,817 @@ Future<void> _saveSourceSetting(Source s, Map<String, String> values) async {
     await s.setSetting(e.key, e.value);
   }
 }
+
+// ───────────── 插件页签（YesPlayMusic 原版插件机制，第四十五批恢复） ─────────────
+
+// ───────────── Plugin settings page (Sketch final "v31 / 设置 · 插件（卡片）") ─────────────
+
+const _docsUrl =
+    'https://github.com/Ming-QWQ520/Ming-Music/blob/main/docs/yesplaymusic/docs/plugins.md';
+const _findPluginsUrl =
+    'https://github.com/search?q=topic%3Ayesplaymusic-plugin&type=repositories';
+
+void _openPluginsDir() {
+  final dir = AppState.pluginsDir();
+  Directory(dir).createSync(recursive: true);
+  openExternal(dir);
+}
+
+/// "Check for updates" in a plugin's menu: reports the result in a toast; a new version shows on the card.
+Future<void> _checkPluginUpdate(AppState app, String id, String name) async {
+  try {
+    final v = await app.checkPluginUpdate(id);
+    showToast(
+      v == null
+          ? L.pluginUpToDate(name)
+          : L.pluginUpdateFoundToast(name, versionLabel(v)),
+    );
+  } on InstallError catch (e) {
+    showToast(L.pluginUpdateCheckFailed(e.message));
+  }
+}
+
+Future<void> _reloadPlugins(AppState app) async {
+  await app.loadPlugins();
+  showToast(L.pluginsLoadedToast(app.plugins.length));
+}
+
+Future<void> _uninstall(
+  BuildContext context,
+  String id,
+  String name,
+  String dir,
+) async {
+  final app = context.appRead;
+  final l = context.l10n;
+  final ok = await confirmAction(
+    context,
+    icon: 'trash',
+    title: l.pluginUninstallTitle(name),
+    message: l.pluginUninstallMessage,
+    action: l.actionUninstall,
+    danger: true,
+  );
+  if (!ok) return;
+  await app.uninstallPlugin(id, dir);
+  showToast(L.pluginUninstalled(name));
+}
+
+class _PluginsTab extends StatefulWidget {
+  const _PluginsTab({super.key});
+
+  @override
+  State<_PluginsTab> createState() => _PluginsTabState();
+}
+
+class _PluginsTabState extends State<_PluginsTab> {
+  /// false: installed; true: official plugins.
+  bool _official = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.appRead.checkPluginUpdates();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.app;
+    final cards = <Widget>[
+      for (final s in app.plugins) _RunningCard(plugin: s),
+      for (final e in app.disabledPlugins.entries)
+        _DisabledCard(dir: e.key, manifest: e.value),
+      for (final e in app.pluginErrors.entries)
+        _FailedCard(dir: e.key, reason: e.value),
+      if (app.plugins.isEmpty &&
+          app.disabledPlugins.isEmpty &&
+          app.pluginErrors.isEmpty)
+        const _EmptyCard(),
+    ];
+    final installed =
+        app.plugins.length +
+        app.disabledPlugins.length +
+        app.pluginErrors.length;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 1048),
+      child: FadeIn(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                tx(context.l10n.settingsPlugins, 20, w: w700, f: F.semi),
+                const Spacer(),
+                Btn(
+                  label: context.l10n.pluginFind,
+                  icon: 'search',
+                  size: BtnSize.m,
+                  onTap: () => openExternal(_findPluginsUrl),
+                ),
+                const SizedBox(width: 8),
+                Btn(
+                  label: context.l10n.pluginInstallTitle,
+                  size: BtnSize.m,
+                  kind: BtnKind.primary,
+                  onTap: () => showInstallPlugin(context),
+                ),
+              ],
+            ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                _TextTab(
+                  label: context.l10n.pluginTabInstalled,
+                  count: installed,
+                  selected: !_official,
+                  onTap: () => setState(() => _official = false),
+                ),
+                const SizedBox(width: 32),
+                _TextTab(
+                  label: context.l10n.pluginTabOfficial,
+                  count: officialPlugins.length,
+                  selected: _official,
+                  onTap: () => setState(() => _official = true),
+                ),
+                const Spacer(),
+                Btn(
+                  label: context.l10n.pluginOpenDir,
+                  icon: 'folder',
+                  size: BtnSize.s,
+                  onTap: _openPluginsDir,
+                ),
+                const SizedBox(width: 8),
+                Btn(
+                  label: context.l10n.actionReload,
+                  icon: 'refresh',
+                  size: BtnSize.s,
+                  onTap: () => _reloadPlugins(app),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            if (_official)
+              const _OfficialGrid()
+            else
+              for (var i = 0; i < cards.length; i += 2) ...[
+                if (i > 0) const SizedBox(height: 16),
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(child: cards[i]),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: i + 1 < cards.length
+                            ? cards[i + 1]
+                            : const SizedBox.shrink(),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            const SizedBox(height: 24),
+            Row(
+              children: [
+                tx(context.l10n.pluginThirdPartyHint, 13, w: w500, c: P.faint),
+                const SizedBox(width: 12),
+                Tap(
+                  onTap: () => openExternal(_docsUrl),
+                  builder: (_, h, _) => tx(
+                    context.l10n.pluginDevDocs,
+                    13,
+                    w: w600,
+                    c: h ? P.ink : accent,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "Installed / Official plugins" text tab followed by a count.
+class _TextTab extends StatelessWidget {
+  const _TextTab({
+    required this.label,
+    required this.count,
+    required this.selected,
+    required this.onTap,
+  });
+  final String label;
+  final int count;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tap(
+      onTap: onTap,
+      builder: (_, h, _) {
+        final c = selected || h ? P.ink : (P.dark ? wa(0.4) : ba(0.4));
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            tx(label, 20, w: w700, f: F.semi, c: c),
+            const SizedBox(width: 6),
+            tx('$count', 13, w: w600, c: selected ? P.faint : c, tnum: true),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Official plugins: three per row, the last one is "Install from link".
+class _OfficialGrid extends StatelessWidget {
+  const _OfficialGrid();
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.app;
+    final ids = {
+      for (final s in app.plugins) s.id,
+      for (final m in app.disabledPlugins.values) m.id,
+    };
+    final cards = <Widget>[
+      for (final o in officialPlugins)
+        _OfficialCard(plugin: o, installed: ids.contains(o.id)),
+      const _LinkInstallCard(),
+    ];
+    return Column(
+      children: [
+        for (var i = 0; i < cards.length; i += 3) ...[
+          if (i > 0) const SizedBox(height: 16),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var j = i; j < i + 3; j++) ...[
+                  if (j > i) const SizedBox(width: 16),
+                  Expanded(
+                    child: j < cards.length
+                        ? cards[j]
+                        : const SizedBox.shrink(),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _OfficialCard extends StatelessWidget {
+  const _OfficialCard({required this.plugin, required this.installed});
+  final OfficialPlugin plugin;
+  final bool installed;
+
+  @override
+  Widget build(BuildContext context) {
+    final o = plugin;
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: squircle(24, color: P.surface),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              PluginIcon(id: o.id, name: o.name, bundled: true),
+              const Spacer(),
+              if (installed)
+                SizedBox(
+                  height: 32,
+                  child: Row(
+                    children: [
+                      Ico('check', size: 16, color: P.faint),
+                      const SizedBox(width: 4),
+                      tx(
+                        context.l10n.pluginTabInstalled,
+                        13,
+                        w: w500,
+                        c: P.faint,
+                      ),
+                    ],
+                  ),
+                )
+              else
+                Btn(
+                  label: context.l10n.actionInstall,
+                  size: BtnSize.s,
+                  kind: BtnKind.primary,
+                  enabled: o.link.isNotEmpty,
+                  tip: o.link.isEmpty ? context.l10n.pluginComingSoon : null,
+                  onTap: () => showInstallPlugin(context, link: o.link),
+                ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          tx(o.name, 16, w: w600),
+          const SizedBox(height: 4),
+          tx(o.descOf(context.l10n), 13, w: w500, c: P.faint),
+        ],
+      ),
+    );
+  }
+}
+
+class _LinkInstallCard extends StatelessWidget {
+  const _LinkInstallCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Tap(
+      onTap: () => showInstallPlugin(context),
+      builder: (_, h, p) => PressScale(
+        pressed: p,
+        child: AnimatedContainer(
+          duration: fast,
+          padding: const EdgeInsets.all(24),
+          decoration: squircle(
+            24,
+            color: h ? P.surface : null,
+            side: BorderSide(color: P.dark ? wa(0.12) : ba(0.12)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: P.dark ? wa(0.08) : ba(0.06),
+                  shape: BoxShape.circle,
+                ),
+                child: Ico('link', size: 24),
+              ),
+              const SizedBox(height: 20),
+              tx(context.l10n.pluginInstallFromLink, 16, w: w600),
+              const SizedBox(height: 4),
+              tx(
+                context.l10n.pluginInstallFromLinkHint,
+                13,
+                w: w500,
+                c: P.faint,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PluginCard extends StatelessWidget {
+  const _PluginCard({
+    required this.icon,
+    required this.name,
+    required this.author,
+    required this.status,
+    this.badges = const [],
+    this.dim = false,
+    this.description = '',
+    this.error,
+    this.actions = const [],
+    this.onSettings,
+    this.menu,
+  });
+  final Widget icon;
+  final String name, author, description;
+  final List<Widget> badges;
+  final bool dim;
+  final String? error;
+  final _Status status;
+  final List<Widget> actions;
+  final VoidCallback? onSettings;
+  final MenuSpec Function()? menu;
+
+  @override
+  Widget build(BuildContext context) {
+    final sc = status.color ?? P.faint;
+    return Container(
+      decoration: squircle(24, color: P.surface),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    icon,
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Flexible(
+                                child: tx(
+                                  name,
+                                  16,
+                                  w: w700,
+                                  c: dim ? P.muted : P.ink,
+                                ),
+                              ),
+                              for (final b in badges) ...[
+                                const SizedBox(width: 6),
+                                b,
+                              ],
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          tx(author, 13, w: w500, c: P.faint),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                if (description.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  CjkText(
+                    description,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: ts(13, w: w500, c: P.muted, h: 20 / 13),
+                  ),
+                ],
+                if (error != null) ...[
+                  const SizedBox(height: 16),
+                  CjkText(
+                    error!,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: ts(13, w: w500, c: errorColor, h: 20 / 13),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const Spacer(),
+          Container(height: 1, color: P.dark ? wa(0.06) : P.line),
+          SizedBox(
+            height: 56,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Row(
+                children: [
+                  Ico(status.icon, size: 16, color: sc),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: tx(status.text, 13, w: w500, c: sc),
+                  ),
+                  for (final a in actions) ...[a, const SizedBox(width: 8)],
+                  if (onSettings != null) ...[
+                    Btn(
+                      label: context.l10n.navSettings,
+                      icon: 'gear',
+                      size: BtnSize.s,
+                      onTap: onSettings,
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  if (menu != null)
+                    Builder(
+                      builder: (ctx) => IconBtn(
+                        'more',
+                        size: BtnSize.s,
+                        tip: context.l10n.actionMore,
+                        onTap: () => menuBelow(ctx, menu!()),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RunningCard extends StatelessWidget {
+  const _RunningCard({required this.plugin});
+  final PluginSource plugin;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.app;
+    final l = context.l10n;
+    final s = plugin;
+    final mf = s.manifest;
+    final name = s.tr(s.info.name);
+    final isCurrent = app.sourceId == s.id;
+    final account = app.accounts[s.id];
+    final update = app.pluginUpdates[s.id];
+    final origin = app.pluginUpdateOrigin(s.id);
+    final ver = versionLabel(s.info.version);
+    final missing = missingServer(mf, s.setting);
+    final _Status status = update != null
+        ? (
+            icon: 'download',
+            text: l.pluginUpdateAvailable(versionLabel(update)),
+            color: null,
+          )
+        : missing != null
+        ? (
+            icon: 'warning',
+            text: l.pluginNeedSetting(
+              missing.label.isEmpty ? missing.key : s.tr(missing.label),
+            ),
+            color: warnColor,
+          )
+        : account != null
+        ? (icon: 'user', text: l.pluginSignedInAs(account.name), color: null)
+        : s.can(Op.signIn)
+        ? (icon: 'user', text: l.stateNotSignedIn, color: null)
+        : (
+            icon: 'globe',
+            text: hostsText(mf, short: true, l10n: l),
+            color: null,
+          );
+    void settings() => showPluginSettings(context, mf, s.dir, running: s);
+    Future<void> disable() async {
+      await app.setPluginEnabled(s.id, false);
+      showToast(L.pluginDisabledToast(name));
+    }
+
+    return _PluginCard(
+      icon: PluginIcon(id: s.id, name: name, image: pluginIconPath(mf, s.dir)),
+      name: name,
+      badges: [
+        if (ver.isNotEmpty) UiBadge(ver),
+        if (isCurrent) UiBadge(l.sourceInUse, accented: true),
+        if (update != null) UiBadge(l.pluginHasUpdate, accented: true),
+      ],
+      author: mf.author.isEmpty ? s.id : mf.author,
+      description: s.tr(mf.description),
+      status: status,
+      actions: [
+        if (update != null && origin != null)
+          Btn(
+            label: l.actionUpdate,
+            size: BtnSize.s,
+            onTap: () => showInstallPlugin(context, link: origin),
+          ),
+      ],
+      onSettings: settings,
+      menu: () => MenuSpec(
+        groups: [
+          [
+            if (s.can(Op.signIn))
+              MenuItem(
+                'user',
+                account == null ? l.pluginSignInAccount : l.actionSignOut,
+                onTap: () => account == null
+                    ? app.signIn(s)
+                    : confirmSignOut(context, s),
+              ),
+            MenuItem('gear', l.pluginSettingsEllipsis, onTap: settings),
+            MenuItem(
+              'terminal',
+              l.pluginDiagnostics,
+              onTap: () =>
+                  showPluginDiagnostics(context, dir: s.dir, name: name),
+            ),
+          ],
+          [
+            MenuItem('pause', l.pluginDisable, onTap: disable),
+            if (!app.isSymlinkPlugin(s.id) &&
+                app.pluginLocalSources.containsKey(s.id))
+              MenuItem(
+                'refresh',
+                l.pluginSyncLocal,
+                onTap: () => syncLocalPluginFlow(context, s.id, name),
+              ),
+            MenuItem(
+              'download',
+              l.pluginCheckUpdate,
+              enabled: app.canCheckPluginUpdate(s.id),
+              onTap: () => _checkPluginUpdate(app, s.id, name),
+            ),
+            MenuItem(
+              'folder',
+              l.sourceShowInFileManager,
+              onTap: () => openExternal(s.dir),
+            ),
+            MenuItem(
+              'refresh',
+              l.pluginReload,
+              onTap: () => _reloadPlugins(app),
+            ),
+          ],
+          [
+            MenuItem(
+              'trash',
+              l.pluginUninstallEllipsis,
+              danger: true,
+              onTap: () => _uninstall(context, s.id, name, s.dir),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// A plugin the user disabled: not running; can only be enabled, configured or uninstalled.
+class _DisabledCard extends StatelessWidget {
+  const _DisabledCard({required this.dir, required this.manifest});
+  final String dir;
+  final PluginManifest manifest;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.app;
+    final l = context.l10n;
+    final mf = manifest;
+    final name = pluginTr(dir, mf.info.name);
+    final update = app.pluginUpdates[mf.id];
+    final origin = app.pluginUpdateOrigin(mf.id);
+    final ver = versionLabel(mf.info.version);
+    return _PluginCard(
+      icon: PluginIcon(
+        id: mf.id,
+        name: name,
+        dim: true,
+        image: pluginIconPath(mf, dir),
+      ),
+      name: name,
+      dim: true,
+      badges: [
+        if (ver.isNotEmpty) UiBadge(ver),
+        UiBadge(l.pluginDisabledBadge),
+      ],
+      author: mf.author.isEmpty ? mf.id : mf.author,
+      description: pluginTr(dir, mf.description),
+      status: update != null
+          ? (
+              icon: 'download',
+              text: l.pluginUpdateAvailable(versionLabel(update)),
+              color: null,
+            )
+          : (icon: 'pause', text: l.pluginDisabledBadge, color: null),
+      actions: [
+        if (update != null && origin != null)
+          Btn(
+            label: l.actionUpdate,
+            size: BtnSize.s,
+            onTap: () => showInstallPlugin(context, link: origin),
+          ),
+        Btn(
+          label: l.actionEnable,
+          size: BtnSize.s,
+          onTap: () async {
+            await app.setPluginEnabled(mf.id, true);
+            showToast(L.pluginEnabledToast(name));
+          },
+        ),
+      ],
+      onSettings: () => showPluginSettings(context, mf, dir),
+      menu: () => MenuSpec(
+        groups: [
+          [
+            MenuItem(
+              'terminal',
+              l.pluginDiagnostics,
+              onTap: () => showPluginDiagnostics(context, dir: dir, name: name),
+            ),
+            if (!app.isSymlinkPlugin(mf.id) &&
+                app.pluginLocalSources.containsKey(mf.id))
+              MenuItem(
+                'refresh',
+                l.pluginSyncLocal,
+                onTap: () => syncLocalPluginFlow(context, mf.id, name),
+              ),
+            MenuItem(
+              'download',
+              l.pluginCheckUpdate,
+              enabled: app.canCheckPluginUpdate(mf.id),
+              onTap: () => _checkPluginUpdate(app, mf.id, name),
+            ),
+            MenuItem(
+              'folder',
+              l.sourceShowInFileManager,
+              onTap: () => openExternal(dir),
+            ),
+          ],
+          [
+            MenuItem(
+              'trash',
+              l.pluginUninstallEllipsis,
+              danger: true,
+              onTap: () => _uninstall(context, mf.id, name, dir),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// A plugin that failed to load: shows the reason.
+class _FailedCard extends StatelessWidget {
+  const _FailedCard({required this.dir, required this.reason});
+  final String dir, reason;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.app;
+    final l = context.l10n;
+    final name = p.basename(dir);
+    return _PluginCard(
+      icon: PluginIcon(id: name, name: name, dim: true),
+      name: name,
+      dim: true,
+      badges: [UiBadge(l.pluginNotLoadedBadge)],
+      author: dir,
+      error: reason,
+      status: (
+        icon: 'warning',
+        text: l.pluginNotLoadedStatus,
+        color: errorColor,
+      ),
+      actions: [
+        Btn(
+          label: l.actionReload,
+          size: BtnSize.s,
+          onTap: () => _reloadPlugins(app),
+        ),
+      ],
+      menu: () => MenuSpec(
+        groups: [
+          [
+            MenuItem(
+              'terminal',
+              l.pluginDiagnostics,
+              onTap: () => showPluginDiagnostics(context, dir: dir, name: name),
+            ),
+            MenuItem(
+              'folder',
+              l.sourceShowInFileManager,
+              onTap: () => openExternal(dir),
+            ),
+          ],
+          [
+            MenuItem(
+              'trash',
+              l.pluginDeleteEllipsis,
+              danger: true,
+              onTap: () => _uninstall(context, '', name, dir),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Placeholder next to local music when no plugins are installed.
+class _EmptyCard extends StatelessWidget {
+  const _EmptyCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: squircle(
+        24,
+        side: BorderSide(color: P.dark ? wa(0.08) : ba(0.08)),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Ico('plugin', size: 24, color: P.faint),
+          const SizedBox(height: 12),
+          tx(l.pluginEmptyTitle, 15, w: w700),
+          const SizedBox(height: 6),
+          tx(l.pluginEmptyHint, 13, w: w500, c: P.faint),
+          const SizedBox(height: 16),
+          Btn(
+            label: l.pluginInstallTitle,
+            size: BtnSize.s,
+            onTap: () => showInstallPlugin(context),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ───────────── MCP server settings page ─────────────

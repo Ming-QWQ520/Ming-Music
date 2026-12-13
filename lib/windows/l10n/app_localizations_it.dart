@@ -1365,4 +1365,728 @@ class AppLocalizationsIt extends AppLocalizations {
   String shortcutConflictUsedBy(String action) {
     return 'Usato da \"$action\"';
   }
+
+  @override
+  String mcpCopiedLabel(String label) {
+    return '$label copiata';
+  }
+
+  @override
+  String pluginAndYourServer(String hosts) {
+    return '$hosts e il server configurato';
+  }
+
+  @override
+  String pluginAutoUpdatedToast(String name, String version) {
+    return '\"$name\" aggiornato a $version';
+  }
+
+  @override
+  String pluginCanAccessHosts(String hosts) {
+    return 'Accede a $hosts';
+  }
+
+  @override
+  String pluginCanAccessHostsMore(String hosts, int count) {
+    return 'Accede a $hosts e $count in totale';
+  }
+
+  @override
+  String pluginDisabledToast(String name) {
+    return '\"$name\" disattivato';
+  }
+
+  @override
+  String pluginEnabledToast(String name) {
+    return '\"$name\" attivato';
+  }
+
+  @override
+  String pluginErrDownloadHttp(int code) {
+    return 'Download non riuscito: HTTP $code';
+  }
+
+  @override
+  String pluginErrDownloadNetwork(String error) {
+    return 'Download non riuscito, controlla la rete: $error';
+  }
+
+  @override
+  String pluginErrDuplicateId(String id) {
+    return 'id plugin duplicato: $id';
+  }
+
+  @override
+  String pluginErrIdTaken(String id) {
+    return 'id $id già in uso';
+  }
+
+  @override
+  String pluginErrInvalidStreamUrl(String name) {
+    return '$name ha restituito un URL di streaming non valido';
+  }
+
+  @override
+  String pluginErrManifestIcon(String file) {
+    return 'icon \"$file\" deve essere un file png, jpg o webp nella cartella del plugin';
+  }
+
+  @override
+  String pluginErrManifestIdChars(String id) {
+    return 'id \"$id\" può contenere solo lettere minuscole, cifre e . _ -';
+  }
+
+  @override
+  String pluginErrManifestJson(String error) {
+    return 'plugin.json non è un JSON valido: $error';
+  }
+
+  @override
+  String pluginErrManifestMain(String file) {
+    return 'main \"$file\" deve essere un file .js nella cartella del plugin';
+  }
+
+  @override
+  String pluginErrManifestPlayer(String value) {
+    return 'permissions.player contiene un valore non supportato \"$value\"; sono supportati solo \"state\" e \"lyrics\"';
+  }
+
+  @override
+  String pluginErrMinAppVersion(String required, String current) {
+    return 'Richiede MingMusic $required o successivo (attuale: $current)';
+  }
+
+  @override
+  String pluginErrMinVersionSimple(String name, String version) {
+    return '$name richiede MingMusic $version o successivo';
+  }
+
+  @override
+  String pluginErrMissingEntry(String file) {
+    return 'File di ingresso $file mancante nel plugin';
+  }
+
+  @override
+  String pluginErrNoManifestDir(String dir) {
+    return '$dir: plugin.json mancante';
+  }
+
+  @override
+  String pluginErrNoManifestInPath(String path) {
+    return 'plugin.json non trovato in $path';
+  }
+
+  @override
+  String pluginErrNotArray(String name, String op) {
+    return '$name.$op non ha restituito un array';
+  }
+
+  @override
+  String pluginErrNotFoundUrl(String url) {
+    return 'Non trovato: $url';
+  }
+
+  @override
+  String pluginErrNotObject(String name, String op) {
+    return '$name.$op non ha restituito un oggetto';
+  }
+
+  @override
+  String pluginErrOpTimeout(String op, int seconds) {
+    return 'Timeout di $op (${seconds}s)';
+  }
+
+  @override
+  String pluginErrProcessExited(String name) {
+    return '$name: il processo del plugin è terminato in modo imprevisto';
+  }
+
+  @override
+  String pluginErrRepoNotFound(String slug) {
+    return 'Repository GitHub $slug non trovato';
+  }
+
+  @override
+  String pluginErrStopped(String name) {
+    return '$name si è arrestato';
+  }
+
+  @override
+  String pluginErrSyncIdMismatch(String expected, String actual) {
+    return 'La cartella contiene il plugin \"$actual\", previsto \"$expected\"';
+  }
+
+  @override
+  String pluginErrTimeoutDisabled(int seconds) {
+    return 'Il plugin non ha risposto entro ${seconds}s ed è stato disattivato';
+  }
+
+  @override
+  String pluginIdConflict(String name, String source) {
+    return '\"$name\" è già installato da $source, una sorgente diversa con lo stesso id. Sostituendolo verranno cancellati impostazioni, accesso e permessi concessi.';
+  }
+
+  @override
+  String pluginIdConflictUnknown(String name) {
+    return '\"$name\" è già installato con lo stesso id, ma non è possibile confermare che provenga dalla stessa sorgente. Sostituendolo verranno cancellati impostazioni, accesso e permessi concessi.';
+  }
+
+  @override
+  String pluginInstallFailed(String error) {
+    return 'Installazione non riuscita: $error';
+  }
+
+  @override
+  String pluginInstalledToast(String name) {
+    return '\"$name\" installato';
+  }
+
+  @override
+  String pluginInstalledVersion(String version) {
+    return 'Installato $version';
+  }
+
+  @override
+  String pluginNeedSetting(String field) {
+    return 'Richiede $field';
+  }
+
+  @override
+  String pluginPermIpcDetail(String names) {
+    return 'Comunica con altre app su questo computer: $names';
+  }
+
+  @override
+  String pluginPermProcessDetail(String programs) {
+    return '$programs. Disattivato per impostazione predefinita; attivabile nelle impostazioni del plugin';
+  }
+
+  @override
+  String pluginPublishedAgo(String ago) {
+    return ', pubblicato $ago';
+  }
+
+  @override
+  String pluginSyncedToast(String name) {
+    return '\"$name\" sincronizzato';
+  }
+
+  @override
+  String pluginUiFrom(String name) {
+    return 'Da $name';
+  }
+
+  @override
+  String pluginUninstallTitle(String name) {
+    return 'Disinstallare \"$name\"?';
+  }
+
+  @override
+  String pluginUninstalled(String name) {
+    return '\"$name\" disinstallato';
+  }
+
+  @override
+  String pluginUpToDate(String name) {
+    return '\"$name\" è aggiornato';
+  }
+
+  @override
+  String pluginUpdateAvailable(String version) {
+    return 'Aggiornamento disponibile: $version';
+  }
+
+  @override
+  String pluginUpdateCheckFailed(String error) {
+    return 'Impossibile controllare gli aggiornamenti: $error';
+  }
+
+  @override
+  String pluginUpdateFoundToast(String name, String version) {
+    return '\"$name\" può essere aggiornato a $version';
+  }
+
+  @override
+  String pluginUpdatedToast(String name) {
+    return '\"$name\" aggiornato';
+  }
+
+  @override
+  String pluginsLoadedToast(int count) {
+    return '$count plugin caricati';
+  }
+
+  @override
+  String stateSaveFailed(String error) {
+    return 'Salvataggio non riuscito: $error';
+  }
+
+  @override
+  String timeMonthsAgo(int count) {
+    return '$count mesi fa';
+  }
+
+  @override
+  String timeYearsAgo(int count) {
+    return '$count anni fa';
+  }
+
+  @override
+  String get pluginSourceNetease => 'Netease Cloud Music';
+
+  @override
+  String get playlistEditTitle => 'Edit playlist details';
+
+  @override
+  String get playlistEditCoverTap => 'Tap to change cover';
+
+  @override
+  String get playlistEditDescPlaceholder => 'Describe this playlist';
+
+  @override
+  String get actionSave => 'Save';
+
+  @override
+  String get toastPlaylistDescUpdated => 'Playlist description updated';
+
+  @override
+  String get toastPlaylistDescFailed =>
+      'Failed to update the description, try again later';
+
+  @override
+  String get toastPlaylistCoverUpdated => 'Playlist cover updated';
+
+  @override
+  String get toastPlaylistCoverFailed => 'Failed to update the cover';
+
+  @override
+  String get actionCopy => 'Copia';
+
+  @override
+  String get actionDone => 'Fine';
+
+  @override
+  String get actionEnable => 'Attiva';
+
+  @override
+  String get actionHide => 'Nascondi';
+
+  @override
+  String get actionInstall => 'Installa';
+
+  @override
+  String get actionManagePlugins => 'Gestisci plugin';
+
+  @override
+  String get actionReload => 'Ricarica';
+
+  @override
+  String get actionReplace => 'Sostituisci';
+
+  @override
+  String get actionSaving => 'Salvataggio…';
+
+  @override
+  String get actionShow => 'Mostra';
+
+  @override
+  String get actionSync => 'Sincronizza';
+
+  @override
+  String get actionUninstall => 'Disinstalla';
+
+  @override
+  String get actionUpdate => 'Aggiorna';
+
+  @override
+  String get capAlbum => 'Album';
+
+  @override
+  String get capArtist => 'Artisti';
+
+  @override
+  String get capDislike => 'Non mi piace';
+
+  @override
+  String get capEditPlaylist => 'Modifica playlist';
+
+  @override
+  String get capFavorites => 'Preferiti';
+
+  @override
+  String get capHistory => 'Cronologia';
+
+  @override
+  String get capLyrics => 'Testi';
+
+  @override
+  String get capPlaybackStatus => 'Stato riproduzione';
+
+  @override
+  String get capPlaylist => 'Playlist';
+
+  @override
+  String get capRadio => 'Radio';
+
+  @override
+  String get capScrobble => 'Scrobbling';
+
+  @override
+  String get capSimilar => 'Simili';
+
+  @override
+  String get capSuggest => 'Suggerimenti';
+
+  @override
+  String get capTrackMenu => 'Menu brano';
+
+  @override
+  String get navProfile => 'Profilo';
+
+  @override
+  String get officialDiscordDesc => 'Mostra cosa stai ascoltando su Discord';
+
+  @override
+  String get officialEmbyDesc => 'Connettiti a un server Emby';
+
+  @override
+  String get officialJellyfinDesc => 'Connettiti a un server Jellyfin';
+
+  @override
+  String get officialLastfmDesc => 'Registra i tuoi ascolti su Last.fm';
+
+  @override
+  String get officialListenbrainzDesc =>
+      'Invia scrobble a ListenBrainz o a un server self-hosted';
+
+  @override
+  String get officialPlexDesc => 'Connettiti a Plex Media Server';
+
+  @override
+  String get officialSubsonicDesc =>
+      'Connettiti a Navidrome e altri server Subsonic';
+
+  @override
+  String get officialWebdavDesc =>
+      'Riproduci musica da server WebDAV come NAS, Nextcloud o OpenList';
+  @override
+  String get pluginAnyProgram => 'Qualsiasi programma locale';
+
+  @override
+  String get pluginAutoUpdate => 'Aggiornamento automatico';
+
+  @override
+  String get pluginAutoUpdateDetail =>
+      'Installa nuove versioni in background. Le versioni che richiedono nuovi permessi chiederanno comunque conferma.';
+
+  @override
+  String get pluginAutoUpdateUnsupported =>
+      'Disponibile solo per plugin installati da GitHub o con repository GitHub in plugin.json.';
+
+  @override
+  String get pluginCapabilitiesProvided => 'Funzionalità fornite';
+
+  @override
+  String get pluginCheckUpdate => 'Controlla aggiornamenti';
+
+  @override
+  String get pluginChooseFolder => 'Scegli cartella';
+
+  @override
+  String get pluginComingSoon => 'In arrivo';
+
+  @override
+  String get pluginDeleteEllipsis => 'Elimina plugin…';
+
+  @override
+  String get pluginDevDocs => 'Documentazione plugin ›';
+
+  @override
+  String get pluginDiagnostics => 'Diagnostica';
+
+  @override
+  String get pluginDiagnosticsEmpty => 'Nessun evento di diagnostica';
+
+  @override
+  String get pluginDiagnosticsEmptySub =>
+      'Output della console, eventi del ciclo di vita e risultati delle chiamate di questa sessione appariranno qui';
+
+  @override
+  String get pluginDisable => 'Disattiva plugin';
+
+  @override
+  String get pluginDisabledBadge => 'Disattivato';
+
+  @override
+  String get pluginDisabledHint => 'Plugin disattivato. Attivalo per usarlo';
+
+  @override
+  String get pluginEmptyHint => 'Installa tramite link GitHub';
+
+  @override
+  String get pluginEmptyTitle => 'Nessun plugin installato';
+
+  @override
+  String get pluginErrClosed => 'Plugin chiuso';
+
+  @override
+  String get pluginErrEmptyLink => 'Inserisci un link';
+
+  @override
+  String get pluginErrGithubRateLimit =>
+      'GitHub ha rifiutato temporaneamente la richiesta (limite di frequenza). Riprova più tardi';
+
+  @override
+  String get pluginErrInvalidLink => 'Link non riconosciuto';
+
+  @override
+  String get pluginErrInvalidZip =>
+      'Il file scaricato non è un archivio .zip valido';
+
+  @override
+  String get pluginErrLoadTimeout => 'Timeout di caricamento';
+
+  @override
+  String get pluginErrManifestIdLocal => 'id \"local\" è riservato';
+
+  @override
+  String get pluginErrManifestNoName => 'Campo name mancante';
+
+  @override
+  String get pluginErrManifestObject =>
+      'plugin.json deve essere un oggetto JSON';
+
+  @override
+  String get pluginErrNoManifestInLink =>
+      'plugin.json non trovato a questo link';
+
+  @override
+  String get pluginErrOomDisabled =>
+      'Il plugin ha esaurito la memoria ed è stato disattivato';
+
+  @override
+  String get pluginErrSyncOverlap =>
+      'La cartella di origine si sovrappone alla cartella del plugin installato';
+
+  @override
+  String get pluginErrSyncSymlink =>
+      'I plugin con link simbolico non vanno sovrascritti; ricarica i plugin';
+
+  @override
+  String get pluginErrTooLarge => 'Il plugin è troppo grande (oltre 50 MB)';
+
+  @override
+  String get pluginFind => 'Trova plugin';
+
+  @override
+  String get pluginGetIt => 'Ottieni ›';
+
+  @override
+  String get pluginHasUpdate => 'Aggiornamento';
+
+  @override
+  String get pluginInstallFromLink => 'Installa da link';
+
+  @override
+  String get pluginInstallFromLinkHint => 'Repository GitHub, Release o .zip';
+
+  @override
+  String get pluginInstallFromLocal => 'Installa da cartella locale…';
+
+  @override
+  String get pluginInstallFromZip => 'Installa da .zip…';
+
+  @override
+  String get pluginInstallPlaceholder => 'github.com/autore/repository';
+
+  @override
+  String get pluginInstallPrompt =>
+      'Incolla l\'URL di un repository GitHub\no il link di download di un plugin';
+
+  @override
+  String get pluginInstallSupportHint =>
+      'Supporta repository GitHub, Release, plugin.json e link .zip';
+
+  @override
+  String get pluginInstallTitle => 'Installa plugin';
+
+  @override
+  String get pluginInstalling => 'Installazione…';
+
+  @override
+  String get pluginLatestCode => 'Codice più recente';
+
+  @override
+  String get pluginLocalFolder => 'Cartella locale';
+
+  @override
+  String get pluginLocalSourceMissingMessage =>
+      'La cartella originale è stata spostata o non è leggibile. Scegli una nuova cartella da sincronizzare.';
+
+  @override
+  String get pluginLocalSourceMissingTitle => 'Cartella locale non trovata';
+
+  @override
+  String get pluginLocalZip => '.zip locale';
+
+  @override
+  String get pluginNextStep => 'Avanti';
+
+  @override
+  String get pluginNotLoadedBadge => 'Non caricato';
+
+  @override
+  String get pluginNotLoadedStatus => 'Caricamento plugin non riuscito';
+
+  @override
+  String get pluginOnlyYourServer => 'Accede solo al server configurato';
+
+  @override
+  String get pluginOpenDir => 'Apri cartella plugin';
+
+  @override
+  String get pluginPermAnyWebsite => 'Qualsiasi sito web';
+
+  @override
+  String get pluginPermAnyWebsiteDetail =>
+      'Può connettersi a qualsiasi sito web';
+
+  @override
+  String get pluginPermAnyWebsiteFull => 'Può accedere a qualsiasi sito web';
+
+  @override
+  String get pluginPermIpc => 'Connessione ad app locali';
+
+  @override
+  String get pluginPermNetwork => 'Accesso alla rete';
+
+  @override
+  String get pluginPermNoNetwork => 'Nessun accesso alla rete';
+
+  @override
+  String get pluginPermNoNetworkDetail => 'Non si connette a nessun sito web';
+
+  @override
+  String get pluginPermPlayerLyrics => 'Leggi testo attuale';
+
+  @override
+  String get pluginPermPlayerLyricsDetail =>
+      'Può vedere testo e traduzione del brano attuale';
+
+  @override
+  String get pluginPermPlayerState => 'Leggi stato di riproduzione';
+
+  @override
+  String get pluginPermPlayerStateDetail =>
+      'Può vedere brano attuale, stato riproduzione/pausa e posizione';
+
+  @override
+  String get pluginPermProcess => 'Avvia programmi locali';
+
+  @override
+  String get pluginPermProcessBadge => 'Richiede autorizzazione';
+
+  @override
+  String get pluginPermSignInDetail =>
+      'Apre una pagina di accesso e legge i cookie dopo il login';
+
+  @override
+  String get pluginPermStorage => 'Archiviazione locale';
+
+  @override
+  String get pluginPermStorageDetail =>
+      'Salva impostazioni, stato di accesso e cache';
+
+  @override
+  String get pluginPermissionsNeeded => 'Permessi richiesti';
+
+  @override
+  String get pluginReading => 'Lettura…';
+
+  @override
+  String get pluginReload => 'Ricarica plugin';
+
+  @override
+  String get pluginSectionAccount => 'Account';
+
+  @override
+  String get pluginSectionCapabilities => 'Funzionalità';
+
+  @override
+  String get pluginSectionPermissions => 'Permessi';
+
+  @override
+  String get pluginSectionUpdates => 'Aggiornamenti';
+
+  @override
+  String get pluginSettingsEllipsis => 'Impostazioni plugin…';
+
+  @override
+  String get pluginSettingsTitle => 'Impostazioni plugin';
+
+  @override
+  String get pluginSignInAccount => 'Accedi';
+
+  @override
+  String get pluginSignInSyncHint =>
+      'Accedi per sincronizzare preferiti e playlist';
+
+  @override
+  String get pluginSyncLocal => 'Sincronizza da locale';
+
+  @override
+  String get pluginSyncing => 'Sincronizzazione…';
+
+  @override
+  String get pluginTabInstalled => 'Installati';
+
+  @override
+  String get pluginTabOfficial => 'Ufficiali';
+
+  @override
+  String get pluginTestConnection => 'Testa connessione';
+
+  @override
+  String get pluginTestOk => 'Connesso';
+
+  @override
+  String get pluginTesting => 'Test in corso…';
+
+  @override
+  String get pluginThirdPartyHint =>
+      'I plugin di terze parti sono gestiti dai rispettivi autori';
+
+  @override
+  String get pluginTrustHint => 'Installa solo plugin da fonti affidabili';
+
+  @override
+  String get pluginUninstallBtn => 'Disinstalla plugin';
+
+  @override
+  String get pluginUninstallEllipsis => 'Disinstalla plugin…';
+
+  @override
+  String get pluginUninstallMessage =>
+      'Le impostazioni e i dati di accesso del plugin verranno eliminati';
+
+  @override
+  String get pluginYourServer => 'il tuo server configurato';
+
+  @override
+  String get settingsPlugins => 'Plugin';
+
+  @override
+  String get sourceShowInFileManager => 'Mostra nel file manager';
+
+  @override
+  String get stateNone => 'Nessuno';
+
+  @override
+  String get statePleaseSelect => 'Seleziona';
+
+  @override
+  String get stateSaved => 'Salvato';
+
+  @override
+  String get stateSigningInShort => 'Accesso…';
 }

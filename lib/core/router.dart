@@ -44,6 +44,7 @@ import '../features/library/presentation/cloud_drive_page.dart';
 import '../features/library/presentation/local_music_page.dart';
 import '../features/library/presentation/recent_songs_page.dart';
 import '../features/library/presentation/listen_rank_page.dart';
+import '../features/library/presentation/record_shelf_page.dart';
 import '../features/library/presentation/profile_page.dart';
 import '../features/player/presentation/full_player_page.dart';
 import '../features/discover/presentation/daily_history_page.dart';
@@ -225,6 +226,13 @@ final GoRouter appRouter = GoRouter(
           name: 'listen-rank',
           builder: (BuildContext context, GoRouterState state) =>
               const ListenRankPage(),
+        ),
+        // 第四十五批新增：唱片架（收藏专辑的 书架/3D流动 双视图）
+        GoRoute(
+          path: 'record-shelf',
+          name: 'record-shelf',
+          builder: (BuildContext context, GoRouterState state) =>
+              const RecordShelfPage(),
         ),
         GoRoute(
           path: 'profile',

@@ -8,7 +8,12 @@ import 'package:flutter/foundation.dart'
 
 import 'dart:ui' show PlatformDispatcher;
 
-import 'package:flutter/services.dart' show Clipboard, ClipboardData;
+import 'package:flutter/services.dart'
+    show
+        AssetManifest,
+        Clipboard,
+        ClipboardData,
+        rootBundle;
 import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
 
@@ -33,12 +38,21 @@ import 'music/scrobble.dart';
 import 'music/source.dart';
 import 'netease/netease_client.dart' as api;
 import 'netease/netease_source.dart';
+import 'plugin/cache_invalidation.dart';
+import 'plugin/diagnostics.dart';
+import 'plugin/installer.dart';
+import 'plugin/locale.dart';
+import 'plugin/manifest.dart';
+import 'plugin/plugin_source.dart';
+import 'plugin/ui_controller.dart';
+import 'web_sign_in.dart';
 import 'player_state_store.dart';
 import 'shortcut_config.dart';
 import 'sort_order.dart';
 import 'system.dart';
 import 'theme.dart';
 import 'ui.dart' show showToast;
+import 'version.dart' show compareVersions;
 import 'ui/scroll_restoration.dart';
 
 enum NpTab { lyrics, queue, similar, comments }
@@ -78,6 +92,22 @@ class CacheSizes {
 
   int sumOf(Iterable<CacheCategory> categories) =>
       categories.fold(0, (sum, c) => sum + this[c]);
+}
+/// Outcome of [AppState.syncLocalPlugin].
+enum LocalSyncStatus { synced, needsReview, missingSource }
+
+/// Result returned by [AppState.syncLocalPlugin].
+class LocalSyncResult {
+  const LocalSyncResult._(this.status, {this.package, this.version = ''});
+  const LocalSyncResult.synced(String version)
+    : this._(LocalSyncStatus.synced, version: version);
+  const LocalSyncResult.needsReview(PluginPackage package)
+    : this._(LocalSyncStatus.needsReview, package: package);
+  const LocalSyncResult.missingSource() : this._(LocalSyncStatus.missingSource);
+
+  final LocalSyncStatus status;
+  final PluginPackage? package;
+  final String version;
 }
 
 /// State for the whole UI: routing, music sources, player, settings.
@@ -617,18 +647,18 @@ class AppState extends ChangeNotifier {
   static api.NeteaseStorage neteaseStorageOf() =>
       api.neteaseStorage(supportDir());
 
-  /// The source chosen in settings.
+  /// The source chosen in settings, available even before plugins finish loading.
   String get chosenSource => _sourceId;
 
-  /// Whether the chosen source isn't registered (yet). With built-in sources
-  /// this can only be netease before [initSources] ran.
+  /// Whether the chosen source is still waiting to load: the built-in sources
+  /// registering, or the first plugin load.
   bool get pendingSource =>
-      !sourcesLoaded &&
+      !(sourcesLoaded && pluginsLoaded) &&
       chosenSource != 'local' &&
       sources[chosenSource] == null;
 
   /// The source id represented by the UI: [chosenSource] while it isn't up
-  /// yet, otherwise [sourceId] (which falls back to `'local'`).
+  /// yet, otherwise [sourceId] (which falls back to netease).
   String get effectiveSourceId => pendingSource ? chosenSource : sourceId;
 
   /// Local mode: the current source is local music (no home or Discover).
@@ -637,6 +667,9 @@ class AppState extends ChangeNotifier {
   /// The built-in sources have been registered (source pages show skeletons
   /// before then).
   bool sourcesLoaded = false;
+
+  /// The first plugin load has finished (plugin pages show skeletons before then).
+  bool pluginsLoaded = false;
 
   /// The current source's start page: home if available, otherwise Discover, otherwise the library.
   String get _startPath {
@@ -775,13 +808,761 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ───── Plugins ─────
+  // Plugins come from third parties; the app itself ships none. Each plugin is a directory under plugins/<id>/.
+
+  /// Loaded plugins.
+  List<PluginSource> plugins = const [];
+
+  final PluginDiagnosticsStore _pluginDiagnostics = PluginDiagnosticsStore();
+
+  PluginDiagnostics pluginDiagnostics(String dir) => _pluginDiagnostics[dir];
+
+  PluginDiagnostics? existingPluginDiagnostics(String dir) =>
+      _pluginDiagnostics.existing(dir);
+
+  void _pluginConsole(String dir, String level, String message) {
+    pluginDiagnostics(dir).console(level, message);
+    debugPrint('[plugin ${p.basename(dir)}] $level: $message');
+  }
+
+  /// Serialized UI requested by plugins (host.ui). Owned here so plugin
+  /// lifecycle cleanup and the Shell dialog layer share the same state.
+  final pluginUi = PluginUiController();
+
+  void _instrumentPlugin(PluginSource s) {
+    s.onLog = (level, message) => _pluginConsole(s.dir, level, message);
+    s.onTrace = pluginDiagnostics(s.dir).call;
+  }
+
+  void _closePluginUiForId(String id) {
+    for (final s in plugins) {
+      if (s.id == id) pluginUi.closePlugin(s);
+    }
+  }
+
+  /// Plugins that failed to load: directory → reason.
+  Map<String, String> pluginErrors = const {};
+
+  static String pluginsDir() => p.join(supportDir(), 'plugins');
+
+  PluginAsk? _pluginAsk;
+  PluginClosing? _pluginClosing;
+
+  /// 把随包内置插件（`assets/bundled-plugins/<id>/`）播种到用户插件目录。
+  /// 只在目标目录不存在时执行一次复制；损坏/部分复制在下次启动自动补齐
+  ///（目录不存在才会重播）。失败静默：不阻塞插件加载，可手动本地安装。
+  Future<void> seedBundledPlugins() async {
+    try {
+      const String prefix = 'assets/bundled-plugins/';
+      final AssetManifest manifest = await AssetManifest.loadFromAssetBundle(
+        rootBundle,
+      );
+      final Map<String, List<String>> bundled = <String, List<String>>{};
+      for (final String key in manifest.listAssets()) {
+        if (!key.startsWith(prefix)) continue;
+        final String rel = key.substring(prefix.length);
+        final int slash = rel.indexOf('/');
+        if (slash <= 0) continue;
+        bundled.putIfAbsent(rel.substring(0, slash), () => <String>[]).add(key);
+      }
+      for (final MapEntry<String, List<String>> e in bundled.entries) {
+        final Directory target = Directory(p.join(pluginsDir(), e.key));
+        if (target.existsSync()) continue;
+        target.createSync(recursive: true);
+        for (final String key in e.value) {
+          final String rel = key.substring(prefix.length);
+          final File file = File(p.join(pluginsDir(), rel));
+          await file.parent.create(recursive: true);
+          final data = await rootBundle.load(key);
+          await file.writeAsBytes(
+            data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+            flush: true,
+          );
+        }
+      }
+    } catch (_) {
+      // 播种失败不阻塞插件加载（可从设置 → 插件手动安装本地文件夹）
+    }
+  }
+
+  /// (Re)loads all plugins in the plugin directory.
+  Future<void> loadPlugins() async {
+    _pluginGen++;
+    for (final s in plugins) {
+      pluginDiagnostics(s.dir).lifecycle('reload', 'Stopped for reload');
+      await sources.remove(s.id);
+    }
+    Directory(pluginsDir()).createSync(recursive: true);
+    // MingMusic 发行版：首次启动把随包内置的插件（assets/bundled-plugins/）
+    // 播种到用户插件目录 —— 已存在同 id 目录则跳过（不覆盖用户安装/修改）
+    await seedBundledPlugins();
+    if (!pluginsLoaded) {
+      await cleanupPluginTempDirs(pluginsDir());
+    }
+    PluginSource.onClosing = _pluginClosing = (plugin) =>
+        pluginUi.closePlugin(plugin);
+    PluginSource.onAsk = _pluginAsk = (plugin, op, args) => switch (op) {
+      'webSignIn' => webSignIn(args),
+      'signInPrompt' => _signInPrompted(plugin, args),
+      'player.current' => _playerAsk(plugin, 'state'),
+      'player.lyrics' => _playerAsk(plugin, 'lyrics'),
+      'cache.invalidate' => _pluginCacheInvalidate(plugin, args),
+      'ui.toast' => Future.value(_pluginToast(plugin, args)),
+      'ui.dialog' => _pluginDialog(plugin, args),
+      _ => throw StateError('$op is not available'),
+    };
+    // Plugins follow the app UI language (host.language(), host.t() and plugin error messages)
+    clearPluginLocaleCache();
+    PluginSource.language = _cacheLanguageTag;
+    onGlobalLocaleChanged ??= (loc) {
+      final tag = bcp47Of(loc);
+      if (tag == PluginSource.language) return;
+      PluginSource.language = tag;
+      for (final s in plugins) {
+        s.setLanguage(tag);
+      }
+      _scheduleRefresh(Duration.zero);
+      _notifySoon();
+    };
+    final failed = <String, String>{};
+    final failedDetails = <String, String>{};
+    final skipped = <String, PluginManifest>{};
+    final list = await startPlugins(
+      pluginsDir(),
+      dataRoot: p.join(supportDir(), 'plugin-data'),
+      allowPrograms: allowPrograms,
+      disabled: _disabledIds,
+      skipped: skipped,
+      failed: failed,
+      failedDetails: failedDetails,
+      onLog: _pluginConsole,
+    );
+    for (final s in list.toList()) {
+      s.onStopped = _pluginStopped;
+      try {
+        sources.add(s);
+        _instrumentPlugin(s);
+        pluginDiagnostics(s.dir).lifecycle('loaded', 'Loaded');
+      } on StateError {
+        list.remove(s);
+        failed[s.dir] = L.pluginErrIdTaken(s.id);
+        await s.close();
+      }
+    }
+    for (final e in failed.entries) {
+      pluginDiagnostics(e.key)
+          .lifecycle('loadFailed', e.value, detail: failedDetails[e.key] ?? '');
+    }
+    plugins = list;
+    // The UI language may have just synced during startup, so send it again (plugins ignore it if unchanged)
+    for (final s in list) {
+      s.setLanguage(PluginSource.language);
+    }
+    pluginErrors = failed;
+    disabledPlugins = skipped;
+    if (!pluginsLoaded) {
+      pluginsLoaded = true;
+      _pickStart();
+      _schedulePluginUpdates();
+      if (localMode && _localDeferred && !_localSynced && !scanning) {
+        _localDeferred = false;
+        unawaited(loadLibrary());
+      }
+    }
+    _leaveMissingTabs();
+    _direct.clear();
+    _scheduleRefresh(const Duration(seconds: 1));
+    _libraries.removeWhere((k, _) => k != 'local');
+    accounts.clear();
+    notifyListeners();
+    for (final s in list) {
+      if (s.can(Op.account)) _refreshAccount(s);
+    }
+    // The last song played was from a plugin: whether it's liked and its lyrics are only available once the plugin is up
+    if (hasQueue && track.ref!.source != 'local') {
+      checkLiked([track]);
+      if (_lyrics.isEmpty) _loadLyrics(track);
+    }
+  }
+
+  /// Incremented on every loadPlugins: if everything was reloaded during an auto-restart, the restarted one is discarded.
+  int _pluginGen = 0;
+
+  /// Plugin directory → time of the last auto-restart.
+  final _pluginRestarts = <String, DateTime>{};
+
+  /// A plugin stopped mid-run (infinite loop, out of memory, process crash): auto-restart once first;
+  /// if it stops again within 60 seconds, move it to a failure card on the settings page showing the reason, and the user clicks "Reload" to start it again.
+  /// The music source selection stays as is.
+  void _pluginStopped(PluginSource s) {
+    if (!plugins.contains(s)) return;
+    pluginUi.closePlugin(s);
+    pluginDiagnostics(s.dir)
+        .lifecycle('stopped', s.stopped ?? L.pluginErrStopped(s.info.name));
+    final now = DateTime.now();
+    final last = _pluginRestarts[s.dir];
+    if (last == null || now.difference(last) > const Duration(seconds: 60)) {
+      _pluginRestarts[s.dir] = now;
+      _restartPlugin(s);
+      return;
+    }
+    _dropPlugin(s, s.stopped ?? L.pluginErrStopped(s.info.name));
+  }
+
+  /// Moves a stopped plugin to the failure cards.
+  void _dropPlugin(PluginSource s, String why) {
+    pluginDiagnostics(s.dir).lifecycle('broken', why);
+    plugins = [...plugins]..remove(s);
+    if (identical(sources[s.id], s)) sources.remove(s.id).ignore();
+    accounts.remove(s.id);
+    pluginErrors = {...pluginErrors, s.dir: why};
+    showToast(why);
+    _leaveMissingTabs();
+    notifyListeners();
+  }
+
+  /// Restarts a stopped plugin. While restarting, the old one stays in place (calls fail right away),
+  /// and the new one replaces it in place once up: the plugin card, current music source and account don't flash.
+  Future<void> _restartPlugin(PluginSource old) async {
+    final gen = _pluginGen;
+    pluginDiagnostics(old.dir).lifecycle('autoRestart', 'Automatic restart');
+    final PluginSource s;
+    try {
+      s = await PluginSource.start(
+        old.dir,
+        dataRoot: p.join(supportDir(), 'plugin-data'),
+        allowPrograms: allowPrograms.contains(old.id),
+        onLog: (level, msg) => _pluginConsole(old.dir, level, msg),
+      );
+    } catch (e) {
+      if (gen == _pluginGen && plugins.contains(old)) {
+        final why = e is SourceError ? e.reason : '$e';
+        pluginDiagnostics(old.dir).lifecycle(
+          'restartFailed',
+          why,
+          detail: e is SourceError ? e.detail : '$e',
+        );
+        _dropPlugin(old, why);
+      }
+      return;
+    }
+    // Everything was reloaded during the restart, or the old one was already moved away: drop this one
+    if (gen != _pluginGen || !plugins.contains(old)) {
+      await s.close();
+      return;
+    }
+    if (identical(sources[old.id], old)) sources.remove(old.id).ignore();
+    try {
+      sources.add(s);
+    } on StateError {
+      await s.close();
+      _dropPlugin(old, L.pluginErrIdTaken(s.id));
+      return;
+    }
+    s.onStopped = _pluginStopped;
+    _instrumentPlugin(s);
+    pluginDiagnostics(s.dir)
+        .lifecycle('loaded', 'Loaded after automatic restart');
+    s.setLanguage(PluginSource.language);
+    plugins = [for (final x in plugins) identical(x, old) ? s : x];
+    if (s.id != old.id) accounts.remove(old.id);
+    notifyListeners();
+    if (s.can(Op.account)) _refreshAccount(s);
+  }
+
+  /// Plugins the user allowed to run local programs (host.spawn). Changes take effect after reloading plugins.
+  Set<String> get allowPrograms => {
+    for (final x in _prefs()['allowPrograms'] as List? ?? const []) '$x',
+  };
+
+  Future<void> setAllowPrograms(String id, bool on) async {
+    final s = allowPrograms;
+    on ? s.add(id) : s.remove(id);
+    _savePrefs({'allowPrograms': s.toList()..sort()});
+    await loadPlugins();
+  }
+
+  /// Plugins the user disabled: directory → plugin.json. Not started, only shown on the settings page.
+  Map<String, PluginManifest> disabledPlugins = const {};
+
+  Set<String> get _disabledIds => {
+    for (final x in _prefs()['disabledPlugins'] as List? ?? const []) '$x',
+  };
+
+  /// Enables or disables a plugin. Disabling the current music source switches back to local music.
+  Future<void> setPluginEnabled(String id, bool on) async {
+    final s = _disabledIds;
+    on ? s.remove(id) : s.add(id);
+    _savePrefs({'disabledPlugins': s.toList()..sort()});
+    if (!on) {
+      _closePluginUiForId(id);
+      if (_sourceId == id) setSource('local');
+    }
+    await loadPlugins();
+  }
+
+  /// The link each plugin was installed from (for update checks): id → link. Absent for ones placed in the directory manually.
+  Map<String, String> get pluginOrigins => {
+    for (final e in ((_prefs()['pluginOrigins'] as Map?) ?? const {}).entries)
+      '${e.key}': '${e.value}',
+  };
+
+  /// The local source folder each locally-installed plugin was copied from: id → normalized path.
+  Map<String, String> get pluginLocalSources => {
+    for (final e
+        in ((_prefs()['pluginLocalSources'] as Map?) ?? const {}).entries)
+      if ('${e.value}'.isNotEmpty) '${e.key}': p.normalize('${e.value}'),
+  };
+
+  /// Whether the installed plugin with [id] is a symlinked directory.
+  bool isSymlinkPlugin(String id) {
+    final dir = _installedDir(id);
+    return dir != null && isSymlinkPluginDir(dir);
+  }
+
+  /// Plugins with a new version: id → version.
+  final Map<String, String> pluginUpdates = {};
+  var _pluginUpdatesChecked = false;
+
+  /// Plugins that install new versions in the background, stored in prefs.
+  Set<String> get autoUpdatePlugins => {
+    for (final x in _prefs()['autoUpdatePlugins'] as List? ?? const []) '$x',
+  };
+
+  void setAutoUpdatePlugin(String id, bool on) {
+    final s = autoUpdatePlugins;
+    on ? s.add(id) : s.remove(id);
+    _savePrefs({'autoUpdatePlugins': s.toList()..sort()});
+    notifyListeners();
+    if (on) _autoUpdatePlugins();
+  }
+
+  /// The link used for update checks and updates: the install origin recorded in prefs,
+  /// falling back to `repository` declared in plugin.json when no install origin was recorded.
+  String? pluginUpdateOrigin(String id) {
+    final origin = pluginOrigins[id];
+    if (origin != null && origin.isNotEmpty) return origin;
+    final repo = _manifestOf(id)?.repository ?? '';
+    return repo.isEmpty ? null : repo;
+  }
+
+  /// Whether [id] can be checked for updates: installed from a GitHub repo or Release,
+  /// or declaring a GitHub repository in plugin.json. When a branch was installed there's no such thing as a "new version".
+  bool canCheckPluginUpdate(String id) {
+    final gh = parseGitHub(pluginUpdateOrigin(id) ?? '');
+    return gh != null && gh.ref == null;
+  }
+
+  /// Manifest of the installed plugin with [id] (enabled or disabled).
+  PluginManifest? _manifestOf(String id) =>
+      plugins.where((s) => s.id == id).firstOrNull?.manifest ??
+      disabledPlugins.values.where((m) => m.id == id).firstOrNull;
+
+  /// Checks one plugin for a new Release. Returns the new version, or null when it's up to date.
+  /// Throws [InstallError] when GitHub can't be reached.
+  Future<String?> checkPluginUpdate(String id) async {
+    final gh = parseGitHub(pluginUpdateOrigin(id) ?? '');
+    final cur = _manifestOf(id)?.info.version;
+    if (gh == null || gh.ref != null || cur == null) return null;
+    final v = await latestGitHubVersion(gh, strict: true);
+    if (v != null && compareVersions(v, cur) > 0) {
+      pluginUpdates[id] = v;
+    } else {
+      pluginUpdates.remove(id);
+    }
+    notifyListeners();
+    return pluginUpdates[id];
+  }
+
+  /// Checks plugins installed from GitHub (or declaring a GitHub repository) for new Releases
+  /// (once per launch unless [force]), then installs the ones with auto update on.
+  Future<void> checkPluginUpdates({bool force = false}) async {
+    if (_pluginUpdatesChecked && !force) return;
+    _pluginUpdatesChecked = true;
+    final ids = {
+      for (final s in plugins) s.id,
+      for (final m in disabledPlugins.values) m.id,
+    };
+    for (final id in ids) {
+      if (!canCheckPluginUpdate(id)) continue;
+      try {
+        await checkPluginUpdate(id);
+      } on InstallError catch (e) {
+        debugPrint('[plugin $id] update check failed: $e');
+      }
+    }
+    await _autoUpdatePlugins();
+  }
+
+  /// How often plugins with auto update on are checked while the app is running.
+  static const _pluginUpdateInterval = Duration(hours: 6);
+  Timer? _pluginUpdateTimer;
+
+  /// Starts background update checks: shortly after launch, then every [_pluginUpdateInterval].
+  /// Nothing is fetched while no plugin has auto update on.
+  void _schedulePluginUpdates() {
+    void tick() {
+      if (autoUpdatePlugins.isNotEmpty) checkPluginUpdates(force: true);
+    }
+
+    _pluginUpdateTimer?.cancel();
+    _pluginUpdateTimer = Timer(const Duration(seconds: 10), () {
+      tick();
+      _pluginUpdateTimer = Timer.periodic(_pluginUpdateInterval, (_) => tick());
+    });
+  }
+
+  var _autoUpdating = false;
+
+  /// Installs available updates for plugins with auto update on. Left for the user to update by hand:
+  /// versions asking for new permissions, ones needing a newer app, and the plugin of the song playing right now.
+  Future<void> _autoUpdatePlugins() async {
+    if (_autoUpdating) return;
+    _autoUpdating = true;
+    try {
+      for (final id in autoUpdatePlugins) {
+        final origin = pluginUpdateOrigin(id);
+        final current = _manifestOf(id);
+        if (!pluginUpdates.containsKey(id) || origin == null) continue;
+        if (current == null || (playing && track.ref?.source == id)) continue;
+        PluginPackage? pkg;
+        try {
+          pkg = await fetchPluginPackage(origin);
+          if (pkg.blocked != null ||
+              pkg.manifest.id != id ||
+              pluginIdConflict(pkg) != null ||
+              permissionsGrow(current, pkg.manifest)) {
+            await pkg.discard();
+            continue;
+          }
+          final version = pkg.manifest.info.version;
+          await installPluginPackage(pkg);
+          final s = plugins.where((s) => s.id == id).firstOrNull;
+          showToast(
+            L.pluginAutoUpdatedToast(
+              s?.tr(s.info.name) ?? current.info.name,
+              version,
+            ),
+          );
+        } catch (e) {
+          debugPrint('[plugin $id] auto update failed: $e');
+          await pkg?.discard();
+        }
+      }
+    } finally {
+      _autoUpdating = false;
+    }
+  }
+
+  /// Downloads a plugin, reads its permissions and capabilities, and waits for the user to confirm.
+  Future<PluginPackage> fetchPluginPackage(String link) =>
+      fetchPlugin(link, pluginsRoot: pluginsDir());
+
+  Future<PluginPackage> fetchPluginFolder(String folder) =>
+      fetchPluginFromFolder(folder, pluginsRoot: pluginsDir());
+
+  Future<PluginPackage> fetchPluginZip(String zipPath) =>
+      fetchPluginFromZip(zipPath, pluginsRoot: pluginsDir());
+
+  /// Directory of the installed plugin with [id] (enabled or disabled); null when not installed.
+  String? _installedDir(String id) => [
+    for (final s in plugins)
+      if (s.id == id) s.dir,
+    for (final e in disabledPlugins.entries)
+      if (e.value.id == id) e.key,
+  ].firstOrNull;
+
+  /// When a plugin with the same id but from a different origin is installed, where that one came from
+  /// (the link as shown to the user; empty when unknown, e.g. a local folder or placed manually).
+  /// Null when nothing with this id is installed, it's a local import, or it's the same plugin (an update).
+  String? pluginIdConflict(PluginPackage pkg) {
+    final id = pkg.manifest.id;
+    if (_installedDir(id) == null) return null;
+    if (pkg.origin.isEmpty) return null;
+    final old = pluginUpdateOrigin(id) ?? '';
+    return sameOrigin(old, pkg.origin) ? null : originLabel(old);
+  }
+
+  /// Installs (or updates) a confirmed plugin and reloads. Replacing a different plugin with the same id
+  /// ([pluginIdConflict]) installs it fresh: the old one's settings, sign-in state and granted permissions are cleared.
+  Future<void> installPluginPackage(PluginPackage pkg) async {
+    final id = pkg.manifest.id;
+    final old = _installedDir(id);
+    final replace = pluginIdConflict(pkg) != null;
+    // Stop the old plugin first so its isolate and child processes release any file handles before swapping files.
+    await sources.remove(id);
+    if (replace) {
+      try {
+        await Directory(p.join(supportDir(), 'plugin-data', id))
+            .delete(recursive: true);
+      } on FileSystemException {
+        // Nothing stored
+      }
+      _savePrefs({
+        'disabledPlugins': (_disabledIds..remove(id)).toList()..sort(),
+        'allowPrograms': (allowPrograms..remove(id)).toList()..sort(),
+        'autoUpdatePlugins': (autoUpdatePlugins..remove(id)).toList()..sort(),
+      });
+      _dropCache(id);
+    }
+    try {
+      await installPlugin(pkg, pluginsRoot: pluginsDir(), replace: old);
+    } catch (_) {
+      if (old != null && !replace) {
+        await loadPlugins();
+      }
+      rethrow;
+    }
+    final origins = pluginOrigins;
+    pkg.origin.isEmpty ? origins.remove(id) : origins[id] = pkg.origin;
+    final localSources = pluginLocalSources;
+    if (pkg.localSource != null && pkg.localSource!.isNotEmpty) {
+      localSources[id] = p.normalize(pkg.localSource!);
+    } else if (pkg.origin.isNotEmpty) {
+      localSources.remove(id);
+    }
+    _savePrefs({'pluginOrigins': origins, 'pluginLocalSources': localSources});
+    pluginUpdates.remove(id);
+    await loadPlugins();
+  }
+
+  /// Re-syncs a locally installed plugin from its remembered source directory (or [sourceDir]).
+  /// Returns [LocalSyncResult.missingSource] when the source folder is missing or unreadable,
+  /// [LocalSyncResult.needsReview] when permissions grew or `minAppVersion` blocks installation,
+  /// or [LocalSyncResult.synced] after upgrading and reloading.
+  Future<LocalSyncResult> syncLocalPlugin(
+    String id, {
+    String? sourceDir,
+  }) async {
+    final installedDir = _installedDir(id);
+    final current = _manifestOf(id);
+    if (installedDir == null || current == null) {
+      throw InstallError(L.sourceNotFound);
+    }
+    if (isSymlinkPluginDir(installedDir)) {
+      throw InstallError(L.pluginErrSyncSymlink);
+    }
+    final rawDir = sourceDir ?? pluginLocalSources[id];
+    if (rawDir == null || rawDir.isEmpty) {
+      return const LocalSyncResult.missingSource();
+    }
+    final srcDir = p.normalize(rawDir);
+    final dir = Directory(srcDir);
+    if (!await dir.exists()) {
+      return const LocalSyncResult.missingSource();
+    }
+    try {
+      dir.listSync(followLinks: false);
+    } on FileSystemException {
+      return const LocalSyncResult.missingSource();
+    }
+    final targetDir = p.join(pluginsDir(), id);
+    if (pluginPathsOverlap(srcDir, installedDir) ||
+        pluginPathsOverlap(srcDir, targetDir)) {
+      throw InstallError(L.pluginErrSyncOverlap);
+    }
+    final pkg = await fetchPluginFolder(srcDir);
+    if (pkg.manifest.id != id) {
+      await pkg.discard();
+      throw InstallError(L.pluginErrSyncIdMismatch(id, pkg.manifest.id));
+    }
+    if (pkg.blocked != null || permissionsGrow(current, pkg.manifest)) {
+      return LocalSyncResult.needsReview(pkg);
+    }
+    final version = pkg.manifest.info.version;
+    try {
+      await installPluginPackage(pkg);
+    } catch (_) {
+      await pkg.discard();
+      rethrow;
+    }
+    return LocalSyncResult.synced(version);
+  }
+
+  /// Uninstalls a plugin: deletes the plugin directory and its data (settings, sign-in state, cache).
+  Future<void> uninstallPlugin(String id, String dir) async {
+    _closePluginUiForId(id);
+    if (_sourceId == id) setSource('local');
+    // When the id is empty (a plugin that failed to load or whose id can't be read), only delete the plugin directory
+    for (final d in [
+      dir,
+      if (id.isNotEmpty) p.join(supportDir(), 'plugin-data', id),
+    ]) {
+      try {
+        await Directory(d).delete(recursive: true);
+      } on FileSystemException {
+        // Already gone
+      }
+    }
+    _savePrefs({
+      'disabledPlugins': (_disabledIds..remove(id)).toList()..sort(),
+      'allowPrograms': (allowPrograms..remove(id)).toList()..sort(),
+      'autoUpdatePlugins': (autoUpdatePlugins..remove(id)).toList()..sort(),
+      'pluginOrigins': pluginOrigins..remove(id),
+      'pluginLocalSources': pluginLocalSources..remove(id),
+    });
+    pluginUpdates.remove(id);
+    _dropCache(id);
+    await loadPlugins();
+    _pluginDiagnostics.remove(dir);
+  }
+
+  /// Saves plugin settings (settings in plugin.json). The plugin can read the
+  /// new values right away; cached content and the account are fetched again
+  /// with the new settings.
+  Future<void> setPluginSettings(
+    PluginSource s,
+    Map<String, String> values,
+  ) async {
+    var changed = false;
+    for (final e in values.entries) {
+      if (s.setting(e.key) != e.value) {
+        await s.setSetting(e.key, e.value);
+        changed = true;
+      }
+    }
+    if (!changed) return;
+    _dropCache(s.id);
+    _libraries.remove(s.id);
+    if (s.can(Op.account)) {
+      await _refreshAccount(s);
+    } else {
+      notifyListeners();
+    }
+  }
+
+  Object? _pluginToast(PluginSource plugin, Map<String, Object?> args) {
+    showToast('${plugin.tr(plugin.info.name)} · ${args['text']}');
+    return null;
+  }
+
+  Future<Object?> _pluginDialog(
+    PluginSource plugin,
+    Map<String, Object?> args,
+  ) {
+    final name = plugin.tr(plugin.info.name);
+    return pluginUi.dialog(
+      owner: plugin,
+      pluginId: plugin.id,
+      pluginName: name,
+      title: '${args['title']}',
+      message: '${args['message']}'.isEmpty ? null : '${args['message']}',
+      confirmText: '${args['confirmText']}',
+      cancelText: '${args['cancelText']}',
+      danger: args['danger'] == true,
+    );
+  }
+
+  /// Answers a plugin's host.player request, checking the permission again on
+  /// the main isolate.
+  Future<Object?> _playerAsk(PluginSource plugin, String permission) async {
+    if (!plugin.manifest.player.contains(permission)) {
+      throw StateError('missing player permission "$permission"');
+    }
+    return permission == 'state'
+        ? playerStateSnapshot()
+        : playerLyricsSnapshot();
+  }
+
+  late final PluginCacheInvalidationQueue _cacheInvalidationQueue =
+      PluginCacheInvalidationQueue(_applyPluginCacheInvalidation);
+
+  Future<Object?> _pluginCacheInvalidate(
+    PluginSource plugin,
+    Map<String, Object?> args,
+  ) async {
+    final paths = normalizePluginCachePaths(args['paths']);
+    _cacheInvalidationQueue.request(plugin.id, paths?.toSet());
+    return null;
+  }
+
+  void _applyPluginCacheInvalidation(String source, Set<String>? paths) {
+    final all = paths == null;
+    final apiPaths = all
+        ? const <String>{}
+        : paths.where((x) => x != 'stream' && !x.startsWith('stream/')).toSet();
+    final streamPaths = all
+        ? const <String>{}
+        : paths.where((x) => x == 'stream' || x.startsWith('stream/')).toSet();
+
+    if (all || apiPaths.isNotEmpty) {
+      cache.invalidateWhere(
+        (key) => all
+            ? pluginCacheApiMatches(source, null, key)
+            : apiPaths.any((x) => pluginCacheApiMatches(source, x, key)),
+      );
+    }
+    if (all || streamPaths.isNotEmpty) {
+      bool audioHit(String key) => all
+          ? pluginCacheAudioMatches(source, null, key)
+          : streamPaths.any((x) => pluginCacheAudioMatches(source, x, key));
+      audioCache.invalidateWhere(audioHit);
+      _streamInvalidationGen[source] = _streamGen(source) + 1;
+
+      bool streamHit(String key) {
+        final allStreams = all || streamPaths.contains('stream');
+        if (allStreams) return true;
+        final targets = {
+          for (final x in streamPaths)
+            if (x.startsWith('stream/')) x.substring('stream/'.length),
+        };
+        final prefix = '$source:';
+        final id = key.startsWith(prefix) ? key.substring(prefix.length) : '';
+        return targets.contains(id);
+      }
+
+      _preloadedStreams.removeWhere(
+        (key, s) => s.source == source && streamHit(key),
+      );
+      final preloading = _preloadingAudioKey;
+      if (preloading != null && audioHit(preloading)) {
+        _preloadingAudioKey = null;
+      }
+      final caching = _cachingAudioKey;
+      if (caching != null && audioHit(caching)) _cachingAudioKey = null;
+    }
+
+    final library =
+        all || apiPaths.any((x) => x == 'library' || x.startsWith('library/'));
+    if (library && _libraries.remove(source) != null) {
+      notifyListeners();
+    }
+    final playlist =
+        all ||
+        apiPaths.any((x) => x == 'playlist' || x.startsWith('playlist/'));
+    if (playlist) {
+      _editable.remove(source);
+      if (!library) _refreshLibraryPlaylists(source).ignore();
+    }
+  }
+
+  Future<Object?> _signInPrompted(
+    PluginSource plugin,
+    Map<String, Object?> args,
+  ) async {
+    if (!signingIn.contains(plugin.id)) return null;
+    signInPrompt = SignInPrompt(
+      source: plugin.id,
+      name: plugin.info.name,
+      qr: '${args['qr'] ?? ''}',
+      text: '${args['text'] ?? ''}',
+    );
+    notifyListeners();
+    return null;
+  }
+
+
   // ───── Current music source ─────
   // Chosen in Settings: local music or a plugin. With a plugin chosen, the library, search, album, artist
   // and playlist pages show that plugin's content. Switching sources clears the queue and closes Now Playing.
 
-  String _sourceId = _prefs()['source'] as String? ?? 'local';
+  String _sourceId = _prefs()['source'] as String? ?? 'netease';
 
-  /// The current source's id. Falls back to local when the chosen plugin isn't loaded.
+  /// The current source's id. Falls back to local when the chosen source
+  /// isn't loaded（需求 #6 只改“默认来源”为网易云；此回退是安全网——
+  /// 插件卸载/缺失时离线本地始终可用，与下方 sourceRemoved 处的
+  /// `setSource('local')` 同一约定，勿改成 netease）。
   String get sourceId => sources[_sourceId] != null ? _sourceId : 'local';
 
   /// The current source is a plugin.
@@ -2026,6 +2807,44 @@ class AppState extends ChangeNotifier {
     },
   );
 
+  /// Android 端同款双端点上报（① /scrobble 开播 2.5s 打卡→最近播放+听歌
+  /// 排行 ② /scrobble/v1 切歌/播完→听歌足迹实际时长），由开曲/换曲/
+  /// 自然播完/退出驱动。仅网易云会话有效时上报；本地音乐与外部插件源
+  /// （非数字曲目 id）静默跳过。与上方 Last.fm 式 [_scrobbler] 互不重复：
+  /// 后者只向插件生态广播事件，不再直接调用网易端点。
+  late final _playStat = PlayStatTracker(
+    recent: (id, timeSec) =>
+        netease?.recentScrobble(id, timeSec) ?? Future<void>.value(),
+    listenTime: (r) =>
+        netease?.scrobbleV1Report(
+          id: r.id,
+          timeSec: r.timeSec,
+          sourceId: r.sourceId,
+          song: r.song,
+          artist: r.artist,
+          total: r.total,
+          isAutoNext: r.isAutoNext,
+        ) ?? Future<void>.value(),
+    canReport: () => netease?.hasSession ?? false,
+    isPlaying: () => playing,
+  );
+
+  /// 当前曲目进入 Android 同款上报统计（仅网易云数字曲目有效）。
+  void _playStatStarted(Track t) {
+    final ref = t.ref;
+    _playStat.started(
+      key: t.key,
+      songId: ref != null && ref.source == 'netease'
+          ? int.tryParse(ref.id)
+          : null,
+      song: t.title,
+      artist: t.artist,
+      durationSec: ref != null && ref.duration > 0
+          ? (ref.duration / 1000).round()
+          : (t.seconds > 0 ? t.seconds : 0),
+    );
+  }
+
   // ── Playback state (playback) ──
   Timer? _playbackTimer;
   String _playbackSent = '';
@@ -2125,11 +2944,13 @@ class AppState extends ChangeNotifier {
   };
 
   void _broadcastLyricsChanged() {
-    // 插件时代歌词快照只发给有 lyrics 播放权限的桥接插件；插件系统移除后
-    // 内置源不声明 Op.lyricsChanged，_broadcast 的 can() 过滤使其成为空操作。
+    // 歌词快照只发给声明 lyrics 播放权限的插件（内置源不声明 Op.lyricsChanged，
+    // _broadcast 的 can() 过滤使其成为空操作）。
+    final snapshot = playerLyricsSnapshot();
     _broadcast(
       Op.lyricsChanged,
-      (s) => s.lyricsChanged(playerLyricsSnapshot()),
+      (s) => s.lyricsChanged(snapshot),
+      allowed: (s) => s is PluginSource && s.manifest.player.contains('lyrics'),
     );
   }
 
@@ -2152,6 +2973,8 @@ class AppState extends ChangeNotifier {
     };
     e.onCompleted = () {
       if (!_engineOnTrack) return;
+      // Android 同款上报：自然播完→/scrobble/v1 按完整时长（isAutoNext=true）
+      _playStat.autoEnded();
       _scrobbler.reset();
       // Sleep timer "after this track": stop at the start of the next one
       if (sleepAfterTrack) {
@@ -2567,6 +3390,10 @@ class AppState extends ChangeNotifier {
     // The duration stream drops equal values, and its state can still be stale
     // until the next file starts producing positions.
     _gaplessDurationPending = true;
+    // Android 同款上报：上一曲自然播完（gapless 换曲）先按完整时长上报
+    // 听歌足迹（isAutoNext=true），本曲开播进入统计
+    _playStat.autoEnded();
+    _playStatStarted(t);
     // A new listen for scrobbling, and tell plugins the track changed
     _scrobbler.reset();
     _playbackSoon(force: true);
@@ -2773,6 +3600,9 @@ class AppState extends ChangeNotifier {
       return;
     }
     _loadedKey = t.key;
+    // Android 同款上报：新曲开播进入统计（内部先对上一曲按手动切歌语义
+    // 上报 /scrobble/v1；自然播完路径已先 autoEnded 清空，此处幂等）
+    _playStatStarted(t);
     _scrubbing = false;
     _armedSig = null;
     _gaplessDurationPending = false;
@@ -3187,6 +4017,8 @@ class AppState extends ChangeNotifier {
   }
 
   void clearQueue() {
+    // Android 同款上报：队列清空（无后继曲目）时对当前曲兜底上报
+    _playStat.flush();
     queue = [];
     index = 0;
     position = 0;
@@ -3428,6 +4260,40 @@ class AppState extends ChangeNotifier {
       return true;
     } catch (e) {
       showToast(_why(e, L.toastRenamePlaylistFailed));
+      return false;
+    }
+  }
+
+  /// 更新歌单描述（网易云 /playlist/desc/update，与 Android 端
+  /// `playlistDescUpdate` 对齐）。仅内置网易云源支持。
+  Future<bool> updatePlaylistDesc(String id, String desc) async {
+    final n = netease;
+    if (n == null) return false;
+    try {
+      await n.updatePlaylistDesc(id, desc);
+      cache.invalidate('${cacheSpace('netease')}/playlist/$id');
+      showToast(L.toastPlaylistDescUpdated);
+      notifyListeners();
+      return true;
+    } catch (e) {
+      showToast(_why(e, L.toastPlaylistDescFailed));
+      return false;
+    }
+  }
+
+  /// 更新歌单封面（网易云 /playlist/cover/update multipart，与 Android 端
+  /// `playlistCoverUpdate` 对齐）。仅内置网易云源支持。
+  Future<bool> updatePlaylistCover(String id, String imagePath) async {
+    final n = netease;
+    if (n == null) return false;
+    try {
+      await n.updatePlaylistCover(id, imagePath);
+      cache.invalidate('${cacheSpace('netease')}/playlist/$id');
+      showToast(L.toastPlaylistCoverUpdated);
+      notifyListeners();
+      return true;
+    } catch (e) {
+      showToast(_why(e, L.toastPlaylistCoverFailed));
       return false;
     }
   }
@@ -4463,7 +5329,11 @@ class AppState extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    // Android 同款上报：退出前对当前曲上报实际听歌时长（/scrobble/v1）
+    _playStat.flush();
     _scanGen++;
+    _pluginGen++; // plugins being auto-restarted aren't put back
+    _pluginUpdateTimer?.cancel();
     _scanSrc?.cancelScan();
     netease?.close();
     _trimTimer?.cancel();
@@ -4485,6 +5355,13 @@ class AppState extends ChangeNotifier {
     if (hasQueue) _playerStore.writeNow(_playerSnapshot());
     _engineKey = null;
     _engine?.dispose();
+    if (identical(PluginSource.onAsk, _pluginAsk)) PluginSource.onAsk = null;
+    if (identical(PluginSource.onClosing, _pluginClosing)) {
+      PluginSource.onClosing = null;
+    }
+    pluginUi.dispose();
+    _cacheInvalidationQueue.dispose();
+    _pluginDiagnostics.dispose();
     audioCache.dispose();
     cache.dispose();
     sources.closeAll();

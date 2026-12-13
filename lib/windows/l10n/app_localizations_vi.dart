@@ -1348,4 +1348,730 @@ class AppLocalizationsVi extends AppLocalizations {
   String shortcutConflictUsedBy(String action) {
     return 'Đang dùng cho \"$action\"';
   }
+
+  @override
+  String mcpCopiedLabel(String label) {
+    return 'Đã sao chép $label';
+  }
+
+  @override
+  String pluginAndYourServer(String hosts) {
+    return '$hosts và máy chủ đã cấu hình trong cài đặt';
+  }
+
+  @override
+  String pluginAutoUpdatedToast(String name, String version) {
+    return 'Đã cập nhật \"$name\" lên $version';
+  }
+
+  @override
+  String pluginCanAccessHosts(String hosts) {
+    return 'Truy cập $hosts';
+  }
+
+  @override
+  String pluginCanAccessHostsMore(String hosts, int count) {
+    return 'Truy cập $hosts và tổng cộng $count địa chỉ';
+  }
+
+  @override
+  String pluginDisabledToast(String name) {
+    return 'Đã tắt \"$name\"';
+  }
+
+  @override
+  String pluginEnabledToast(String name) {
+    return 'Đã bật \"$name\"';
+  }
+
+  @override
+  String pluginErrDownloadHttp(int code) {
+    return 'Tải xuống thất bại: HTTP $code';
+  }
+
+  @override
+  String pluginErrDownloadNetwork(String error) {
+    return 'Tải xuống thất bại, hãy kiểm tra mạng: $error';
+  }
+
+  @override
+  String pluginErrDuplicateId(String id) {
+    return 'Trùng id với plugin khác: $id';
+  }
+
+  @override
+  String pluginErrIdTaken(String id) {
+    return 'id $id đã được sử dụng';
+  }
+
+  @override
+  String pluginErrInvalidStreamUrl(String name) {
+    return '$name trả về địa chỉ phát không hợp lệ';
+  }
+
+  @override
+  String pluginErrManifestIcon(String file) {
+    return 'icon \"$file\" phải là tệp png, jpg hoặc webp nằm trong thư mục plugin';
+  }
+
+  @override
+  String pluginErrManifestIdChars(String id) {
+    return 'id \"$id\" chỉ được chứa chữ thường, chữ số và . _ -';
+  }
+
+  @override
+  String pluginErrManifestJson(String error) {
+    return 'plugin.json không phải JSON hợp lệ: $error';
+  }
+
+  @override
+  String pluginErrManifestMain(String file) {
+    return 'main \"$file\" phải là tệp .js nằm trong thư mục plugin';
+  }
+
+  @override
+  String pluginErrManifestPlayer(String value) {
+    return 'permissions.player chứa giá trị không hỗ trợ \"$value\"; chỉ hỗ trợ \"state\" và \"lyrics\"';
+  }
+
+  @override
+  String pluginErrMinAppVersion(String required, String current) {
+    return 'Yêu cầu MingMusic $required trở lên (hiện tại: $current)';
+  }
+
+  @override
+  String pluginErrMinVersionSimple(String name, String version) {
+    return '$name yêu cầu MingMusic $version trở lên';
+  }
+
+  @override
+  String pluginErrMissingEntry(String file) {
+    return 'Plugin thiếu tệp khởi chạy $file';
+  }
+
+  @override
+  String pluginErrNoManifestDir(String dir) {
+    return '$dir: thiếu plugin.json';
+  }
+
+  @override
+  String pluginErrNoManifestInPath(String path) {
+    return 'Không tìm thấy plugin.json trong $path';
+  }
+
+  @override
+  String pluginErrNotArray(String name, String op) {
+    return '$name.$op không trả về một mảng';
+  }
+
+  @override
+  String pluginErrNotFoundUrl(String url) {
+    return 'Không tìm thấy: $url';
+  }
+
+  @override
+  String pluginErrNotObject(String name, String op) {
+    return '$name.$op không trả về một đối tượng';
+  }
+
+  @override
+  String pluginErrOpTimeout(String op, int seconds) {
+    return '$op quá thời gian chờ ($seconds giây)';
+  }
+
+  @override
+  String pluginErrProcessExited(String name) {
+    return '$name: tiến trình plugin đã thoát bất ngờ';
+  }
+
+  @override
+  String pluginErrRepoNotFound(String slug) {
+    return 'Không tìm thấy kho lưu trữ GitHub $slug';
+  }
+
+  @override
+  String pluginErrStopped(String name) {
+    return '$name đã dừng';
+  }
+
+  @override
+  String pluginErrSyncIdMismatch(String expected, String actual) {
+    return 'Thư mục chứa plugin \"$actual\", nhưng cần \"$expected\"';
+  }
+
+  @override
+  String pluginErrTimeoutDisabled(int seconds) {
+    return 'Plugin không phản hồi sau $seconds giây và đã bị tắt';
+  }
+
+  @override
+  String pluginIdConflict(String name, String source) {
+    return '\"$name\" đã được cài từ $source, một nguồn khác có cùng id. Thay thế sẽ xóa cài đặt, trạng thái đăng nhập và các quyền đã cấp.';
+  }
+
+  @override
+  String pluginIdConflictUnknown(String name) {
+    return '\"$name\" đã được cài với cùng id nhưng không thể xác nhận cùng nguồn. Thay thế sẽ xóa cài đặt, trạng thái đăng nhập và các quyền đã cấp.';
+  }
+
+  @override
+  String pluginInstallFailed(String error) {
+    return 'Cài đặt thất bại: $error';
+  }
+
+  @override
+  String pluginInstalledToast(String name) {
+    return 'Đã cài đặt \"$name\"';
+  }
+
+  @override
+  String pluginInstalledVersion(String version) {
+    return 'Đã cài $version';
+  }
+
+  @override
+  String pluginNeedSetting(String field) {
+    return 'Cần nhập $field';
+  }
+
+  @override
+  String pluginPermIpcDetail(String names) {
+    return 'Giao tiếp với ứng dụng khác trên máy này: $names';
+  }
+
+  @override
+  String pluginPermProcessDetail(String programs) {
+    return '$programs. Mặc định tắt; có thể bật trong cài đặt plugin';
+  }
+
+  @override
+  String pluginPublishedAgo(String ago) {
+    return ', phát hành $ago';
+  }
+
+  @override
+  String pluginSyncedToast(String name) {
+    return 'Đã đồng bộ \"$name\"';
+  }
+
+  @override
+  String pluginUiFrom(String name) {
+    return 'Từ $name';
+  }
+
+  @override
+  String pluginUninstallTitle(String name) {
+    return 'Gỡ cài đặt \"$name\"?';
+  }
+
+  @override
+  String pluginUninstalled(String name) {
+    return 'Đã gỡ cài đặt \"$name\"';
+  }
+
+  @override
+  String pluginUpToDate(String name) {
+    return '\"$name\" đã là phiên bản mới nhất';
+  }
+
+  @override
+  String pluginUpdateAvailable(String version) {
+    return 'Có bản cập nhật: $version';
+  }
+
+  @override
+  String pluginUpdateCheckFailed(String error) {
+    return 'Không thể kiểm tra cập nhật: $error';
+  }
+
+  @override
+  String pluginUpdateFoundToast(String name, String version) {
+    return '\"$name\" có thể cập nhật lên $version';
+  }
+
+  @override
+  String pluginUpdatedToast(String name) {
+    return 'Đã cập nhật \"$name\"';
+  }
+
+  @override
+  String pluginsLoadedToast(int count) {
+    return 'Đã tải $count plugin';
+  }
+
+  @override
+  String stateSaveFailed(String error) {
+    return 'Lưu thất bại: $error';
+  }
+
+  @override
+  String timeMonthsAgo(int count) {
+    return '$count tháng trước';
+  }
+
+  @override
+  String timeYearsAgo(int count) {
+    return '$count năm trước';
+  }
+
+  @override
+  String get pluginSourceNetease => 'Netease Cloud Music';
+
+  @override
+  String get playlistEditTitle => 'Edit playlist details';
+
+  @override
+  String get playlistEditCoverTap => 'Tap to change cover';
+
+  @override
+  String get playlistEditDescPlaceholder => 'Describe this playlist';
+
+  @override
+  String get actionSave => 'Save';
+
+  @override
+  String get toastPlaylistDescUpdated => 'Playlist description updated';
+
+  @override
+  String get toastPlaylistDescFailed =>
+      'Failed to update the description, try again later';
+
+  @override
+  String get toastPlaylistCoverUpdated => 'Playlist cover updated';
+
+  @override
+  String get toastPlaylistCoverFailed => 'Failed to update the cover';
+
+  @override
+  String get actionCopy => 'Sao chép';
+
+  @override
+  String get actionDone => 'Xong';
+
+  @override
+  String get actionEnable => 'Bật';
+
+  @override
+  String get actionHide => 'Ẩn';
+
+  @override
+  String get actionInstall => 'Cài đặt';
+
+  @override
+  String get actionManagePlugins => 'Quản lý plugin';
+
+  @override
+  String get actionReload => 'Tải lại';
+
+  @override
+  String get actionReplace => 'Thay thế';
+
+  @override
+  String get actionSaving => 'Đang lưu…';
+
+  @override
+  String get actionShow => 'Hiện';
+
+  @override
+  String get actionSync => 'Đồng bộ';
+
+  @override
+  String get actionUninstall => 'Gỡ cài đặt';
+
+  @override
+  String get actionUpdate => 'Cập nhật';
+
+  @override
+  String get capAlbum => 'Album';
+
+  @override
+  String get capArtist => 'Nghệ sĩ';
+
+  @override
+  String get capDislike => 'Không thích';
+
+  @override
+  String get capEditPlaylist => 'Sửa danh sách phát';
+
+  @override
+  String get capFavorites => 'Yêu thích';
+
+  @override
+  String get capHistory => 'Lịch sử';
+
+  @override
+  String get capLyrics => 'Lời bài hát';
+
+  @override
+  String get capPlaybackStatus => 'Trạng thái phát';
+
+  @override
+  String get capPlaylist => 'Danh sách phát';
+
+  @override
+  String get capRadio => 'Radio';
+
+  @override
+  String get capScrobble => 'Scrobbling';
+
+  @override
+  String get capSimilar => 'Tương tự';
+
+  @override
+  String get capSuggest => 'Gợi ý tìm kiếm';
+
+  @override
+  String get capTrackMenu => 'Menu bài hát';
+
+  @override
+  String get navProfile => 'Hồ sơ';
+
+  @override
+  String get officialDiscordDesc => 'Hiển thị bài bạn đang nghe trên Discord';
+
+  @override
+  String get officialEmbyDesc => 'Kết nối tới máy chủ Emby';
+
+  @override
+  String get officialJellyfinDesc => 'Kết nối tới máy chủ Jellyfin';
+
+  @override
+  String get officialLastfmDesc => 'Ghi nhận lịch sử nghe nhạc lên Last.fm';
+
+  @override
+  String get officialListenbrainzDesc =>
+      'Scrobble lên ListenBrainz hoặc máy chủ tự lưu trữ';
+
+  @override
+  String get officialPlexDesc => 'Kết nối tới Plex Media Server';
+
+  @override
+  String get officialSubsonicDesc =>
+      'Kết nối tới Navidrome và các máy chủ Subsonic khác';
+
+  @override
+  String get officialWebdavDesc =>
+      'Phát nhạc từ máy chủ WebDAV như NAS, Nextcloud hoặc OpenList';
+  @override
+  String get pluginAnyProgram => 'Bất kỳ chương trình cục bộ nào';
+
+  @override
+  String get pluginAutoUpdate => 'Tự động cập nhật';
+
+  @override
+  String get pluginAutoUpdateDetail =>
+      'Cài đặt phiên bản mới ở chế độ nền. Phiên bản yêu cầu quyền mới vẫn cần bạn xác nhận.';
+
+  @override
+  String get pluginAutoUpdateUnsupported =>
+      'Chỉ hỗ trợ plugin cài từ GitHub hoặc khai báo kho GitHub trong plugin.json.';
+
+  @override
+  String get pluginCapabilitiesProvided => 'Tính năng cung cấp';
+
+  @override
+  String get pluginCheckUpdate => 'Kiểm tra cập nhật';
+
+  @override
+  String get pluginChooseFolder => 'Chọn thư mục';
+
+  @override
+  String get pluginComingSoon => 'Sắp ra mắt';
+
+  @override
+  String get pluginDeleteEllipsis => 'Xóa plugin…';
+
+  @override
+  String get pluginDevDocs => 'Tài liệu phát triển plugin ›';
+
+  @override
+  String get pluginDiagnostics => 'Chẩn đoán';
+
+  @override
+  String get pluginDiagnosticsEmpty => 'Chưa có bản ghi chẩn đoán';
+
+  @override
+  String get pluginDiagnosticsEmptySub =>
+      'Đầu ra bảng điều khiển, sự kiện vòng đời và kết quả gọi hàm trong phiên này sẽ hiển thị tại đây';
+
+  @override
+  String get pluginDisable => 'Tắt plugin';
+
+  @override
+  String get pluginDisabledBadge => 'Đã tắt';
+
+  @override
+  String get pluginDisabledHint => 'Plugin đang tắt. Hãy bật để sử dụng';
+
+  @override
+  String get pluginEmptyHint => 'Hỗ trợ liên kết GitHub';
+
+  @override
+  String get pluginEmptyTitle => 'Chưa cài plugin nào';
+
+  @override
+  String get pluginErrClosed => 'Plugin đã đóng';
+
+  @override
+  String get pluginErrEmptyLink => 'Vui lòng nhập liên kết';
+
+  @override
+  String get pluginErrGithubRateLimit =>
+      'GitHub tạm thời từ chối yêu cầu (giới hạn tần suất). Vui lòng thử lại sau';
+
+  @override
+  String get pluginErrInvalidLink => 'Không nhận diện được liên kết này';
+
+  @override
+  String get pluginErrInvalidZip => 'Tệp đã tải không phải tệp .zip hợp lệ';
+
+  @override
+  String get pluginErrLoadTimeout => 'Hết thời gian tải';
+
+  @override
+  String get pluginErrManifestIdLocal => 'id \"local\" được dành riêng';
+
+  @override
+  String get pluginErrManifestNoName => 'Thiếu trường name';
+
+  @override
+  String get pluginErrManifestObject =>
+      'plugin.json phải là một đối tượng JSON';
+
+  @override
+  String get pluginErrNoManifestInLink =>
+      'Không tìm thấy plugin.json ở liên kết này';
+
+  @override
+  String get pluginErrOomDisabled => 'Plugin hết bộ nhớ và đã bị tắt';
+
+  @override
+  String get pluginErrSyncOverlap =>
+      'Thư mục nguồn trùng với thư mục plugin đã cài';
+
+  @override
+  String get pluginErrSyncSymlink =>
+      'Plugin liên kết tượng trưng không cần ghi đè; chỉ cần tải lại plugin';
+
+  @override
+  String get pluginErrTooLarge => 'Plugin quá lớn (vượt quá 50 MB)';
+
+  @override
+  String get pluginFind => 'Tìm plugin';
+
+  @override
+  String get pluginGetIt => 'Nhận ›';
+
+  @override
+  String get pluginHasUpdate => 'Có bản cập nhật';
+
+  @override
+  String get pluginInstallFromLink => 'Cài đặt từ liên kết';
+
+  @override
+  String get pluginInstallFromLinkHint =>
+      'Kho lưu trữ GitHub, Release hoặc .zip';
+
+  @override
+  String get pluginInstallFromLocal => 'Cài từ thư mục cục bộ…';
+
+  @override
+  String get pluginInstallFromZip => 'Cài từ tệp .zip…';
+
+  @override
+  String get pluginInstallPlaceholder => 'github.com/tac-gia/kho-luu-tru';
+
+  @override
+  String get pluginInstallPrompt =>
+      'Dán địa chỉ kho lưu trữ GitHub\nhoặc liên kết tải plugin';
+
+  @override
+  String get pluginInstallSupportHint =>
+      'Hỗ trợ kho GitHub, Release, plugin.json và liên kết .zip';
+
+  @override
+  String get pluginInstallTitle => 'Cài đặt plugin';
+
+  @override
+  String get pluginInstalling => 'Đang cài đặt…';
+
+  @override
+  String get pluginLatestCode => 'Mã nguồn mới nhất';
+
+  @override
+  String get pluginLocalFolder => 'Thư mục cục bộ';
+
+  @override
+  String get pluginLocalSourceMissingMessage =>
+      'Thư mục gốc đã bị di chuyển hoặc không thể truy cập. Hãy chọn thư mục mới để đồng bộ.';
+
+  @override
+  String get pluginLocalSourceMissingTitle =>
+      'Không tìm thấy thư mục nguồn cục bộ';
+
+  @override
+  String get pluginLocalZip => '.zip cục bộ';
+
+  @override
+  String get pluginNextStep => 'Tiếp theo';
+
+  @override
+  String get pluginNotLoadedBadge => 'Chưa tải';
+
+  @override
+  String get pluginNotLoadedStatus => 'Không tải được plugin';
+
+  @override
+  String get pluginOnlyYourServer =>
+      'Chỉ truy cập máy chủ đã cấu hình trong cài đặt';
+
+  @override
+  String get pluginOpenDir => 'Mở thư mục plugin';
+
+  @override
+  String get pluginPermAnyWebsite => 'Bất kỳ trang web nào';
+
+  @override
+  String get pluginPermAnyWebsiteDetail =>
+      'Có thể kết nối tới bất kỳ trang web nào';
+
+  @override
+  String get pluginPermAnyWebsiteFull => 'Có thể truy cập bất kỳ trang web nào';
+
+  @override
+  String get pluginPermIpc => 'Kết nối ứng dụng cục bộ';
+
+  @override
+  String get pluginPermNetwork => 'Truy cập mạng';
+
+  @override
+  String get pluginPermNoNetwork => 'Không truy cập mạng';
+
+  @override
+  String get pluginPermNoNetworkDetail =>
+      'Không kết nối tới bất kỳ trang web nào';
+
+  @override
+  String get pluginPermPlayerLyrics => 'Đọc lời bài hát hiện tại';
+
+  @override
+  String get pluginPermPlayerLyricsDetail =>
+      'Có thể xem lời và bản dịch của bài hiện tại';
+
+  @override
+  String get pluginPermPlayerState => 'Đọc trạng thái phát';
+
+  @override
+  String get pluginPermPlayerStateDetail =>
+      'Có thể xem bài hiện tại, trạng thái phát/tạm dừng và tiến độ';
+
+  @override
+  String get pluginPermProcess => 'Chạy chương trình cục bộ';
+
+  @override
+  String get pluginPermProcessBadge => 'Cần cấp phép riêng';
+
+  @override
+  String get pluginPermSignInDetail =>
+      'Mở trang đăng nhập và đọc cookie sau khi đăng nhập';
+
+  @override
+  String get pluginPermStorage => 'Lưu trữ cục bộ';
+
+  @override
+  String get pluginPermStorageDetail =>
+      'Lưu cài đặt, trạng thái đăng nhập và bộ nhớ đệm';
+
+  @override
+  String get pluginPermissionsNeeded => 'Quyền cần thiết';
+
+  @override
+  String get pluginReading => 'Đang đọc…';
+
+  @override
+  String get pluginReload => 'Tải lại plugin';
+
+  @override
+  String get pluginSectionAccount => 'Tài khoản';
+
+  @override
+  String get pluginSectionCapabilities => 'Tính năng';
+
+  @override
+  String get pluginSectionPermissions => 'Quyền hạn';
+
+  @override
+  String get pluginSectionUpdates => 'Cập nhật';
+
+  @override
+  String get pluginSettingsEllipsis => 'Cài đặt plugin…';
+
+  @override
+  String get pluginSettingsTitle => 'Cài đặt plugin';
+
+  @override
+  String get pluginSignInAccount => 'Đăng nhập';
+
+  @override
+  String get pluginSignInSyncHint =>
+      'Đăng nhập để đồng bộ yêu thích và danh sách phát';
+
+  @override
+  String get pluginSyncLocal => 'Đồng bộ từ máy';
+
+  @override
+  String get pluginSyncing => 'Đang đồng bộ…';
+
+  @override
+  String get pluginTabInstalled => 'Đã cài';
+
+  @override
+  String get pluginTabOfficial => 'Chính thức';
+
+  @override
+  String get pluginTestConnection => 'Kiểm tra kết nối';
+
+  @override
+  String get pluginTestOk => 'Đã kết nối';
+
+  @override
+  String get pluginTesting => 'Đang kiểm tra…';
+
+  @override
+  String get pluginThirdPartyHint =>
+      'Plugin bên thứ ba do tác giả tương ứng duy trì';
+
+  @override
+  String get pluginTrustHint => 'Chỉ cài đặt plugin từ nguồn bạn tin cậy';
+
+  @override
+  String get pluginUninstallBtn => 'Gỡ cài đặt plugin';
+
+  @override
+  String get pluginUninstallEllipsis => 'Gỡ cài đặt plugin…';
+
+  @override
+  String get pluginUninstallMessage =>
+      'Cài đặt và trạng thái đăng nhập của plugin cũng sẽ bị xóa';
+
+  @override
+  String get pluginYourServer => 'máy chủ bạn đã cấu hình';
+
+  @override
+  String get settingsPlugins => 'Plugin';
+
+  @override
+  String get sourceShowInFileManager => 'Hiện trong trình quản lý tệp';
+
+  @override
+  String get stateNone => 'Không có';
+
+  @override
+  String get statePleaseSelect => 'Chọn';
+
+  @override
+  String get stateSaved => 'Đã lưu';
+
+  @override
+  String get stateSigningInShort => 'Đăng nhập…';
 }

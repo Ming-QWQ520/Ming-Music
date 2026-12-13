@@ -77,9 +77,13 @@ dependencies:
   flutter_svg: ^2.4.0        # 矢量图标渲染（assets/icons/*.svg）
   pinyin: ^3.3.0             # 本地音乐中文拼音排序
   qr_flutter: ^4.1.0         # 网易云扫码登录二维码绘制
-  ffi: ^2.1.4                # native 库 FFI 辅助（window_placement 测试）
+  ffi: ^2.1.4                # native 库 FFI 辅助（window_placement 测试 / QuickJS 插件引擎）
   logging: ^1.3.0            # 原生构建 hook 日志
   audio_metadata_reader: 1.8.1 # 本地音乐标签读取
+  # 第四十五批：插件机制恢复（YesPlayMusic 插件安装器依赖：zip 解包 / GitHub
+  # 下载校验，与上游 desktop/yesplaymusic pubspec 同版本线）
+  archive: ^4.0.7
+  pointycastle: ^4.0.0
   # 原生构建（hook/build.dart：mpv_guard / audio_tap / spectrum / window_placement）
   # 第四十三批：native_toolchain_c 0.19.6 —— 修复 Windows CI（VS2026 镜像）上
   # environmentFromBatchFile 裸文件名调 vcvars 批处理导致 MSVC 环境为空、

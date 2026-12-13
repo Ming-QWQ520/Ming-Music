@@ -1330,6 +1330,708 @@ class AppLocalizationsZh extends AppLocalizations {
   String shortcutConflictUsedBy(String action) {
     return '已用于「$action」';
   }
+
+  @override
+  String mcpCopiedLabel(String label) {
+    return '已复制 $label';
+  }
+
+  @override
+  String pluginAndYourServer(String hosts) {
+    return '$hosts，以及你在设置里填写的服务器';
+  }
+
+  @override
+  String pluginAutoUpdatedToast(String name, String version) {
+    return '已自动更新「$name」到 $version';
+  }
+
+  @override
+  String pluginCanAccessHosts(String hosts) {
+    return '可访问 $hosts';
+  }
+
+  @override
+  String pluginCanAccessHostsMore(String hosts, int count) {
+    return '可访问 $hosts 等 $count 个';
+  }
+
+  @override
+  String pluginDisabledToast(String name) {
+    return '已停用「$name」';
+  }
+
+  @override
+  String pluginEnabledToast(String name) {
+    return '已启用「$name」';
+  }
+
+  @override
+  String pluginErrDownloadHttp(int code) {
+    return '下载失败：HTTP $code';
+  }
+
+  @override
+  String pluginErrDownloadNetwork(String error) {
+    return '下载失败，请检查网络：$error';
+  }
+
+  @override
+  String pluginErrDuplicateId(String id) {
+    return '和其他插件的 id 重复：$id';
+  }
+
+  @override
+  String pluginErrIdTaken(String id) {
+    return 'id $id 已被占用';
+  }
+
+  @override
+  String pluginErrInvalidStreamUrl(String name) {
+    return '$name 给的播放地址无效';
+  }
+
+  @override
+  String pluginErrManifestIcon(String file) {
+    return 'icon \"$file\" 应该是插件目录里的 png、jpg 或 webp 文件';
+  }
+
+  @override
+  String pluginErrManifestIdChars(String id) {
+    return 'id \"$id\" 只能用小写字母、数字和 . _ -';
+  }
+
+  @override
+  String pluginErrManifestJson(String error) {
+    return 'plugin.json 不是合法 JSON：$error';
+  }
+
+  @override
+  String pluginErrManifestMain(String file) {
+    return 'main \"$file\" 应该是插件目录里的 .js 文件';
+  }
+
+  @override
+  String pluginErrManifestPlayer(String value) {
+    return 'permissions.player 含有不支持的值 \"$value\"；只支持 \"state\" 和 \"lyrics\"';
+  }
+
+  @override
+  String pluginErrMinAppVersion(String required, String current) {
+    return '需要 MingMusic $required 或更新的版本，当前是 $current';
+  }
+
+  @override
+  String pluginErrMinVersionSimple(String name, String version) {
+    return '$name 需要 MingMusic $version 或更新的版本';
+  }
+
+  @override
+  String pluginErrMissingEntry(String file) {
+    return '插件缺少入口文件 $file';
+  }
+
+  @override
+  String pluginErrNoManifestDir(String dir) {
+    return '$dir：没有 plugin.json';
+  }
+
+  @override
+  String pluginErrNoManifestInPath(String path) {
+    return '$path 里没有 plugin.json';
+  }
+
+  @override
+  String pluginErrNotArray(String name, String op) {
+    return '$name.$op 返回的不是数组';
+  }
+
+  @override
+  String pluginErrNotFoundUrl(String url) {
+    return '找不到 $url';
+  }
+
+  @override
+  String pluginErrNotObject(String name, String op) {
+    return '$name.$op 返回的不是对象';
+  }
+
+  @override
+  String pluginErrOpTimeout(String op, int seconds) {
+    return '$op 超时（$seconds 秒）';
+  }
+
+  @override
+  String pluginErrProcessExited(String name) {
+    return '$name：插件进程意外退出';
+  }
+
+  @override
+  String pluginErrRepoNotFound(String slug) {
+    return '找不到 GitHub 仓库 $slug';
+  }
+
+  @override
+  String pluginErrStopped(String name) {
+    return '$name 已停止';
+  }
+
+  @override
+  String pluginErrSyncIdMismatch(String expected, String actual) {
+    return '目录中的插件 id 为 $actual，与当前插件 $expected 不一致';
+  }
+
+  @override
+  String pluginErrTimeoutDisabled(int seconds) {
+    return '插件运行超过 $seconds 秒没有返回，已停用';
+  }
+
+  @override
+  String pluginIdConflict(String name, String source) {
+    return '已安装的「$name」来自 $source，和这个插件 id 相同但来源不同。替换后会清除它的设置、登录状态和已授予的权限。';
+  }
+
+  @override
+  String pluginIdConflictUnknown(String name) {
+    return '已安装的「$name」和这个插件 id 相同，但无法确认来自同一个地方。替换后会清除它的设置、登录状态和已授予的权限。';
+  }
+
+  @override
+  String pluginInstallFailed(String error) {
+    return '安装失败：$error';
+  }
+
+  @override
+  String pluginInstalledToast(String name) {
+    return '已安装「$name」';
+  }
+
+  @override
+  String pluginInstalledVersion(String version) {
+    return '已安装 $version';
+  }
+
+  @override
+  String pluginNeedSetting(String field) {
+    return '需要填写$field';
+  }
+
+  @override
+  String pluginPermIpcDetail(String names) {
+    return '和本机其他应用通信：$names';
+  }
+
+  @override
+  String pluginPermProcessDetail(String programs) {
+    return '$programs，默认关闭，可在插件设置中开启';
+  }
+
+  @override
+  String pluginPublishedAgo(String ago) {
+    return '，$ago发布';
+  }
+
+  @override
+  String pluginSyncedToast(String name) {
+    return '已同步「$name」';
+  }
+
+  @override
+  String pluginUiFrom(String name) {
+    return '来自$name';
+  }
+
+  @override
+  String pluginUninstallTitle(String name) {
+    return '卸载「$name」？';
+  }
+
+  @override
+  String pluginUninstalled(String name) {
+    return '已卸载「$name」';
+  }
+
+  @override
+  String pluginUpToDate(String name) {
+    return '「$name」已是最新版本';
+  }
+
+  @override
+  String pluginUpdateAvailable(String version) {
+    return '可更新到 $version';
+  }
+
+  @override
+  String pluginUpdateCheckFailed(String error) {
+    return '检查更新失败：$error';
+  }
+
+  @override
+  String pluginUpdateFoundToast(String name, String version) {
+    return '「$name」可更新到 $version';
+  }
+
+  @override
+  String pluginUpdatedToast(String name) {
+    return '已更新「$name」';
+  }
+
+  @override
+  String pluginsLoadedToast(int count) {
+    return '已加载 $count 个插件';
+  }
+
+  @override
+  String stateSaveFailed(String error) {
+    return '保存失败：$error';
+  }
+
+  @override
+  String timeMonthsAgo(int count) {
+    return '$count 个月前';
+  }
+
+  @override
+  String timeYearsAgo(int count) {
+    return '$count 年前';
+  }
+
+  @override
+  String get pluginSourceNetease => '网易云音乐';
+
+  @override
+  String get playlistEditTitle => '编辑歌单资料';
+
+  @override
+  String get playlistEditCoverTap => '点击更换封面';
+
+  @override
+  String get playlistEditDescPlaceholder => '填写歌单描述';
+
+  @override
+  String get actionSave => '保存';
+
+  @override
+  String get toastPlaylistDescUpdated => '歌单描述已更新';
+
+  @override
+  String get toastPlaylistDescFailed => '描述更新失败，请稍后重试';
+
+  @override
+  String get toastPlaylistCoverUpdated => '歌单封面已更新';
+
+  @override
+  String get toastPlaylistCoverFailed => '封面更新失败，请检查图片格式与大小';
+
+  @override
+  String get actionCopy => '复制';
+
+  @override
+  String get actionDone => '完成';
+
+  @override
+  String get actionEnable => '启用';
+
+  @override
+  String get actionHide => '隐藏';
+
+  @override
+  String get actionInstall => '安装';
+
+  @override
+  String get actionManagePlugins => '管理插件';
+
+  @override
+  String get actionReload => '重新加载';
+
+  @override
+  String get actionReplace => '替换';
+
+  @override
+  String get actionSaving => '保存中…';
+
+  @override
+  String get actionShow => '显示';
+
+  @override
+  String get actionSync => '同步';
+
+  @override
+  String get actionUninstall => '卸载';
+
+  @override
+  String get actionUpdate => '更新';
+
+  @override
+  String get capAlbum => '专辑';
+
+  @override
+  String get capArtist => '艺人';
+
+  @override
+  String get capDislike => '不感兴趣';
+
+  @override
+  String get capEditPlaylist => '编辑歌单';
+
+  @override
+  String get capFavorites => '收藏';
+
+  @override
+  String get capHistory => '播放记录';
+
+  @override
+  String get capLyrics => '歌词';
+
+  @override
+  String get capPlaybackStatus => '播放状态';
+
+  @override
+  String get capPlaylist => '歌单';
+
+  @override
+  String get capRadio => '电台';
+
+  @override
+  String get capScrobble => '听歌上报';
+
+  @override
+  String get capSimilar => '相似推荐';
+
+  @override
+  String get capSuggest => '搜索建议';
+
+  @override
+  String get capTrackMenu => '歌曲菜单';
+
+  @override
+  String get navProfile => '个人主页';
+
+  @override
+  String get officialDiscordDesc => '在 Discord 上显示正在听的歌';
+
+  @override
+  String get officialEmbyDesc => '连接 Emby 服务器';
+
+  @override
+  String get officialJellyfinDesc => '连接 Jellyfin 服务器';
+
+  @override
+  String get officialLastfmDesc => '把听过的歌记到 Last.fm';
+
+  @override
+  String get officialListenbrainzDesc => '把听过的歌记到 ListenBrainz 或自建服务';
+
+  @override
+  String get officialPlexDesc => '连接 Plex Media Server';
+
+  @override
+  String get officialSubsonicDesc => '连接 Navidrome 等 Subsonic 服务器';
+
+  @override
+  String get officialWebdavDesc => '播放 NAS、Nextcloud、OpenList 等 WebDAV 服务器上的音乐';
+
+  @override
+  String get pluginAnyProgram => '任意本机程序';
+
+  @override
+  String get pluginAutoUpdate => '自动更新';
+
+  @override
+  String get pluginAutoUpdateDetail => '有新版本时在后台安装。需要新权限的版本仍要你手动确认。';
+
+  @override
+  String get pluginAutoUpdateUnsupported =>
+      '仅支持从 GitHub 安装或在 plugin.json 中声明了 GitHub 仓库的插件。';
+
+  @override
+  String get pluginCapabilitiesProvided => '提供这些能力';
+
+  @override
+  String get pluginCheckUpdate => '检查更新';
+
+  @override
+  String get pluginChooseFolder => '重新选择';
+
+  @override
+  String get pluginComingSoon => '即将上线';
+
+  @override
+  String get pluginDeleteEllipsis => '删除插件…';
+
+  @override
+  String get pluginDevDocs => '插件开发文档 ›';
+
+  @override
+  String get pluginDiagnostics => '诊断日志';
+
+  @override
+  String get pluginDiagnosticsEmpty => '还没有诊断记录';
+
+  @override
+  String get pluginDiagnosticsEmptySub => '本次应用运行期间的控制台输出、生命周期事件和调用结果会显示在这里';
+
+  @override
+  String get pluginDisable => '停用插件';
+
+  @override
+  String get pluginDisabledBadge => '已停用';
+
+  @override
+  String get pluginDisabledHint => '插件已停用，启用后生效';
+
+  @override
+  String get pluginEmptyHint => '支持 GitHub 链接';
+
+  @override
+  String get pluginEmptyTitle => '还没有安装插件';
+
+  @override
+  String get pluginErrClosed => '插件已关闭';
+
+  @override
+  String get pluginErrEmptyLink => '请填写链接';
+
+  @override
+  String get pluginErrGithubRateLimit => 'GitHub 暂时拒绝了请求（可能是访问太频繁），请稍后再试';
+
+  @override
+  String get pluginErrInvalidLink => '看不懂这个链接';
+
+  @override
+  String get pluginErrInvalidZip => '下载的文件不是有效的 .zip';
+
+  @override
+  String get pluginErrLoadTimeout => '加载超时';
+
+  @override
+  String get pluginErrManifestIdLocal => 'id \"local\" 是保留的';
+
+  @override
+  String get pluginErrManifestNoName => '缺少 name';
+
+  @override
+  String get pluginErrManifestObject => 'plugin.json 应该是一个对象';
+
+  @override
+  String get pluginErrNoManifestInLink => '这个链接里没有找到 plugin.json';
+
+  @override
+  String get pluginErrOomDisabled => '插件内存用尽，已停用';
+
+  @override
+  String get pluginErrSyncOverlap => '源目录与已安装插件目录重叠，无法同步';
+
+  @override
+  String get pluginErrSyncSymlink => '符号链接插件无需覆盖同步，直接重新加载即可';
+
+  @override
+  String get pluginErrTooLarge => '插件太大了（超过 50 MB）';
+
+  @override
+  String get pluginFind => '查找插件';
+
+  @override
+  String get pluginGetIt => '去获取 ›';
+
+  @override
+  String get pluginHasUpdate => '有更新';
+
+  @override
+  String get pluginInstallFromLink => '从链接安装';
+
+  @override
+  String get pluginInstallFromLinkHint => 'GitHub 仓库、Release 或 .zip';
+
+  @override
+  String get pluginInstallFromLocal => '从本地文件夹安装…';
+
+  @override
+  String get pluginInstallFromZip => '从 .zip 文件安装…';
+
+  @override
+  String get pluginInstallPlaceholder => 'github.com/作者/仓库';
+
+  @override
+  String get pluginInstallPrompt => '粘贴 GitHub 仓库地址，\n或者插件的下载链接';
+
+  @override
+  String get pluginInstallSupportHint =>
+      '支持 GitHub 仓库、Release，以及 plugin.json 和 .zip 链接';
+
+  @override
+  String get pluginInstallTitle => '安装插件';
+
+  @override
+  String get pluginInstalling => '安装中…';
+
+  @override
+  String get pluginLatestCode => '最新代码';
+
+  @override
+  String get pluginLocalFolder => '本地文件夹';
+
+  @override
+  String get pluginLocalSourceMissingMessage => '原目录已移除或无法访问，请重新选择';
+
+  @override
+  String get pluginLocalSourceMissingTitle => '找不到本地源目录';
+
+  @override
+  String get pluginLocalZip => '本地 .zip';
+
+  @override
+  String get pluginNextStep => '下一步';
+
+  @override
+  String get pluginNotLoadedBadge => '未加载';
+
+  @override
+  String get pluginNotLoadedStatus => '插件没有加载';
+
+  @override
+  String get pluginOnlyYourServer => '只访问你在设置里填写的服务器';
+
+  @override
+  String get pluginOpenDir => '打开插件目录';
+
+  @override
+  String get pluginPermAnyWebsite => '访问任意网站';
+
+  @override
+  String get pluginPermAnyWebsiteDetail => '可连接任意网站';
+
+  @override
+  String get pluginPermAnyWebsiteFull => '可以访问任意网站';
+
+  @override
+  String get pluginPermIpc => '连接本机应用';
+
+  @override
+  String get pluginPermNetwork => '访问网络';
+
+  @override
+  String get pluginPermNoNetwork => '不访问网络';
+
+  @override
+  String get pluginPermNoNetworkDetail => '不连接任何网站';
+
+  @override
+  String get pluginPermPlayerLyrics => '读取当前歌词';
+
+  @override
+  String get pluginPermPlayerLyricsDetail => '可查看当前歌曲的歌词和翻译';
+
+  @override
+  String get pluginPermPlayerState => '读取播放状态';
+
+  @override
+  String get pluginPermPlayerStateDetail => '可查看当前歌曲、播放/暂停状态和进度';
+
+  @override
+  String get pluginPermProcess => '运行本机程序';
+
+  @override
+  String get pluginPermProcessBadge => '需要单独允许';
+
+  @override
+  String get pluginPermSignInDetail => '打开登录页，读取登录后的 Cookie';
+
+  @override
+  String get pluginPermStorage => '保存数据';
+
+  @override
+  String get pluginPermStorageDetail => '保存设置、登录状态和缓存';
+
+  @override
+  String get pluginPermissionsNeeded => '需要这些权限';
+
+  @override
+  String get pluginReading => '读取中…';
+
+  @override
+  String get pluginReload => '重新加载插件';
+
+  @override
+  String get pluginSectionAccount => '账号';
+
+  @override
+  String get pluginSectionCapabilities => '能力';
+
+  @override
+  String get pluginSectionPermissions => '权限';
+
+  @override
+  String get pluginSectionUpdates => '更新';
+
+  @override
+  String get pluginSettingsEllipsis => '插件设置…';
+
+  @override
+  String get pluginSettingsTitle => '插件设置';
+
+  @override
+  String get pluginSignInAccount => '登录账号';
+
+  @override
+  String get pluginSignInSyncHint => '登录后同步收藏和歌单';
+
+  @override
+  String get pluginSyncLocal => '从本地同步';
+
+  @override
+  String get pluginSyncing => '同步中…';
+
+  @override
+  String get pluginTabInstalled => '已安装';
+
+  @override
+  String get pluginTabOfficial => '官方插件';
+
+  @override
+  String get pluginTestConnection => '测试连接';
+
+  @override
+  String get pluginTestOk => '连接成功';
+
+  @override
+  String get pluginTesting => '正在测试…';
+
+  @override
+  String get pluginThirdPartyHint => '官方之外的插件由各自作者维护';
+
+  @override
+  String get pluginTrustHint => '请只安装可信来源的插件';
+
+  @override
+  String get pluginUninstallBtn => '卸载插件';
+
+  @override
+  String get pluginUninstallEllipsis => '卸载插件…';
+
+  @override
+  String get pluginUninstallMessage => '插件的设置和登录状态会一起删除';
+
+  @override
+  String get pluginYourServer => '你填写的服务器';
+
+  @override
+  String get settingsPlugins => '插件';
+
+  @override
+  String get sourceShowInFileManager => '在文件管理器中显示';
+
+  @override
+  String get stateNone => '无';
+
+  @override
+  String get statePleaseSelect => '请选择';
+
+  @override
+  String get stateSaved => '已保存';
+
+  @override
+  String get stateSigningInShort => '登录中…';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -2657,4 +3359,706 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String shortcutConflictUsedBy(String action) {
     return '已用於「$action」';
   }
+
+  @override
+  String mcpCopiedLabel(String label) {
+    return '已複製 $label';
+  }
+
+  @override
+  String pluginAndYourServer(String hosts) {
+    return '$hosts，以及您在設定中填寫的伺服器';
+  }
+
+  @override
+  String pluginAutoUpdatedToast(String name, String version) {
+    return '已自動將「$name」更新至 $version';
+  }
+
+  @override
+  String pluginCanAccessHosts(String hosts) {
+    return '可存取 $hosts';
+  }
+
+  @override
+  String pluginCanAccessHostsMore(String hosts, int count) {
+    return '可存取 $hosts 等 $count 個';
+  }
+
+  @override
+  String pluginDisabledToast(String name) {
+    return '已停用「$name」';
+  }
+
+  @override
+  String pluginEnabledToast(String name) {
+    return '已啟用「$name」';
+  }
+
+  @override
+  String pluginErrDownloadHttp(int code) {
+    return '下載失敗：HTTP $code';
+  }
+
+  @override
+  String pluginErrDownloadNetwork(String error) {
+    return '下載失敗，請檢查網路：$error';
+  }
+
+  @override
+  String pluginErrDuplicateId(String id) {
+    return '與其他外掛的 id 重複：$id';
+  }
+
+  @override
+  String pluginErrIdTaken(String id) {
+    return 'id $id 已被佔用';
+  }
+
+  @override
+  String pluginErrInvalidStreamUrl(String name) {
+    return '$name 提供的播放網址無效';
+  }
+
+  @override
+  String pluginErrManifestIcon(String file) {
+    return 'icon \"$file\" 必須是外掛目錄中的 png、jpg 或 webp 檔案';
+  }
+
+  @override
+  String pluginErrManifestIdChars(String id) {
+    return 'id \"$id\" 只能使用小寫字母、數字與 . _ -';
+  }
+
+  @override
+  String pluginErrManifestJson(String error) {
+    return 'plugin.json 不是有效的 JSON：$error';
+  }
+
+  @override
+  String pluginErrManifestMain(String file) {
+    return 'main \"$file\" 必須是外掛目錄中的 .js 檔案';
+  }
+
+  @override
+  String pluginErrManifestPlayer(String value) {
+    return 'permissions.player 含有不支援的值 \"$value\"；僅支援 \"state\" 和 \"lyrics\"';
+  }
+
+  @override
+  String pluginErrMinAppVersion(String required, String current) {
+    return '需要 MingMusic $required 或更新的版本，目前為 $current';
+  }
+
+  @override
+  String pluginErrMinVersionSimple(String name, String version) {
+    return '$name 需要 MingMusic $version 或更新的版本';
+  }
+
+  @override
+  String pluginErrMissingEntry(String file) {
+    return '外掛缺少進入點檔案 $file';
+  }
+
+  @override
+  String pluginErrNoManifestDir(String dir) {
+    return '$dir：沒有 plugin.json';
+  }
+
+  @override
+  String pluginErrNoManifestInPath(String path) {
+    return '$path 中沒有 plugin.json';
+  }
+
+  @override
+  String pluginErrNotArray(String name, String op) {
+    return '$name.$op 回傳的不是陣列';
+  }
+
+  @override
+  String pluginErrNotFoundUrl(String url) {
+    return '找不到 $url';
+  }
+
+  @override
+  String pluginErrNotObject(String name, String op) {
+    return '$name.$op 回傳的不是物件';
+  }
+
+  @override
+  String pluginErrOpTimeout(String op, int seconds) {
+    return '$op 逾時（$seconds 秒）';
+  }
+
+  @override
+  String pluginErrProcessExited(String name) {
+    return '$name：外掛處理程序意外結束';
+  }
+
+  @override
+  String pluginErrRepoNotFound(String slug) {
+    return '找不到 GitHub 儲存庫 $slug';
+  }
+
+  @override
+  String pluginErrStopped(String name) {
+    return '$name 已停止';
+  }
+
+  @override
+  String pluginErrSyncIdMismatch(String expected, String actual) {
+    return '目錄中的外掛 id 為 $actual，與目前外掛 $expected 不一致';
+  }
+
+  @override
+  String pluginErrTimeoutDisabled(int seconds) {
+    return '外掛執行超過 $seconds 秒未回應，已停用';
+  }
+
+  @override
+  String pluginIdConflict(String name, String source) {
+    return '已安裝的「$name」來自 $source，與這個外掛 id 相同但來源不同。取代後會清除它的設定、登入狀態和已授予的權限。';
+  }
+
+  @override
+  String pluginIdConflictUnknown(String name) {
+    return '已安裝的「$name」與這個外掛 id 相同，但無法確認來自同一個地方。取代後會清除它的設定、登入狀態和已授予的權限。';
+  }
+
+  @override
+  String pluginInstallFailed(String error) {
+    return '安裝失敗：$error';
+  }
+
+  @override
+  String pluginInstalledToast(String name) {
+    return '已安裝「$name」';
+  }
+
+  @override
+  String pluginInstalledVersion(String version) {
+    return '已安裝 $version';
+  }
+
+  @override
+  String pluginNeedSetting(String field) {
+    return '需要填寫$field';
+  }
+
+  @override
+  String pluginPermIpcDetail(String names) {
+    return '和本機其他應用程式通訊：$names';
+  }
+
+  @override
+  String pluginPermProcessDetail(String programs) {
+    return '$programs，預設關閉，可在外掛設定中開啟';
+  }
+
+  @override
+  String pluginPublishedAgo(String ago) {
+    return '，$ago發佈';
+  }
+
+  @override
+  String pluginSyncedToast(String name) {
+    return '已同步「$name」';
+  }
+
+  @override
+  String pluginUiFrom(String name) {
+    return '來自$name';
+  }
+
+  @override
+  String pluginUninstallTitle(String name) {
+    return '解除安裝「$name」？';
+  }
+
+  @override
+  String pluginUninstalled(String name) {
+    return '已解除安裝「$name」';
+  }
+
+  @override
+  String pluginUpToDate(String name) {
+    return '「$name」已是最新版本';
+  }
+
+  @override
+  String pluginUpdateAvailable(String version) {
+    return '可更新至 $version';
+  }
+
+  @override
+  String pluginUpdateCheckFailed(String error) {
+    return '檢查更新失敗：$error';
+  }
+
+  @override
+  String pluginUpdateFoundToast(String name, String version) {
+    return '「$name」可更新至 $version';
+  }
+
+  @override
+  String pluginUpdatedToast(String name) {
+    return '已更新「$name」';
+  }
+
+  @override
+  String pluginsLoadedToast(int count) {
+    return '已載入 $count 個外掛';
+  }
+
+  @override
+  String stateSaveFailed(String error) {
+    return '儲存失敗：$error';
+  }
+
+  @override
+  String timeMonthsAgo(int count) {
+    return '$count 個月前';
+  }
+
+  @override
+  String timeYearsAgo(int count) {
+    return '$count 年前';
+  }
+
+  @override
+  String get pluginSourceNetease => '網易雲音樂';
+
+  @override
+  String get playlistEditTitle => '編輯歌單資料';
+
+  @override
+  String get playlistEditCoverTap => '點擊更換封面';
+
+  @override
+  String get playlistEditDescPlaceholder => '填寫歌單描述';
+
+  @override
+  String get actionSave => '儲存';
+
+  @override
+  String get toastPlaylistDescUpdated => '歌單描述已更新';
+
+  @override
+  String get toastPlaylistDescFailed => '描述更新失敗，請稍後重試';
+
+  @override
+  String get toastPlaylistCoverUpdated => '歌單封面已更新';
+
+  @override
+  String get toastPlaylistCoverFailed => '封面更新失敗，請檢查圖片格式與大小';
+
+  @override
+  String get actionCopy => '複製';
+
+  @override
+  String get actionDone => '完成';
+
+  @override
+  String get actionEnable => '啟用';
+
+  @override
+  String get actionHide => '隱藏';
+
+  @override
+  String get actionInstall => '安裝';
+
+  @override
+  String get actionManagePlugins => '管理外掛';
+
+  @override
+  String get actionReload => '重新載入';
+
+  @override
+  String get actionReplace => '取代';
+
+  @override
+  String get actionSaving => '儲存中…';
+
+  @override
+  String get actionShow => '顯示';
+
+  @override
+  String get actionSync => '同步';
+
+  @override
+  String get actionUninstall => '解除安裝';
+
+  @override
+  String get actionUpdate => '更新';
+
+  @override
+  String get capAlbum => '專輯';
+
+  @override
+  String get capArtist => '藝人';
+
+  @override
+  String get capDislike => '不感興趣';
+
+  @override
+  String get capEditPlaylist => '編輯歌單';
+
+  @override
+  String get capFavorites => '收藏';
+
+  @override
+  String get capHistory => '播放紀錄';
+
+  @override
+  String get capLyrics => '歌詞';
+
+  @override
+  String get capPlaybackStatus => '播放狀態';
+
+  @override
+  String get capPlaylist => '歌單';
+
+  @override
+  String get capRadio => '電台';
+
+  @override
+  String get capScrobble => '聽歌上報';
+
+  @override
+  String get capSimilar => '相似推薦';
+
+  @override
+  String get capSuggest => '搜尋建議';
+
+  @override
+  String get capTrackMenu => '歌曲選單';
+
+  @override
+  String get navProfile => '個人主頁';
+
+  @override
+  String get officialDiscordDesc => '在 Discord 上顯示正在聽的歌';
+
+  @override
+  String get officialEmbyDesc => '連線至 Emby 伺服器';
+
+  @override
+  String get officialJellyfinDesc => '連線至 Jellyfin 伺服器';
+
+  @override
+  String get officialLastfmDesc => '把聽過的歌記到 Last.fm';
+
+  @override
+  String get officialListenbrainzDesc => '把聽過的歌記到 ListenBrainz 或自架服務';
+
+  @override
+  String get officialPlexDesc => '連線至 Plex Media Server';
+
+  @override
+  String get officialSubsonicDesc => '連線至 Navidrome 等 Subsonic 伺服器';
+
+  @override
+  String get pluginAnyProgram => '任意本機程式';
+
+  @override
+  String get officialWebdavDesc => '播放 NAS、Nextcloud、OpenList 等 WebDAV 伺服器上的音樂';
+
+  @override
+  String get pluginAutoUpdate => '自動更新';
+
+  @override
+  String get pluginAutoUpdateDetail => '有新版本時在背景安裝。需要新權限的版本仍須由你手動確認。';
+
+  @override
+  String get pluginAutoUpdateUnsupported =>
+      '僅支援從 GitHub 安裝或在 plugin.json 中宣告 GitHub 儲存庫的外掛。';
+
+  @override
+  String get pluginCapabilitiesProvided => '提供以下能力';
+
+  @override
+  String get pluginCheckUpdate => '檢查更新';
+
+  @override
+  String get pluginChooseFolder => '重新選擇';
+
+  @override
+  String get pluginComingSoon => '即將推出';
+
+  @override
+  String get pluginDeleteEllipsis => '刪除外掛…';
+
+  @override
+  String get pluginDevDocs => '外掛開發文件 ›';
+
+  @override
+  String get pluginDiagnostics => '診斷日誌';
+
+  @override
+  String get pluginDiagnosticsEmpty => '還沒有診斷記錄';
+
+  @override
+  String get pluginDiagnosticsEmptySub => '本次應用程式執行期間的控制台輸出、生命週期事件和呼叫結果會顯示在這裡';
+
+  @override
+  String get pluginDisable => '停用外掛';
+
+  @override
+  String get pluginDisabledBadge => '已停用';
+
+  @override
+  String get pluginDisabledHint => '外掛已停用，啟用後生效';
+
+  @override
+  String get pluginEmptyHint => '支援 GitHub 連結';
+
+  @override
+  String get pluginEmptyTitle => '尚未安裝外掛';
+
+  @override
+  String get pluginErrClosed => '外掛已關閉';
+
+  @override
+  String get pluginErrEmptyLink => '請填寫連結';
+
+  @override
+  String get pluginErrGithubRateLimit => 'GitHub 暫時拒絕了請求（可能存取過於頻繁），請稍後再試';
+
+  @override
+  String get pluginErrInvalidLink => '無法識別此連結';
+
+  @override
+  String get pluginErrInvalidZip => '下載的檔案不是有效的 .zip';
+
+  @override
+  String get pluginErrLoadTimeout => '載入逾時';
+
+  @override
+  String get pluginErrManifestIdLocal => 'id \"local\" 為保留名稱';
+
+  @override
+  String get pluginErrManifestNoName => '缺少 name';
+
+  @override
+  String get pluginErrManifestObject => 'plugin.json 必須是一個物件';
+
+  @override
+  String get pluginErrNoManifestInLink => '此連結中找不到 plugin.json';
+
+  @override
+  String get pluginErrOomDisabled => '外掛記憶體用盡，已停用';
+
+  @override
+  String get pluginErrSyncOverlap => '來源目錄與已安裝外掛目錄重疊，無法同步';
+
+  @override
+  String get pluginErrSyncSymlink => '符號連結外掛無需覆蓋同步，直接重新載入即可';
+
+  @override
+  String get pluginErrTooLarge => '外掛檔案過大（超過 50 MB）';
+
+  @override
+  String get pluginFind => '尋找外掛';
+
+  @override
+  String get pluginGetIt => '前往取得 ›';
+
+  @override
+  String get pluginHasUpdate => '有更新';
+
+  @override
+  String get pluginInstallFromLink => '從連結安裝';
+
+  @override
+  String get pluginInstallFromLinkHint => 'GitHub 儲存庫、Release 或 .zip';
+
+  @override
+  String get pluginInstallFromLocal => '從本機資料夾安裝…';
+
+  @override
+  String get pluginInstallFromZip => '從 .zip 檔案安裝…';
+
+  @override
+  String get pluginInstallPlaceholder => 'github.com/作者/儲存庫';
+
+  @override
+  String get pluginInstallPrompt => '貼上 GitHub 儲存庫網址，\n或外掛的下載連結';
+
+  @override
+  String get pluginInstallSupportHint =>
+      '支援 GitHub 儲存庫、Release，以及 plugin.json 與 .zip 連結';
+
+  @override
+  String get pluginInstallTitle => '安裝外掛';
+
+  @override
+  String get pluginInstalling => '安裝中…';
+
+  @override
+  String get pluginLatestCode => '最新程式碼';
+
+  @override
+  String get pluginLocalFolder => '本機資料夾';
+
+  @override
+  String get pluginLocalSourceMissingMessage => '原目錄已移除或無法存取，請重新選擇';
+
+  @override
+  String get pluginLocalSourceMissingTitle => '找不到本機來源目錄';
+
+  @override
+  String get pluginLocalZip => '本機 .zip';
+
+  @override
+  String get pluginNextStep => '下一步';
+
+  @override
+  String get pluginNotLoadedBadge => '未載入';
+
+  @override
+  String get pluginNotLoadedStatus => '外掛尚未載入';
+
+  @override
+  String get pluginOnlyYourServer => '僅存取您在設定中填寫的伺服器';
+
+  @override
+  String get pluginOpenDir => '開啟外掛目錄';
+
+  @override
+  String get pluginPermAnyWebsite => '存取任意網站';
+
+  @override
+  String get pluginPermAnyWebsiteDetail => '可連線至任意網站';
+
+  @override
+  String get pluginPermAnyWebsiteFull => '可以存取任意網站';
+
+  @override
+  String get pluginPermIpc => '連線本機應用程式';
+
+  @override
+  String get pluginPermNetwork => '存取網路';
+
+  @override
+  String get pluginPermNoNetwork => '不存取網路';
+
+  @override
+  String get pluginPermNoNetworkDetail => '不連線至任何網站';
+
+  @override
+  String get pluginPermPlayerLyrics => '讀取目前歌詞';
+
+  @override
+  String get pluginPermPlayerLyricsDetail => '可查看目前歌曲的歌詞和翻譯';
+
+  @override
+  String get pluginPermPlayerState => '讀取播放狀態';
+
+  @override
+  String get pluginPermPlayerStateDetail => '可查看目前歌曲、播放/暫停狀態和進度';
+
+  @override
+  String get pluginPermProcess => '執行本機程式';
+
+  @override
+  String get pluginPermProcessBadge => '需要單獨允許';
+
+  @override
+  String get pluginPermSignInDetail => '開啟登入頁，讀取登入後的 Cookie';
+
+  @override
+  String get pluginPermStorage => '儲存資料';
+
+  @override
+  String get pluginPermStorageDetail => '儲存設定、登入狀態與快取';
+
+  @override
+  String get pluginPermissionsNeeded => '需要以下權限';
+
+  @override
+  String get pluginReading => '讀取中…';
+
+  @override
+  String get pluginReload => '重新載入外掛';
+
+  @override
+  String get pluginSectionAccount => '帳號';
+
+  @override
+  String get pluginSectionCapabilities => '能力';
+
+  @override
+  String get pluginSectionPermissions => '權限';
+
+  @override
+  String get pluginSectionUpdates => '更新';
+
+  @override
+  String get pluginSettingsEllipsis => '外掛設定…';
+
+  @override
+  String get pluginSettingsTitle => '外掛設定';
+
+  @override
+  String get pluginSignInAccount => '登入帳號';
+
+  @override
+  String get pluginSignInSyncHint => '登入後同步收藏與歌單';
+
+  @override
+  String get pluginSyncLocal => '從本機同步';
+
+  @override
+  String get pluginSyncing => '同步中…';
+
+  @override
+  String get pluginTabInstalled => '已安裝';
+
+  @override
+  String get pluginTabOfficial => '官方外掛';
+
+  @override
+  String get pluginTestConnection => '測試連線';
+
+  @override
+  String get pluginTestOk => '連線成功';
+
+  @override
+  String get pluginTesting => '正在測試…';
+
+  @override
+  String get pluginThirdPartyHint => '官方之外的外掛由各自作者維護';
+
+  @override
+  String get pluginTrustHint => '請僅安裝可信任來源的外掛';
+
+  @override
+  String get pluginUninstallBtn => '解除安裝外掛';
+
+  @override
+  String get pluginUninstallEllipsis => '解除安裝外掛…';
+
+  @override
+  String get pluginUninstallMessage => '外掛的設定與登入狀態將一併刪除';
+
+  @override
+  String get pluginYourServer => '您填寫的伺服器';
+
+  @override
+  String get settingsPlugins => '外掛';
+
+  @override
+  String get sourceShowInFileManager => '在檔案管理員中顯示';
+
+  @override
+  String get stateNone => '無';
+
+  @override
+  String get statePleaseSelect => '請選擇';
+
+  @override
+  String get stateSaved => '已儲存';
+
+  @override
+  String get stateSigningInShort => '登入中…';
 }

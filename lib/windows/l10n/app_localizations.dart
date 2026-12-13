@@ -2478,6 +2478,1194 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'已用于「{action}」'**
   String shortcutConflictUsedBy(String action);
+
+  /// No description provided for @mcpCopiedLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'已复制 {label}'**
+  String mcpCopiedLabel(String label);
+
+  /// No description provided for @pluginAndYourServer.
+  ///
+  /// In zh, this message translates to:
+  /// **'{hosts}，以及你在设置里填写的服务器'**
+  String pluginAndYourServer(String hosts);
+
+  /// Toast after a plugin was updated in the background
+  ///
+  /// In zh, this message translates to:
+  /// **'已自动更新「{name}」到 {version}'**
+  String pluginAutoUpdatedToast(String name, String version);
+
+  /// No description provided for @pluginCanAccessHosts.
+  ///
+  /// In zh, this message translates to:
+  /// **'可访问 {hosts}'**
+  String pluginCanAccessHosts(String hosts);
+
+  /// No description provided for @pluginCanAccessHostsMore.
+  ///
+  /// In zh, this message translates to:
+  /// **'可访问 {hosts} 等 {count} 个'**
+  String pluginCanAccessHostsMore(String hosts, int count);
+
+  /// No description provided for @pluginDisabledToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已停用「{name}」'**
+  String pluginDisabledToast(String name);
+
+  /// No description provided for @pluginEnabledToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已启用「{name}」'**
+  String pluginEnabledToast(String name);
+
+  /// No description provided for @pluginErrDownloadHttp.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载失败：HTTP {code}'**
+  String pluginErrDownloadHttp(int code);
+
+  /// No description provided for @pluginErrDownloadNetwork.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载失败，请检查网络：{error}'**
+  String pluginErrDownloadNetwork(String error);
+
+  /// No description provided for @pluginErrDuplicateId.
+  ///
+  /// In zh, this message translates to:
+  /// **'和其他插件的 id 重复：{id}'**
+  String pluginErrDuplicateId(String id);
+
+  /// No description provided for @pluginErrIdTaken.
+  ///
+  /// In zh, this message translates to:
+  /// **'id {id} 已被占用'**
+  String pluginErrIdTaken(String id);
+
+  /// No description provided for @pluginErrInvalidStreamUrl.
+  ///
+  /// In zh, this message translates to:
+  /// **'{name} 给的播放地址无效'**
+  String pluginErrInvalidStreamUrl(String name);
+
+  /// No description provided for @pluginErrManifestIcon.
+  ///
+  /// In zh, this message translates to:
+  /// **'icon \"{file}\" 应该是插件目录里的 png、jpg 或 webp 文件'**
+  String pluginErrManifestIcon(String file);
+
+  /// No description provided for @pluginErrManifestIdChars.
+  ///
+  /// In zh, this message translates to:
+  /// **'id \"{id}\" 只能用小写字母、数字和 . _ -'**
+  String pluginErrManifestIdChars(String id);
+
+  /// No description provided for @pluginErrManifestJson.
+  ///
+  /// In zh, this message translates to:
+  /// **'plugin.json 不是合法 JSON：{error}'**
+  String pluginErrManifestJson(String error);
+
+  /// No description provided for @pluginErrManifestMain.
+  ///
+  /// In zh, this message translates to:
+  /// **'main \"{file}\" 应该是插件目录里的 .js 文件'**
+  String pluginErrManifestMain(String file);
+
+  /// Manifest validation error for an unsupported permissions.player value
+  ///
+  /// In zh, this message translates to:
+  /// **'permissions.player 含有不支持的值 \"{value}\"；只支持 \"state\" 和 \"lyrics\"'**
+  String pluginErrManifestPlayer(String value);
+
+  /// No description provided for @pluginErrMinAppVersion.
+  ///
+  /// In zh, this message translates to:
+  /// **'需要 MingMusic {required} 或更新的版本，当前是 {current}'**
+  String pluginErrMinAppVersion(String required, String current);
+
+  /// No description provided for @pluginErrMinVersionSimple.
+  ///
+  /// In zh, this message translates to:
+  /// **'{name} 需要 MingMusic {version} 或更新的版本'**
+  String pluginErrMinVersionSimple(String name, String version);
+
+  /// No description provided for @pluginErrMissingEntry.
+  ///
+  /// In zh, this message translates to:
+  /// **'插件缺少入口文件 {file}'**
+  String pluginErrMissingEntry(String file);
+
+  /// No description provided for @pluginErrNoManifestDir.
+  ///
+  /// In zh, this message translates to:
+  /// **'{dir}：没有 plugin.json'**
+  String pluginErrNoManifestDir(String dir);
+
+  /// No description provided for @pluginErrNoManifestInPath.
+  ///
+  /// In zh, this message translates to:
+  /// **'{path} 里没有 plugin.json'**
+  String pluginErrNoManifestInPath(String path);
+
+  /// No description provided for @pluginErrNotArray.
+  ///
+  /// In zh, this message translates to:
+  /// **'{name}.{op} 返回的不是数组'**
+  String pluginErrNotArray(String name, String op);
+
+  /// No description provided for @pluginErrNotFoundUrl.
+  ///
+  /// In zh, this message translates to:
+  /// **'找不到 {url}'**
+  String pluginErrNotFoundUrl(String url);
+
+  /// No description provided for @pluginErrNotObject.
+  ///
+  /// In zh, this message translates to:
+  /// **'{name}.{op} 返回的不是对象'**
+  String pluginErrNotObject(String name, String op);
+
+  /// No description provided for @pluginErrOpTimeout.
+  ///
+  /// In zh, this message translates to:
+  /// **'{op} 超时（{seconds} 秒）'**
+  String pluginErrOpTimeout(String op, int seconds);
+
+  /// No description provided for @pluginErrProcessExited.
+  ///
+  /// In zh, this message translates to:
+  /// **'{name}：插件进程意外退出'**
+  String pluginErrProcessExited(String name);
+
+  /// No description provided for @pluginErrRepoNotFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'找不到 GitHub 仓库 {slug}'**
+  String pluginErrRepoNotFound(String slug);
+
+  /// No description provided for @pluginErrStopped.
+  ///
+  /// In zh, this message translates to:
+  /// **'{name} 已停止'**
+  String pluginErrStopped(String name);
+
+  /// Error when the selected local folder contains a plugin with a different id
+  ///
+  /// In zh, this message translates to:
+  /// **'目录中的插件 id 为 {actual}，与当前插件 {expected} 不一致'**
+  String pluginErrSyncIdMismatch(String expected, String actual);
+
+  /// No description provided for @pluginErrTimeoutDisabled.
+  ///
+  /// In zh, this message translates to:
+  /// **'插件运行超过 {seconds} 秒没有返回，已停用'**
+  String pluginErrTimeoutDisabled(int seconds);
+
+  /// Install dialog warning: a plugin with the same id from a different source is installed
+  ///
+  /// In zh, this message translates to:
+  /// **'已安装的「{name}」来自 {source}，和这个插件 id 相同但来源不同。替换后会清除它的设置、登录状态和已授予的权限。'**
+  String pluginIdConflict(String name, String source);
+
+  /// Install dialog warning: a plugin with the same id is installed and its source is unknown (local folder or placed manually)
+  ///
+  /// In zh, this message translates to:
+  /// **'已安装的「{name}」和这个插件 id 相同，但无法确认来自同一个地方。替换后会清除它的设置、登录状态和已授予的权限。'**
+  String pluginIdConflictUnknown(String name);
+
+  /// No description provided for @pluginInstallFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'安装失败：{error}'**
+  String pluginInstallFailed(String error);
+
+  /// No description provided for @pluginInstalledToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已安装「{name}」'**
+  String pluginInstalledToast(String name);
+
+  /// No description provided for @pluginInstalledVersion.
+  ///
+  /// In zh, this message translates to:
+  /// **'已安装 {version}'**
+  String pluginInstalledVersion(String version);
+
+  /// No description provided for @pluginNeedSetting.
+  ///
+  /// In zh, this message translates to:
+  /// **'需要填写{field}'**
+  String pluginNeedSetting(String field);
+
+  /// Install dialog permission detail; names are the IPC channel names the plugin may use
+  ///
+  /// In zh, this message translates to:
+  /// **'和本机其他应用通信：{names}'**
+  String pluginPermIpcDetail(String names);
+
+  /// No description provided for @pluginPermProcessDetail.
+  ///
+  /// In zh, this message translates to:
+  /// **'{programs}，默认关闭，可在插件设置中开启'**
+  String pluginPermProcessDetail(String programs);
+
+  /// No description provided for @pluginPublishedAgo.
+  ///
+  /// In zh, this message translates to:
+  /// **'，{ago}发布'**
+  String pluginPublishedAgo(String ago);
+
+  /// Toast shown after syncing a local plugin from its source folder
+  ///
+  /// In zh, this message translates to:
+  /// **'已同步「{name}」'**
+  String pluginSyncedToast(String name);
+
+  /// Fixed attribution label shown on dialogs triggered by a plugin.
+  ///
+  /// In zh, this message translates to:
+  /// **'来自{name}'**
+  String pluginUiFrom(String name);
+
+  /// No description provided for @pluginUninstallTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'卸载「{name}」？'**
+  String pluginUninstallTitle(String name);
+
+  /// No description provided for @pluginUninstalled.
+  ///
+  /// In zh, this message translates to:
+  /// **'已卸载「{name}」'**
+  String pluginUninstalled(String name);
+
+  /// Toast after checking: the plugin is already the latest version
+  ///
+  /// In zh, this message translates to:
+  /// **'「{name}」已是最新版本'**
+  String pluginUpToDate(String name);
+
+  /// No description provided for @pluginUpdateAvailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'可更新到 {version}'**
+  String pluginUpdateAvailable(String version);
+
+  /// Toast when the update check could not reach GitHub
+  ///
+  /// In zh, this message translates to:
+  /// **'检查更新失败：{error}'**
+  String pluginUpdateCheckFailed(String error);
+
+  /// Toast after checking: a new version of the plugin is available
+  ///
+  /// In zh, this message translates to:
+  /// **'「{name}」可更新到 {version}'**
+  String pluginUpdateFoundToast(String name, String version);
+
+  /// No description provided for @pluginUpdatedToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已更新「{name}」'**
+  String pluginUpdatedToast(String name);
+
+  /// No description provided for @pluginsLoadedToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已加载 {count} 个插件'**
+  String pluginsLoadedToast(int count);
+
+  /// No description provided for @stateSaveFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存失败：{error}'**
+  String stateSaveFailed(String error);
+
+  /// No description provided for @timeMonthsAgo.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 个月前'**
+  String timeMonthsAgo(int count);
+
+  /// No description provided for @timeYearsAgo.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 年前'**
+  String timeYearsAgo(int count);
+
+  /// No description provided for @pluginSourceNetease.
+  ///
+  /// In zh, this message translates to:
+  /// **'网易云音乐'**
+  String get pluginSourceNetease;
+
+  /// No description provided for @playlistEditTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑歌单资料'**
+  String get playlistEditTitle;
+
+  /// No description provided for @playlistEditCoverTap.
+  ///
+  /// In zh, this message translates to:
+  /// **'点击更换封面'**
+  String get playlistEditCoverTap;
+
+  /// No description provided for @playlistEditDescPlaceholder.
+  ///
+  /// In zh, this message translates to:
+  /// **'填写歌单描述'**
+  String get playlistEditDescPlaceholder;
+
+  /// No description provided for @actionSave.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存'**
+  String get actionSave;
+
+  /// No description provided for @toastPlaylistDescUpdated.
+  ///
+  /// In zh, this message translates to:
+  /// **'歌单描述已更新'**
+  String get toastPlaylistDescUpdated;
+
+  /// No description provided for @toastPlaylistDescFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'描述更新失败，请稍后重试'**
+  String get toastPlaylistDescFailed;
+
+  /// No description provided for @toastPlaylistCoverUpdated.
+  ///
+  /// In zh, this message translates to:
+  /// **'歌单封面已更新'**
+  String get toastPlaylistCoverUpdated;
+
+  /// No description provided for @toastPlaylistCoverFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'封面更新失败，请检查图片格式与大小'**
+  String get toastPlaylistCoverFailed;
+
+  /// No description provided for @actionCopy.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制'**
+  String get actionCopy;
+
+  /// No description provided for @actionDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'完成'**
+  String get actionDone;
+
+  /// No description provided for @actionEnable.
+  ///
+  /// In zh, this message translates to:
+  /// **'启用'**
+  String get actionEnable;
+
+  /// No description provided for @actionHide.
+  ///
+  /// In zh, this message translates to:
+  /// **'隐藏'**
+  String get actionHide;
+
+  /// No description provided for @actionInstall.
+  ///
+  /// In zh, this message translates to:
+  /// **'安装'**
+  String get actionInstall;
+
+  /// No description provided for @actionManagePlugins.
+  ///
+  /// In zh, this message translates to:
+  /// **'管理插件'**
+  String get actionManagePlugins;
+
+  /// No description provided for @actionReload.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新加载'**
+  String get actionReload;
+
+  /// Install button when it replaces a different plugin that has the same id
+  ///
+  /// In zh, this message translates to:
+  /// **'替换'**
+  String get actionReplace;
+
+  /// No description provided for @actionSaving.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存中…'**
+  String get actionSaving;
+
+  /// No description provided for @actionShow.
+  ///
+  /// In zh, this message translates to:
+  /// **'显示'**
+  String get actionShow;
+
+  /// Short button label to sync a local plugin from its source folder
+  ///
+  /// In zh, this message translates to:
+  /// **'同步'**
+  String get actionSync;
+
+  /// No description provided for @actionUninstall.
+  ///
+  /// In zh, this message translates to:
+  /// **'卸载'**
+  String get actionUninstall;
+
+  /// No description provided for @actionUpdate.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新'**
+  String get actionUpdate;
+
+  /// No description provided for @capAlbum.
+  ///
+  /// In zh, this message translates to:
+  /// **'专辑'**
+  String get capAlbum;
+
+  /// No description provided for @capArtist.
+  ///
+  /// In zh, this message translates to:
+  /// **'艺人'**
+  String get capArtist;
+
+  /// No description provided for @capDislike.
+  ///
+  /// In zh, this message translates to:
+  /// **'不感兴趣'**
+  String get capDislike;
+
+  /// No description provided for @capEditPlaylist.
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑歌单'**
+  String get capEditPlaylist;
+
+  /// No description provided for @capFavorites.
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏'**
+  String get capFavorites;
+
+  /// No description provided for @capHistory.
+  ///
+  /// In zh, this message translates to:
+  /// **'播放记录'**
+  String get capHistory;
+
+  /// No description provided for @capLyrics.
+  ///
+  /// In zh, this message translates to:
+  /// **'歌词'**
+  String get capLyrics;
+
+  /// Plugin capability chip: receives playback state (e.g. for Discord status)
+  ///
+  /// In zh, this message translates to:
+  /// **'播放状态'**
+  String get capPlaybackStatus;
+
+  /// No description provided for @capPlaylist.
+  ///
+  /// In zh, this message translates to:
+  /// **'歌单'**
+  String get capPlaylist;
+
+  /// No description provided for @capRadio.
+  ///
+  /// In zh, this message translates to:
+  /// **'电台'**
+  String get capRadio;
+
+  /// Plugin capability chip: reports listens to services like Last.fm
+  ///
+  /// In zh, this message translates to:
+  /// **'听歌上报'**
+  String get capScrobble;
+
+  /// No description provided for @capSimilar.
+  ///
+  /// In zh, this message translates to:
+  /// **'相似推荐'**
+  String get capSimilar;
+
+  /// No description provided for @capSuggest.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索建议'**
+  String get capSuggest;
+
+  /// No description provided for @capTrackMenu.
+  ///
+  /// In zh, this message translates to:
+  /// **'歌曲菜单'**
+  String get capTrackMenu;
+
+  /// No description provided for @navProfile.
+  ///
+  /// In zh, this message translates to:
+  /// **'个人主页'**
+  String get navProfile;
+
+  /// Description of the official Discord plugin
+  ///
+  /// In zh, this message translates to:
+  /// **'在 Discord 上显示正在听的歌'**
+  String get officialDiscordDesc;
+
+  /// No description provided for @officialEmbyDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接 Emby 服务器'**
+  String get officialEmbyDesc;
+
+  /// No description provided for @officialJellyfinDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接 Jellyfin 服务器'**
+  String get officialJellyfinDesc;
+
+  /// Description of the official Last.fm plugin
+  ///
+  /// In zh, this message translates to:
+  /// **'把听过的歌记到 Last.fm'**
+  String get officialLastfmDesc;
+
+  /// Description of the official ListenBrainz plugin
+  ///
+  /// In zh, this message translates to:
+  /// **'把听过的歌记到 ListenBrainz 或自建服务'**
+  String get officialListenbrainzDesc;
+
+  /// No description provided for @officialPlexDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接 Plex Media Server'**
+  String get officialPlexDesc;
+
+  /// No description provided for @officialSubsonicDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接 Navidrome 等 Subsonic 服务器'**
+  String get officialSubsonicDesc;
+
+  /// Description of the official WebDAV plugin
+  ///
+  /// In zh, this message translates to:
+  /// **'播放 NAS、Nextcloud、OpenList 等 WebDAV 服务器上的音乐'**
+  String get officialWebdavDesc;
+
+  /// No description provided for @pluginAnyProgram.
+  ///
+  /// In zh, this message translates to:
+  /// **'任意本机程序'**
+  String get pluginAnyProgram;
+
+  /// Toggle in plugin settings: install new versions in the background
+  ///
+  /// In zh, this message translates to:
+  /// **'自动更新'**
+  String get pluginAutoUpdate;
+
+  /// Explains the auto update toggle
+  ///
+  /// In zh, this message translates to:
+  /// **'有新版本时在后台安装。需要新权限的版本仍要你手动确认。'**
+  String get pluginAutoUpdateDetail;
+
+  /// Explains why auto update is disabled for non-GitHub plugins
+  ///
+  /// In zh, this message translates to:
+  /// **'仅支持从 GitHub 安装或在 plugin.json 中声明了 GitHub 仓库的插件。'**
+  String get pluginAutoUpdateUnsupported;
+
+  /// No description provided for @pluginCapabilitiesProvided.
+  ///
+  /// In zh, this message translates to:
+  /// **'提供这些能力'**
+  String get pluginCapabilitiesProvided;
+
+  /// Plugin card menu item: check this plugin for a new Release now
+  ///
+  /// In zh, this message translates to:
+  /// **'检查更新'**
+  String get pluginCheckUpdate;
+
+  /// Confirm button label to choose a replacement local folder
+  ///
+  /// In zh, this message translates to:
+  /// **'重新选择'**
+  String get pluginChooseFolder;
+
+  /// No description provided for @pluginComingSoon.
+  ///
+  /// In zh, this message translates to:
+  /// **'即将上线'**
+  String get pluginComingSoon;
+
+  /// No description provided for @pluginDeleteEllipsis.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除插件…'**
+  String get pluginDeleteEllipsis;
+
+  /// No description provided for @pluginDevDocs.
+  ///
+  /// In zh, this message translates to:
+  /// **'插件开发文档 ›'**
+  String get pluginDevDocs;
+
+  /// Plugin diagnostics menu item and diagnostics dialog title
+  ///
+  /// In zh, this message translates to:
+  /// **'诊断日志'**
+  String get pluginDiagnostics;
+
+  /// Empty state title in the plugin diagnostics dialog
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有诊断记录'**
+  String get pluginDiagnosticsEmpty;
+
+  /// Empty state explanation in the plugin diagnostics dialog
+  ///
+  /// In zh, this message translates to:
+  /// **'本次应用运行期间的控制台输出、生命周期事件和调用结果会显示在这里'**
+  String get pluginDiagnosticsEmptySub;
+
+  /// No description provided for @pluginDisable.
+  ///
+  /// In zh, this message translates to:
+  /// **'停用插件'**
+  String get pluginDisable;
+
+  /// No description provided for @pluginDisabledBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'已停用'**
+  String get pluginDisabledBadge;
+
+  /// No description provided for @pluginDisabledHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'插件已停用，启用后生效'**
+  String get pluginDisabledHint;
+
+  /// No description provided for @pluginEmptyHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'支持 GitHub 链接'**
+  String get pluginEmptyHint;
+
+  /// No description provided for @pluginEmptyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有安装插件'**
+  String get pluginEmptyTitle;
+
+  /// No description provided for @pluginErrClosed.
+  ///
+  /// In zh, this message translates to:
+  /// **'插件已关闭'**
+  String get pluginErrClosed;
+
+  /// No description provided for @pluginErrEmptyLink.
+  ///
+  /// In zh, this message translates to:
+  /// **'请填写链接'**
+  String get pluginErrEmptyLink;
+
+  /// No description provided for @pluginErrGithubRateLimit.
+  ///
+  /// In zh, this message translates to:
+  /// **'GitHub 暂时拒绝了请求（可能是访问太频繁），请稍后再试'**
+  String get pluginErrGithubRateLimit;
+
+  /// No description provided for @pluginErrInvalidLink.
+  ///
+  /// In zh, this message translates to:
+  /// **'看不懂这个链接'**
+  String get pluginErrInvalidLink;
+
+  /// No description provided for @pluginErrInvalidZip.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载的文件不是有效的 .zip'**
+  String get pluginErrInvalidZip;
+
+  /// No description provided for @pluginErrLoadTimeout.
+  ///
+  /// In zh, this message translates to:
+  /// **'加载超时'**
+  String get pluginErrLoadTimeout;
+
+  /// No description provided for @pluginErrManifestIdLocal.
+  ///
+  /// In zh, this message translates to:
+  /// **'id \"local\" 是保留的'**
+  String get pluginErrManifestIdLocal;
+
+  /// No description provided for @pluginErrManifestNoName.
+  ///
+  /// In zh, this message translates to:
+  /// **'缺少 name'**
+  String get pluginErrManifestNoName;
+
+  /// No description provided for @pluginErrManifestObject.
+  ///
+  /// In zh, this message translates to:
+  /// **'plugin.json 应该是一个对象'**
+  String get pluginErrManifestObject;
+
+  /// No description provided for @pluginErrNoManifestInLink.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个链接里没有找到 plugin.json'**
+  String get pluginErrNoManifestInLink;
+
+  /// No description provided for @pluginErrOomDisabled.
+  ///
+  /// In zh, this message translates to:
+  /// **'插件内存用尽，已停用'**
+  String get pluginErrOomDisabled;
+
+  /// Error when a local plugin's source directory overlaps with its installed directory
+  ///
+  /// In zh, this message translates to:
+  /// **'源目录与已安装插件目录重叠，无法同步'**
+  String get pluginErrSyncOverlap;
+
+  /// Error when attempting to overwrite-sync a symlinked plugin directory
+  ///
+  /// In zh, this message translates to:
+  /// **'符号链接插件无需覆盖同步，直接重新加载即可'**
+  String get pluginErrSyncSymlink;
+
+  /// No description provided for @pluginErrTooLarge.
+  ///
+  /// In zh, this message translates to:
+  /// **'插件太大了（超过 50 MB）'**
+  String get pluginErrTooLarge;
+
+  /// No description provided for @pluginFind.
+  ///
+  /// In zh, this message translates to:
+  /// **'查找插件'**
+  String get pluginFind;
+
+  /// No description provided for @pluginGetIt.
+  ///
+  /// In zh, this message translates to:
+  /// **'去获取 ›'**
+  String get pluginGetIt;
+
+  /// No description provided for @pluginHasUpdate.
+  ///
+  /// In zh, this message translates to:
+  /// **'有更新'**
+  String get pluginHasUpdate;
+
+  /// No description provided for @pluginInstallFromLink.
+  ///
+  /// In zh, this message translates to:
+  /// **'从链接安装'**
+  String get pluginInstallFromLink;
+
+  /// No description provided for @pluginInstallFromLinkHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'GitHub 仓库、Release 或 .zip'**
+  String get pluginInstallFromLinkHint;
+
+  /// No description provided for @pluginInstallFromLocal.
+  ///
+  /// In zh, this message translates to:
+  /// **'从本地文件夹安装…'**
+  String get pluginInstallFromLocal;
+
+  /// Link button in install plugin dialog to pick a local .zip archive
+  ///
+  /// In zh, this message translates to:
+  /// **'从 .zip 文件安装…'**
+  String get pluginInstallFromZip;
+
+  /// No description provided for @pluginInstallPlaceholder.
+  ///
+  /// In zh, this message translates to:
+  /// **'github.com/作者/仓库'**
+  String get pluginInstallPlaceholder;
+
+  /// No description provided for @pluginInstallPrompt.
+  ///
+  /// In zh, this message translates to:
+  /// **'粘贴 GitHub 仓库地址，\n或者插件的下载链接'**
+  String get pluginInstallPrompt;
+
+  /// No description provided for @pluginInstallSupportHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'支持 GitHub 仓库、Release，以及 plugin.json 和 .zip 链接'**
+  String get pluginInstallSupportHint;
+
+  /// No description provided for @pluginInstallTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'安装插件'**
+  String get pluginInstallTitle;
+
+  /// No description provided for @pluginInstalling.
+  ///
+  /// In zh, this message translates to:
+  /// **'安装中…'**
+  String get pluginInstalling;
+
+  /// No description provided for @pluginLatestCode.
+  ///
+  /// In zh, this message translates to:
+  /// **'最新代码'**
+  String get pluginLatestCode;
+
+  /// No description provided for @pluginLocalFolder.
+  ///
+  /// In zh, this message translates to:
+  /// **'本地文件夹'**
+  String get pluginLocalFolder;
+
+  /// Dialog message asking the user to pick a new source folder for a local plugin
+  ///
+  /// In zh, this message translates to:
+  /// **'原目录已移除或无法访问，请重新选择'**
+  String get pluginLocalSourceMissingMessage;
+
+  /// Dialog title when a local plugin's remembered source folder is missing or unreadable
+  ///
+  /// In zh, this message translates to:
+  /// **'找不到本地源目录'**
+  String get pluginLocalSourceMissingTitle;
+
+  /// Source type label shown in install review step for a local .zip file
+  ///
+  /// In zh, this message translates to:
+  /// **'本地 .zip'**
+  String get pluginLocalZip;
+
+  /// No description provided for @pluginNextStep.
+  ///
+  /// In zh, this message translates to:
+  /// **'下一步'**
+  String get pluginNextStep;
+
+  /// No description provided for @pluginNotLoadedBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'未加载'**
+  String get pluginNotLoadedBadge;
+
+  /// No description provided for @pluginNotLoadedStatus.
+  ///
+  /// In zh, this message translates to:
+  /// **'插件没有加载'**
+  String get pluginNotLoadedStatus;
+
+  /// No description provided for @pluginOnlyYourServer.
+  ///
+  /// In zh, this message translates to:
+  /// **'只访问你在设置里填写的服务器'**
+  String get pluginOnlyYourServer;
+
+  /// No description provided for @pluginOpenDir.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开插件目录'**
+  String get pluginOpenDir;
+
+  /// No description provided for @pluginPermAnyWebsite.
+  ///
+  /// In zh, this message translates to:
+  /// **'访问任意网站'**
+  String get pluginPermAnyWebsite;
+
+  /// No description provided for @pluginPermAnyWebsiteDetail.
+  ///
+  /// In zh, this message translates to:
+  /// **'可连接任意网站'**
+  String get pluginPermAnyWebsiteDetail;
+
+  /// No description provided for @pluginPermAnyWebsiteFull.
+  ///
+  /// In zh, this message translates to:
+  /// **'可以访问任意网站'**
+  String get pluginPermAnyWebsiteFull;
+
+  /// Install dialog permission row: the plugin connects to local apps over IPC
+  ///
+  /// In zh, this message translates to:
+  /// **'连接本机应用'**
+  String get pluginPermIpc;
+
+  /// No description provided for @pluginPermNetwork.
+  ///
+  /// In zh, this message translates to:
+  /// **'访问网络'**
+  String get pluginPermNetwork;
+
+  /// No description provided for @pluginPermNoNetwork.
+  ///
+  /// In zh, this message translates to:
+  /// **'不访问网络'**
+  String get pluginPermNoNetwork;
+
+  /// No description provided for @pluginPermNoNetworkDetail.
+  ///
+  /// In zh, this message translates to:
+  /// **'不连接任何网站'**
+  String get pluginPermNoNetworkDetail;
+
+  /// Install dialog permission row: the plugin reads current lyrics
+  ///
+  /// In zh, this message translates to:
+  /// **'读取当前歌词'**
+  String get pluginPermPlayerLyrics;
+
+  /// Install dialog permission detail for current lyrics access
+  ///
+  /// In zh, this message translates to:
+  /// **'可查看当前歌曲的歌词和翻译'**
+  String get pluginPermPlayerLyricsDetail;
+
+  /// Install dialog permission row: the plugin reads current playback state
+  ///
+  /// In zh, this message translates to:
+  /// **'读取播放状态'**
+  String get pluginPermPlayerState;
+
+  /// Install dialog permission detail for current playback state access
+  ///
+  /// In zh, this message translates to:
+  /// **'可查看当前歌曲、播放/暂停状态和进度'**
+  String get pluginPermPlayerStateDetail;
+
+  /// No description provided for @pluginPermProcess.
+  ///
+  /// In zh, this message translates to:
+  /// **'运行本机程序'**
+  String get pluginPermProcess;
+
+  /// No description provided for @pluginPermProcessBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'需要单独允许'**
+  String get pluginPermProcessBadge;
+
+  /// No description provided for @pluginPermSignInDetail.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开登录页，读取登录后的 Cookie'**
+  String get pluginPermSignInDetail;
+
+  /// No description provided for @pluginPermStorage.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存数据'**
+  String get pluginPermStorage;
+
+  /// No description provided for @pluginPermStorageDetail.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存设置、登录状态和缓存'**
+  String get pluginPermStorageDetail;
+
+  /// No description provided for @pluginPermissionsNeeded.
+  ///
+  /// In zh, this message translates to:
+  /// **'需要这些权限'**
+  String get pluginPermissionsNeeded;
+
+  /// No description provided for @pluginReading.
+  ///
+  /// In zh, this message translates to:
+  /// **'读取中…'**
+  String get pluginReading;
+
+  /// No description provided for @pluginReload.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新加载插件'**
+  String get pluginReload;
+
+  /// No description provided for @pluginSectionAccount.
+  ///
+  /// In zh, this message translates to:
+  /// **'账号'**
+  String get pluginSectionAccount;
+
+  /// No description provided for @pluginSectionCapabilities.
+  ///
+  /// In zh, this message translates to:
+  /// **'能力'**
+  String get pluginSectionCapabilities;
+
+  /// No description provided for @pluginSectionPermissions.
+  ///
+  /// In zh, this message translates to:
+  /// **'权限'**
+  String get pluginSectionPermissions;
+
+  /// Section title in the plugin settings dialog
+  ///
+  /// In zh, this message translates to:
+  /// **'更新'**
+  String get pluginSectionUpdates;
+
+  /// No description provided for @pluginSettingsEllipsis.
+  ///
+  /// In zh, this message translates to:
+  /// **'插件设置…'**
+  String get pluginSettingsEllipsis;
+
+  /// No description provided for @pluginSettingsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'插件设置'**
+  String get pluginSettingsTitle;
+
+  /// No description provided for @pluginSignInAccount.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录账号'**
+  String get pluginSignInAccount;
+
+  /// No description provided for @pluginSignInSyncHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录后同步收藏和歌单'**
+  String get pluginSignInSyncHint;
+
+  /// Menu item and settings label to re-sync a locally installed plugin from its source folder
+  ///
+  /// In zh, this message translates to:
+  /// **'从本地同步'**
+  String get pluginSyncLocal;
+
+  /// Button label while syncing a local plugin
+  ///
+  /// In zh, this message translates to:
+  /// **'同步中…'**
+  String get pluginSyncing;
+
+  /// No description provided for @pluginTabInstalled.
+  ///
+  /// In zh, this message translates to:
+  /// **'已安装'**
+  String get pluginTabInstalled;
+
+  /// No description provided for @pluginTabOfficial.
+  ///
+  /// In zh, this message translates to:
+  /// **'官方插件'**
+  String get pluginTabOfficial;
+
+  /// Button in plugin settings that tries the unsaved settings
+  ///
+  /// In zh, this message translates to:
+  /// **'测试连接'**
+  String get pluginTestConnection;
+
+  /// Result of Test Connection when it succeeds without a message
+  ///
+  /// In zh, this message translates to:
+  /// **'连接成功'**
+  String get pluginTestOk;
+
+  /// Shown on the Test Connection button while the test runs
+  ///
+  /// In zh, this message translates to:
+  /// **'正在测试…'**
+  String get pluginTesting;
+
+  /// No description provided for @pluginThirdPartyHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'官方之外的插件由各自作者维护'**
+  String get pluginThirdPartyHint;
+
+  /// No description provided for @pluginTrustHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'请只安装可信来源的插件'**
+  String get pluginTrustHint;
+
+  /// No description provided for @pluginUninstallBtn.
+  ///
+  /// In zh, this message translates to:
+  /// **'卸载插件'**
+  String get pluginUninstallBtn;
+
+  /// No description provided for @pluginUninstallEllipsis.
+  ///
+  /// In zh, this message translates to:
+  /// **'卸载插件…'**
+  String get pluginUninstallEllipsis;
+
+  /// No description provided for @pluginUninstallMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'插件的设置和登录状态会一起删除'**
+  String get pluginUninstallMessage;
+
+  /// No description provided for @pluginYourServer.
+  ///
+  /// In zh, this message translates to:
+  /// **'你填写的服务器'**
+  String get pluginYourServer;
+
+  /// No description provided for @settingsPlugins.
+  ///
+  /// In zh, this message translates to:
+  /// **'插件'**
+  String get settingsPlugins;
+
+  /// No description provided for @sourceShowInFileManager.
+  ///
+  /// In zh, this message translates to:
+  /// **'在文件管理器中显示'**
+  String get sourceShowInFileManager;
+
+  /// No description provided for @stateNone.
+  ///
+  /// In zh, this message translates to:
+  /// **'无'**
+  String get stateNone;
+
+  /// No description provided for @statePleaseSelect.
+  ///
+  /// In zh, this message translates to:
+  /// **'请选择'**
+  String get statePleaseSelect;
+
+  /// No description provided for @stateSaved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已保存'**
+  String get stateSaved;
+
+  /// No description provided for @stateSigningInShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录中…'**
+  String get stateSigningInShort;
 }
 
 class _AppLocalizationsDelegate

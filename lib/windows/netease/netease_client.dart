@@ -239,6 +239,59 @@ class NeteaseClient {
     bool throwOnCode = true,
   }) => _request('POST', path, params, allowedCodes, throwOnCode, false);
 
+  /// multipart 表单 POST（歌单封面上传等二进制场景）：与 Android 端
+  /// netease_api.dart `playlistCoverUpdate` 的手写 multipart 逐字节一致——
+  /// [fields] 进 query（含 cookie/timestamp），文件走 [fileField] 部件。
+  Future<Map<String, Object?>> postMultipart(
+    String path, {
+    Map<String, String> fields = const {},
+    required String fileField,
+    required String fileName,
+    required List<int> bytes,
+  }) async {
+    final cookie = await effectiveCookie();
+    final qs = Uri(
+      queryParameters: {
+        ...fields,
+        if (cookie.isNotEmpty) 'cookie': cookie,
+        'timestamp': '${DateTime.now().millisecondsSinceEpoch}',
+      },
+    ).query;
+    final uri = Uri.parse('$baseUrl$path?$qs');
+    final boundary =
+        'ming${DateTime.now().millisecondsSinceEpoch.toRadixString(16)}';
+    final req = await _client.postUrl(uri);
+    req.headers.contentType = ContentType.parse(
+      'multipart/form-data; boundary=$boundary',
+    );
+    req.headers.set(HttpHeaders.acceptHeader, 'application/json');
+    req.headers.set(HttpHeaders.userAgentHeader, userAgent);
+    final head = StringBuffer()
+      ..write('--$boundary\r\n')
+      ..write('Content-Disposition: form-data; name="$fileField"; filename="')
+      ..write(fileName.replaceAll('"', ''))
+      ..write('"\r\n')
+      ..write('Content-Type: ${imageMimeFor(fileName)}\r\n\r\n');
+    req.add(utf8.encode(head.toString()));
+    req.add(bytes);
+    req.add(utf8.encode('\r\n--$boundary--\r\n'));
+    final res = await req.close().timeout(_timeout);
+    final text = await utf8.decodeStream(res);
+    return _decode(text, res.statusCode, const [], true);
+  }
+
+  /// 文件名后缀 → MIME（与 Android 端 `_imageMime` 一致，缺省 jpg）。
+  static String imageMimeFor(String name) {
+    final e = name.toLowerCase().split('.').last;
+    return switch (e) {
+      'png' => 'image/png',
+      'gif' => 'image/gif',
+      'bmp' => 'image/bmp',
+      'webp' => 'image/webp',
+      _ => 'image/jpeg',
+    };
+  }
+
   Future<Map<String, Object?>> _request(
     String method,
     String path,

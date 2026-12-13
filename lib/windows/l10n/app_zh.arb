@@ -1159,5 +1159,714 @@
         "type": "String"
       }
     }
-  }
+  },
+  "mcpCopiedLabel": "已复制 {label}",
+  "pluginAndYourServer": "{hosts}，以及你在设置里填写的服务器",
+  "pluginAutoUpdatedToast": "已自动更新「{name}」到 {version}",
+  "pluginCanAccessHosts": "可访问 {hosts}",
+  "pluginCanAccessHostsMore": "可访问 {hosts} 等 {count} 个",
+  "pluginDisabledToast": "已停用「{name}」",
+  "pluginEnabledToast": "已启用「{name}」",
+  "pluginErrDownloadHttp": "下载失败：HTTP {code}",
+  "pluginErrDownloadNetwork": "下载失败，请检查网络：{error}",
+  "pluginErrDuplicateId": "和其他插件的 id 重复：{id}",
+  "pluginErrIdTaken": "id {id} 已被占用",
+  "pluginErrInvalidStreamUrl": "{name} 给的播放地址无效",
+  "pluginErrManifestIcon": "icon \"{file}\" 应该是插件目录里的 png、jpg 或 webp 文件",
+  "pluginErrManifestIdChars": "id \"{id}\" 只能用小写字母、数字和 . _ -",
+  "pluginErrManifestJson": "plugin.json 不是合法 JSON：{error}",
+  "pluginErrManifestMain": "main \"{file}\" 应该是插件目录里的 .js 文件",
+  "pluginErrManifestPlayer": "permissions.player 含有不支持的值 \"{value}\"；只支持 \"state\" 和 \"lyrics\"",
+  "pluginErrMinAppVersion": "需要 MingMusic {required} 或更新的版本，当前是 {current}",
+  "pluginErrMinVersionSimple": "{name} 需要 MingMusic {version} 或更新的版本",
+  "pluginErrMissingEntry": "插件缺少入口文件 {file}",
+  "pluginErrNoManifestDir": "{dir}：没有 plugin.json",
+  "pluginErrNoManifestInPath": "{path} 里没有 plugin.json",
+  "pluginErrNotArray": "{name}.{op} 返回的不是数组",
+  "pluginErrNotFoundUrl": "找不到 {url}",
+  "pluginErrNotObject": "{name}.{op} 返回的不是对象",
+  "pluginErrOpTimeout": "{op} 超时（{seconds} 秒）",
+  "pluginErrProcessExited": "{name}：插件进程意外退出",
+  "pluginErrRepoNotFound": "找不到 GitHub 仓库 {slug}",
+  "pluginErrStopped": "{name} 已停止",
+  "pluginErrSyncIdMismatch": "目录中的插件 id 为 {actual}，与当前插件 {expected} 不一致",
+  "pluginErrTimeoutDisabled": "插件运行超过 {seconds} 秒没有返回，已停用",
+  "pluginIdConflict": "已安装的「{name}」来自 {source}，和这个插件 id 相同但来源不同。替换后会清除它的设置、登录状态和已授予的权限。",
+  "pluginIdConflictUnknown": "已安装的「{name}」和这个插件 id 相同，但无法确认来自同一个地方。替换后会清除它的设置、登录状态和已授予的权限。",
+  "pluginInstallFailed": "安装失败：{error}",
+  "pluginInstalledToast": "已安装「{name}」",
+  "pluginInstalledVersion": "已安装 {version}",
+  "pluginNeedSetting": "需要填写{field}",
+  "pluginPermIpcDetail": "和本机其他应用通信：{names}",
+  "pluginPermProcessDetail": "{programs}，默认关闭，可在插件设置中开启",
+  "pluginPublishedAgo": "，{ago}发布",
+  "pluginSyncedToast": "已同步「{name}」",
+  "pluginUiFrom": "来自{name}",
+  "pluginUninstallTitle": "卸载「{name}」？",
+  "pluginUninstalled": "已卸载「{name}」",
+  "pluginUpToDate": "「{name}」已是最新版本",
+  "pluginUpdateAvailable": "可更新到 {version}",
+  "pluginUpdateCheckFailed": "检查更新失败：{error}",
+  "pluginUpdateFoundToast": "「{name}」可更新到 {version}",
+  "pluginUpdatedToast": "已更新「{name}」",
+  "pluginsLoadedToast": "已加载 {count} 个插件",
+  "stateSaveFailed": "保存失败：{error}",
+  "timeMonthsAgo": "{count} 个月前",
+  "timeYearsAgo": "{count} 年前",
+  "pluginSourceNetease": "网易云音乐",
+  "playlistEditTitle": "编辑歌单资料",
+  "playlistEditCoverTap": "点击更换封面",
+  "playlistEditDescPlaceholder": "填写歌单描述",
+  "actionSave": "保存",
+  "toastPlaylistDescUpdated": "歌单描述已更新",
+  "toastPlaylistDescFailed": "描述更新失败，请稍后重试",
+  "toastPlaylistCoverUpdated": "歌单封面已更新",
+  "toastPlaylistCoverFailed": "封面更新失败，请检查图片格式与大小",
+  "@mcpCopiedLabel": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginAndYourServer": {
+    "placeholders": {
+      "hosts": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginAutoUpdatedToast": {
+    "description": "Toast after a plugin was updated in the background",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginCanAccessHosts": {
+    "placeholders": {
+      "hosts": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginCanAccessHostsMore": {
+    "placeholders": {
+      "hosts": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@pluginDisabledToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginEnabledToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginErrDownloadHttp": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "@pluginErrDownloadNetwork": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginErrDuplicateId": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginErrIdTaken": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginErrInvalidStreamUrl": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginErrManifestIcon": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginErrManifestIdChars": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginErrManifestJson": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginErrManifestMain": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginErrManifestPlayer": {
+    "description": "Manifest validation error for an unsupported permissions.player value",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginErrMinAppVersion": {
+    "placeholders": {
+      "required": {
+        "type": "String"
+      },
+      "current": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginErrMinVersionSimple": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginErrMissingEntry": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginErrNoManifestDir": {
+    "placeholders": {
+      "dir": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginErrNoManifestInPath": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginErrNotArray": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "op": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginErrNotFoundUrl": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginErrNotObject": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "op": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginErrOpTimeout": {
+    "placeholders": {
+      "op": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "@pluginErrProcessExited": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginErrRepoNotFound": {
+    "placeholders": {
+      "slug": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginErrStopped": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginErrSyncIdMismatch": {
+    "description": "Error when the selected local folder contains a plugin with a different id",
+    "placeholders": {
+      "expected": {
+        "type": "String"
+      },
+      "actual": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginErrTimeoutDisabled": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "@pluginIdConflict": {
+    "description": "Install dialog warning: a plugin with the same id from a different source is installed",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginIdConflictUnknown": {
+    "description": "Install dialog warning: a plugin with the same id is installed and its source is unknown (local folder or placed manually)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginInstallFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginInstalledToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginInstalledVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginNeedSetting": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginPermIpcDetail": {
+    "description": "Install dialog permission detail; names are the IPC channel names the plugin may use",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginPermProcessDetail": {
+    "placeholders": {
+      "programs": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginPublishedAgo": {
+    "placeholders": {
+      "ago": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginSyncedToast": {
+    "description": "Toast shown after syncing a local plugin from its source folder",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginUiFrom": {
+    "description": "Fixed attribution label shown on dialogs triggered by a plugin.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginUninstallTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginUninstalled": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginUpToDate": {
+    "description": "Toast after checking: the plugin is already the latest version",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginUpdateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginUpdateCheckFailed": {
+    "description": "Toast when the update check could not reach GitHub",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginUpdateFoundToast": {
+    "description": "Toast after checking: a new version of the plugin is available",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginUpdatedToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginsLoadedToast": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@stateSaveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@timeMonthsAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@timeYearsAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "actionCopy": "复制",
+  "actionDone": "完成",
+  "actionEnable": "启用",
+  "actionHide": "隐藏",
+  "actionInstall": "安装",
+  "actionManagePlugins": "管理插件",
+  "actionReload": "重新加载",
+  "actionReplace": "替换",
+  "@actionReplace": {
+    "description": "Install button when it replaces a different plugin that has the same id"
+  },
+  "actionSaving": "保存中…",
+  "actionShow": "显示",
+  "actionSync": "同步",
+  "@actionSync": {
+    "description": "Short button label to sync a local plugin from its source folder"
+  },
+  "actionUninstall": "卸载",
+  "actionUpdate": "更新",
+  "capAlbum": "专辑",
+  "capArtist": "艺人",
+  "capDislike": "不感兴趣",
+  "capEditPlaylist": "编辑歌单",
+  "capFavorites": "收藏",
+  "capHistory": "播放记录",
+  "capLyrics": "歌词",
+  "capPlaybackStatus": "播放状态",
+  "@capPlaybackStatus": {
+    "description": "Plugin capability chip: receives playback state (e.g. for Discord status)"
+  },
+  "capPlaylist": "歌单",
+  "capRadio": "电台",
+  "capScrobble": "听歌上报",
+  "@capScrobble": {
+    "description": "Plugin capability chip: reports listens to services like Last.fm"
+  },
+  "capSimilar": "相似推荐",
+  "capSuggest": "搜索建议",
+  "capTrackMenu": "歌曲菜单",
+  "navProfile": "个人主页",
+  "officialDiscordDesc": "在 Discord 上显示正在听的歌",
+  "@officialDiscordDesc": {
+    "description": "Description of the official Discord plugin"
+  },
+  "officialEmbyDesc": "连接 Emby 服务器",
+  "officialJellyfinDesc": "连接 Jellyfin 服务器",
+  "officialLastfmDesc": "把听过的歌记到 Last.fm",
+  "@officialLastfmDesc": {
+    "description": "Description of the official Last.fm plugin"
+  },
+  "officialListenbrainzDesc": "把听过的歌记到 ListenBrainz 或自建服务",
+  "@officialListenbrainzDesc": {
+    "description": "Description of the official ListenBrainz plugin"
+  },
+  "officialPlexDesc": "连接 Plex Media Server",
+  "officialSubsonicDesc": "连接 Navidrome 等 Subsonic 服务器",
+  "officialWebdavDesc": "播放 NAS、Nextcloud、OpenList 等 WebDAV 服务器上的音乐",
+  "@officialWebdavDesc": {
+    "description": "Description of the official WebDAV plugin"
+  },
+  "pluginAutoUpdate": "自动更新",
+  "@pluginAutoUpdate": {
+    "description": "Toggle in plugin settings: install new versions in the background"
+  },
+  "pluginAutoUpdateDetail": "有新版本时在后台安装。需要新权限的版本仍要你手动确认。",
+  "@pluginAutoUpdateDetail": {
+    "description": "Explains the auto update toggle"
+  },
+  "pluginAutoUpdateUnsupported": "仅支持从 GitHub 安装或在 plugin.json 中声明了 GitHub 仓库的插件。",
+  "@pluginAutoUpdateUnsupported": {
+    "description": "Explains why auto update is disabled for non-GitHub plugins"
+  },
+  "pluginCapabilitiesProvided": "提供这些能力",
+  "pluginCheckUpdate": "检查更新",
+  "@pluginCheckUpdate": {
+    "description": "Plugin card menu item: check this plugin for a new Release now"
+  },
+  "pluginChooseFolder": "重新选择",
+  "@pluginChooseFolder": {
+    "description": "Confirm button label to choose a replacement local folder"
+  },
+  "pluginComingSoon": "即将上线",
+  "pluginDeleteEllipsis": "删除插件…",
+  "pluginDevDocs": "插件开发文档 ›",
+  "pluginDiagnostics": "诊断日志",
+  "@pluginDiagnostics": {
+    "description": "Plugin diagnostics menu item and diagnostics dialog title"
+  },
+  "pluginDiagnosticsEmpty": "还没有诊断记录",
+  "@pluginDiagnosticsEmpty": {
+    "description": "Empty state title in the plugin diagnostics dialog"
+  },
+  "pluginDiagnosticsEmptySub": "本次应用运行期间的控制台输出、生命周期事件和调用结果会显示在这里",
+  "@pluginDiagnosticsEmptySub": {
+    "description": "Empty state explanation in the plugin diagnostics dialog"
+  },
+  "pluginDisable": "停用插件",
+  "pluginDisabledBadge": "已停用",
+  "pluginDisabledHint": "插件已停用，启用后生效",
+  "pluginEmptyHint": "支持 GitHub 链接",
+  "pluginEmptyTitle": "还没有安装插件",
+  "pluginErrClosed": "插件已关闭",
+  "pluginErrEmptyLink": "请填写链接",
+  "pluginErrGithubRateLimit": "GitHub 暂时拒绝了请求（可能是访问太频繁），请稍后再试",
+  "pluginErrInvalidLink": "看不懂这个链接",
+  "pluginErrInvalidZip": "下载的文件不是有效的 .zip",
+  "pluginErrLoadTimeout": "加载超时",
+  "pluginErrManifestIdLocal": "id \"local\" 是保留的",
+  "pluginErrManifestNoName": "缺少 name",
+  "pluginErrManifestObject": "plugin.json 应该是一个对象",
+  "pluginErrNoManifestInLink": "这个链接里没有找到 plugin.json",
+  "pluginErrOomDisabled": "插件内存用尽，已停用",
+  "pluginErrSyncOverlap": "源目录与已安装插件目录重叠，无法同步",
+  "@pluginErrSyncOverlap": {
+    "description": "Error when a local plugin's source directory overlaps with its installed directory"
+  },
+  "pluginErrSyncSymlink": "符号链接插件无需覆盖同步，直接重新加载即可",
+  "@pluginErrSyncSymlink": {
+    "description": "Error when attempting to overwrite-sync a symlinked plugin directory"
+  },
+  "pluginErrTooLarge": "插件太大了（超过 50 MB）",
+  "pluginFind": "查找插件",
+  "pluginGetIt": "去获取 ›",
+  "pluginHasUpdate": "有更新",
+  "pluginInstallFromLink": "从链接安装",
+  "pluginInstallFromLinkHint": "GitHub 仓库、Release 或 .zip",
+  "pluginInstallFromLocal": "从本地文件夹安装…",
+  "pluginInstallFromZip": "从 .zip 文件安装…",
+  "@pluginInstallFromZip": {
+    "description": "Link button in install plugin dialog to pick a local .zip archive"
+  },
+  "pluginInstallPlaceholder": "github.com/作者/仓库",
+  "pluginInstallPrompt": "粘贴 GitHub 仓库地址，\n或者插件的下载链接",
+  "pluginInstallSupportHint": "支持 GitHub 仓库、Release，以及 plugin.json 和 .zip 链接",
+  "pluginInstallTitle": "安装插件",
+  "pluginInstalling": "安装中…",
+  "pluginLatestCode": "最新代码",
+  "pluginLocalFolder": "本地文件夹",
+  "pluginLocalSourceMissingMessage": "原目录已移除或无法访问，请重新选择",
+  "@pluginLocalSourceMissingMessage": {
+    "description": "Dialog message asking the user to pick a new source folder for a local plugin"
+  },
+  "pluginLocalSourceMissingTitle": "找不到本地源目录",
+  "@pluginLocalSourceMissingTitle": {
+    "description": "Dialog title when a local plugin's remembered source folder is missing or unreadable"
+  },
+  "pluginLocalZip": "本地 .zip",
+  "@pluginLocalZip": {
+    "description": "Source type label shown in install review step for a local .zip file"
+  },
+  "pluginNextStep": "下一步",
+  "pluginNotLoadedBadge": "未加载",
+  "pluginNotLoadedStatus": "插件没有加载",
+  "pluginOnlyYourServer": "只访问你在设置里填写的服务器",
+  "pluginOpenDir": "打开插件目录",
+  "pluginPermAnyWebsite": "访问任意网站",
+  "pluginPermAnyWebsiteDetail": "可连接任意网站",
+  "pluginPermAnyWebsiteFull": "可以访问任意网站",
+  "pluginPermIpc": "连接本机应用",
+  "@pluginPermIpc": {
+    "description": "Install dialog permission row: the plugin connects to local apps over IPC"
+  },
+  "pluginPermNetwork": "访问网络",
+  "pluginPermNoNetwork": "不访问网络",
+  "pluginPermNoNetworkDetail": "不连接任何网站",
+  "pluginPermPlayerLyrics": "读取当前歌词",
+  "@pluginPermPlayerLyrics": {
+    "description": "Install dialog permission row: the plugin reads current lyrics"
+  },
+  "pluginPermPlayerLyricsDetail": "可查看当前歌曲的歌词和翻译",
+  "@pluginPermPlayerLyricsDetail": {
+    "description": "Install dialog permission detail for current lyrics access"
+  },
+  "pluginPermPlayerState": "读取播放状态",
+  "@pluginPermPlayerState": {
+    "description": "Install dialog permission row: the plugin reads current playback state"
+  },
+  "pluginPermPlayerStateDetail": "可查看当前歌曲、播放/暂停状态和进度",
+  "@pluginPermPlayerStateDetail": {
+    "description": "Install dialog permission detail for current playback state access"
+  },
+  "pluginPermProcess": "运行本机程序",
+  "pluginPermProcessBadge": "需要单独允许",
+  "pluginPermSignInDetail": "打开登录页，读取登录后的 Cookie",
+  "pluginPermStorage": "保存数据",
+  "pluginPermStorageDetail": "保存设置、登录状态和缓存",
+  "pluginPermissionsNeeded": "需要这些权限",
+  "pluginReading": "读取中…",
+  "pluginReload": "重新加载插件",
+  "pluginSectionAccount": "账号",
+  "pluginSectionCapabilities": "能力",
+  "pluginSectionPermissions": "权限",
+  "pluginSectionUpdates": "更新",
+  "@pluginSectionUpdates": {
+    "description": "Section title in the plugin settings dialog"
+  },
+  "pluginSettingsEllipsis": "插件设置…",
+  "pluginSettingsTitle": "插件设置",
+  "pluginSignInAccount": "登录账号",
+  "pluginSignInSyncHint": "登录后同步收藏和歌单",
+  "pluginSyncLocal": "从本地同步",
+  "@pluginSyncLocal": {
+    "description": "Menu item and settings label to re-sync a locally installed plugin from its source folder"
+  },
+  "pluginSyncing": "同步中…",
+  "@pluginSyncing": {
+    "description": "Button label while syncing a local plugin"
+  },
+  "pluginTabInstalled": "已安装",
+  "pluginTabOfficial": "官方插件",
+  "pluginTestConnection": "测试连接",
+  "@pluginTestConnection": {
+    "description": "Button in plugin settings that tries the unsaved settings"
+  },
+  "pluginTestOk": "连接成功",
+  "@pluginTestOk": {
+    "description": "Result of Test Connection when it succeeds without a message"
+  },
+  "pluginTesting": "正在测试…",
+  "@pluginTesting": {
+    "description": "Shown on the Test Connection button while the test runs"
+  },
+  "pluginThirdPartyHint": "官方之外的插件由各自作者维护",
+  "pluginTrustHint": "请只安装可信来源的插件",
+  "pluginUninstallBtn": "卸载插件",
+  "pluginUninstallEllipsis": "卸载插件…",
+  "pluginUninstallMessage": "插件的设置和登录状态会一起删除",
+  "pluginYourServer": "你填写的服务器",
+  "settingsPlugins": "插件",
+  "sourceShowInFileManager": "在文件管理器中显示",
+  "stateNone": "无",
+  "statePleaseSelect": "请选择",
+  "stateSaved": "已保存",
+  "stateSigningInShort": "登录中…",
+  "pluginAnyProgram": "任意本机程序"
 }

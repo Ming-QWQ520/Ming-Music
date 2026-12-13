@@ -194,8 +194,15 @@ void main() {
     await tester.tap(find.text('重命名歌单'));
     await tester.pump(const Duration(milliseconds: 300));
 
-    await tester.enterText(find.byType(EditableText).last, 'Renamed');
-    await tester.tap(find.text('确定'));
+    // 弹窗名称框预填当前歌单名「Mine」（页面背后另有空输入框，按内容定位）
+    await tester.enterText(
+      find.byWidgetPredicate(
+        (w) => w is EditableText && w.controller.text == 'Mine',
+      ),
+      'Renamed',
+    );
+    // 第四十五批：重命名入口改为「编辑歌单资料」弹窗，确认按钮=保存
+    await tester.tap(find.text('保存'));
     await tester.pump(const Duration(milliseconds: 500));
     await tester.runAsync(() async {});
 

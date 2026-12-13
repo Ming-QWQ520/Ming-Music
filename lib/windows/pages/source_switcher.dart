@@ -8,7 +8,8 @@ import '../state.dart';
 import '../theme.dart';
 import '../ui.dart';
 import '../ui/modal_depth.dart';
-import 'settings.dart' show openSourceSettings;
+import 'settings.dart'
+    show openPluginSettings, openSourceSettings;
 import 'source_ui.dart';
 
 OverlayEntry? _entry;
@@ -128,12 +129,22 @@ class _Panel extends StatelessWidget {
             margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
             color: P.dark ? wa(0.08) : ba(0.08),
           ),
+          // 双入口（第四十五批恢复插件机制后两条线分开）：
+          // 管理音乐源 → 设置·音乐源（内置 本地/网易云）；管理插件 → 设置·插件。
           _LinkRow(
-            icon: 'plugin',
+            icon: 'folder',
             label: context.l10n.actionManageSources,
             onTap: () {
               onClose();
               openSourceSettings(app);
+            },
+          ),
+          _LinkRow(
+            icon: 'plugin',
+            label: context.l10n.actionManagePlugins,
+            onTap: () {
+              onClose();
+              openPluginSettings(app);
             },
           ),
         ],

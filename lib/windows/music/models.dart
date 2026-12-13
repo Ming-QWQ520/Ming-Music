@@ -240,6 +240,7 @@ class Playlist {
     this.images = ImageSet.empty,
     this.description = '',
     this.owner = '',
+    this.ownerAvatar = '',
     this.subtitle = '',
     this.trackCount = 0,
     this.mine = false,
@@ -250,6 +251,9 @@ class Playlist {
   });
 
   final String id, name, imageUrl, description, owner;
+
+  /// 创建者头像（网易云 creator.avatarUrl；缺失为空串）。
+  final String ownerAvatar;
 
   /// Optional size variants of [imageUrl].
   final ImageSet images;
@@ -280,6 +284,7 @@ class Playlist {
       images: img.images,
       description: _s(j['description']),
       owner: _s(j['owner']),
+      ownerAvatar: _s(j['ownerAvatar']),
       subtitle: _s(j['subtitle']),
       trackCount: _i(j['trackCount']),
       mine: _b(j['mine']),
@@ -297,6 +302,7 @@ class Playlist {
     images: images,
     description: description,
     owner: owner,
+    ownerAvatar: ownerAvatar,
     subtitle: subtitle,
     trackCount: trackCount,
     mine: mine,

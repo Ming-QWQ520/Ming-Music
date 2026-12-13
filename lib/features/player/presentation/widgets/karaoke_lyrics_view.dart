@@ -306,16 +306,20 @@ class _KaraokeLyricsViewState extends ConsumerState<KaraokeLyricsView> {
             // 旧实现只在切行/归位到期时滚动，调整字号/行距/对齐/居中开关
             // 后布局重建而行号未变，当前行停留原地偏离中心。布局 key 变化
             // 且不在手动滚动抑制期时，立即重新居中当前行。
-            final bool layoutChanged = _heightsKey != _lastLayoutKey;
-            _lastLayoutKey = _heightsKey;
-            if (layoutChanged && active >= 0) {
+            //（第四十五批修复「开关翻译时居中判断错误」：旧实现在抑制期内
+            //  也会消费掉 _lastLayoutKey，翻译开关导致的行高变化被永久吞掉；
+            //  改为只有真正执行重居中后才消费，抑制期过后仍能纠正）
+            if (_heightsKey != _lastLayoutKey && active >= 0) {
               final DateTime now = DateTime.now();
               if (now.isAfter(_suppressUntil)) {
+                _lastLayoutKey = _heightsKey;
                 _lastActive = active;
                 _initialJumpDone = true;
                 _pendingReturn = false;
                 _maybeAutoScrollForce(active);
               }
+            } else {
+              _lastLayoutKey = _heightsKey;
             }
           });
 
@@ -754,9 +758,14 @@ class _YrcRowState extends ConsumerState<_YrcRow>
           child: mainText,
         ),
         if (showSub)
+          // 第四十五批修复：测量侧（subHeight）用 maxLines:2 预测量，渲染侧
+          // 却不限行数——翻译副行超过两行时真实高度大于 _heights 缓存，
+          // 居中目标系统性偏移。两侧对齐为两行省略。
           Text(
             sub,
             textAlign: textAlign,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: widget.active
                   ? Colors.white.withValues(alpha: 0.72)

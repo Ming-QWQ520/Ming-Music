@@ -1338,4 +1338,727 @@ class AppLocalizationsTh extends AppLocalizations {
   String shortcutConflictUsedBy(String action) {
     return 'ถูกใช้โดย \"$action\"';
   }
+
+  @override
+  String mcpCopiedLabel(String label) {
+    return 'คัดลอก $label แล้ว';
+  }
+
+  @override
+  String pluginAndYourServer(String hosts) {
+    return '$hosts และเซิร์ฟเวอร์ที่ตั้งค่าไว้';
+  }
+
+  @override
+  String pluginAutoUpdatedToast(String name, String version) {
+    return 'อัปเดต \"$name\" เป็น $version แล้ว';
+  }
+
+  @override
+  String pluginCanAccessHosts(String hosts) {
+    return 'เข้าถึง $hosts';
+  }
+
+  @override
+  String pluginCanAccessHostsMore(String hosts, int count) {
+    return 'เข้าถึง $hosts รวมทั้งหมด $count รายการ';
+  }
+
+  @override
+  String pluginDisabledToast(String name) {
+    return 'ปิดใช้งาน \"$name\" แล้ว';
+  }
+
+  @override
+  String pluginEnabledToast(String name) {
+    return 'เปิดใช้งาน \"$name\" แล้ว';
+  }
+
+  @override
+  String pluginErrDownloadHttp(int code) {
+    return 'ดาวน์โหลดไม่สำเร็จ: HTTP $code';
+  }
+
+  @override
+  String pluginErrDownloadNetwork(String error) {
+    return 'ดาวน์โหลดไม่สำเร็จ โปรดตรวจสอบเครือข่าย: $error';
+  }
+
+  @override
+  String pluginErrDuplicateId(String id) {
+    return 'id ซ้ำกับปลั๊กอินอื่น: $id';
+  }
+
+  @override
+  String pluginErrIdTaken(String id) {
+    return 'id $id ถูกใช้งานแล้ว';
+  }
+
+  @override
+  String pluginErrInvalidStreamUrl(String name) {
+    return '$name ส่งคืนลิงก์สตรีมที่ไม่ถูกต้อง';
+  }
+
+  @override
+  String pluginErrManifestIcon(String file) {
+    return 'icon \"$file\" ต้องเป็นไฟล์ png, jpg หรือ webp ในโฟลเดอร์ปลั๊กอิน';
+  }
+
+  @override
+  String pluginErrManifestIdChars(String id) {
+    return 'id \"$id\" ใช้ได้เฉพาะตัวพิมพ์เล็ก ตัวเลข และ . _ - เท่านั้น';
+  }
+
+  @override
+  String pluginErrManifestJson(String error) {
+    return 'plugin.json ไม่ใช่ JSON ที่ถูกต้อง: $error';
+  }
+
+  @override
+  String pluginErrManifestMain(String file) {
+    return 'main \"$file\" ต้องเป็นไฟล์ .js ในโฟลเดอร์ปลั๊กอิน';
+  }
+
+  @override
+  String pluginErrManifestPlayer(String value) {
+    return 'permissions.player มีค่าที่ไม่รองรับ \"$value\" รองรับเฉพาะ \"state\" และ \"lyrics\"';
+  }
+
+  @override
+  String pluginErrMinAppVersion(String required, String current) {
+    return 'ต้องใช้ MingMusic $required ขึ้นไป (ปัจจุบัน: $current)';
+  }
+
+  @override
+  String pluginErrMinVersionSimple(String name, String version) {
+    return '$name ต้องใช้ MingMusic $version ขึ้นไป';
+  }
+
+  @override
+  String pluginErrMissingEntry(String file) {
+    return 'ปลั๊กอินขาดไฟล์เริ่มต้น $file';
+  }
+
+  @override
+  String pluginErrNoManifestDir(String dir) {
+    return '$dir: ไม่พบ plugin.json';
+  }
+
+  @override
+  String pluginErrNoManifestInPath(String path) {
+    return 'ไม่พบ plugin.json ใน $path';
+  }
+
+  @override
+  String pluginErrNotArray(String name, String op) {
+    return '$name.$op ไม่ได้ส่งคืนอาร์เรย์';
+  }
+
+  @override
+  String pluginErrNotFoundUrl(String url) {
+    return 'ไม่พบ: $url';
+  }
+
+  @override
+  String pluginErrNotObject(String name, String op) {
+    return '$name.$op ไม่ได้ส่งคืนอ็อบเจกต์';
+  }
+
+  @override
+  String pluginErrOpTimeout(String op, int seconds) {
+    return '$op หมดเวลา ($seconds วินาที)';
+  }
+
+  @override
+  String pluginErrProcessExited(String name) {
+    return '$name: โปรเซสของปลั๊กอินปิดตัวลงโดยไม่คาดคิด';
+  }
+
+  @override
+  String pluginErrRepoNotFound(String slug) {
+    return 'ไม่พบคลัง GitHub $slug';
+  }
+
+  @override
+  String pluginErrStopped(String name) {
+    return '$name หยุดทำงานแล้ว';
+  }
+
+  @override
+  String pluginErrSyncIdMismatch(String expected, String actual) {
+    return 'โฟลเดอร์มีปลั๊กอิน \"$actual\" แต่ต้องเป็น \"$expected\"';
+  }
+
+  @override
+  String pluginErrTimeoutDisabled(int seconds) {
+    return 'ปลั๊กอินไม่ตอบสนองภายใน $seconds วินาที จึงถูกปิดใช้งาน';
+  }
+
+  @override
+  String pluginIdConflict(String name, String source) {
+    return 'ติดตั้ง \"$name\" จาก $source ไว้แล้ว ซึ่งเป็นคนละแหล่งแต่มี id เดียวกัน การแทนที่จะล้างการตั้งค่า การเข้าสู่ระบบ และสิทธิ์ที่เคยอนุญาตไว้';
+  }
+
+  @override
+  String pluginIdConflictUnknown(String name) {
+    return 'ติดตั้ง \"$name\" ที่มี id เดียวกันไว้แล้ว แต่ไม่สามารถยืนยันได้ว่ามาจากแหล่งเดียวกัน การแทนที่จะล้างการตั้งค่า การเข้าสู่ระบบ และสิทธิ์ที่เคยอนุญาตไว้';
+  }
+
+  @override
+  String pluginInstallFailed(String error) {
+    return 'ติดตั้งไม่สำเร็จ: $error';
+  }
+
+  @override
+  String pluginInstalledToast(String name) {
+    return 'ติดตั้ง \"$name\" แล้ว';
+  }
+
+  @override
+  String pluginInstalledVersion(String version) {
+    return 'ติดตั้งแล้ว $version';
+  }
+
+  @override
+  String pluginNeedSetting(String field) {
+    return 'ต้องระบุ $field';
+  }
+
+  @override
+  String pluginPermIpcDetail(String names) {
+    return 'สื่อสารกับแอปอื่นบนเครื่องนี้: $names';
+  }
+
+  @override
+  String pluginPermProcessDetail(String programs) {
+    return '$programs ปิดไว้โดยค่าเริ่มต้น สามารถเปิดได้ในการตั้งค่าปลั๊กอิน';
+  }
+
+  @override
+  String pluginPublishedAgo(String ago) {
+    return ', เผยแพร่เมื่อ $ago';
+  }
+
+  @override
+  String pluginSyncedToast(String name) {
+    return 'ซิงก์ \"$name\" แล้ว';
+  }
+
+  @override
+  String pluginUiFrom(String name) {
+    return 'จาก $name';
+  }
+
+  @override
+  String pluginUninstallTitle(String name) {
+    return 'ถอนการติดตั้ง \"$name\" หรือไม่?';
+  }
+
+  @override
+  String pluginUninstalled(String name) {
+    return 'ถอนการติดตั้ง \"$name\" แล้ว';
+  }
+
+  @override
+  String pluginUpToDate(String name) {
+    return '\"$name\" เป็นเวอร์ชันล่าสุดแล้ว';
+  }
+
+  @override
+  String pluginUpdateAvailable(String version) {
+    return 'มีอัปเดตเป็น $version';
+  }
+
+  @override
+  String pluginUpdateCheckFailed(String error) {
+    return 'ตรวจหาอัปเดตไม่สำเร็จ: $error';
+  }
+
+  @override
+  String pluginUpdateFoundToast(String name, String version) {
+    return 'อัปเดต \"$name\" เป็น $version ได้แล้ว';
+  }
+
+  @override
+  String pluginUpdatedToast(String name) {
+    return 'อัปเดต \"$name\" แล้ว';
+  }
+
+  @override
+  String pluginsLoadedToast(int count) {
+    return 'โหลดปลั๊กอินแล้ว $count รายการ';
+  }
+
+  @override
+  String stateSaveFailed(String error) {
+    return 'บันทึกไม่สำเร็จ: $error';
+  }
+
+  @override
+  String timeMonthsAgo(int count) {
+    return '$count เดือนที่แล้ว';
+  }
+
+  @override
+  String timeYearsAgo(int count) {
+    return '$count ปีที่แล้ว';
+  }
+
+  @override
+  String get pluginSourceNetease => 'Netease Cloud Music';
+
+  @override
+  String get playlistEditTitle => 'Edit playlist details';
+
+  @override
+  String get playlistEditCoverTap => 'Tap to change cover';
+
+  @override
+  String get playlistEditDescPlaceholder => 'Describe this playlist';
+
+  @override
+  String get actionSave => 'Save';
+
+  @override
+  String get toastPlaylistDescUpdated => 'Playlist description updated';
+
+  @override
+  String get toastPlaylistDescFailed =>
+      'Failed to update the description, try again later';
+
+  @override
+  String get toastPlaylistCoverUpdated => 'Playlist cover updated';
+
+  @override
+  String get toastPlaylistCoverFailed => 'Failed to update the cover';
+
+  @override
+  String get actionCopy => 'คัดลอก';
+
+  @override
+  String get actionDone => 'เสร็จสิ้น';
+
+  @override
+  String get actionEnable => 'เปิดใช้งาน';
+
+  @override
+  String get actionHide => 'ซ่อน';
+
+  @override
+  String get actionInstall => 'ติดตั้ง';
+
+  @override
+  String get actionManagePlugins => 'จัดการปลั๊กอิน';
+
+  @override
+  String get actionReload => 'โหลดใหม่';
+
+  @override
+  String get actionReplace => 'แทนที่';
+
+  @override
+  String get actionSaving => 'กำลังบันทึก…';
+
+  @override
+  String get actionShow => 'แสดง';
+
+  @override
+  String get actionSync => 'ซิงก์';
+
+  @override
+  String get actionUninstall => 'ถอนการติดตั้ง';
+
+  @override
+  String get actionUpdate => 'อัปเดต';
+
+  @override
+  String get capAlbum => 'อัลบั้ม';
+
+  @override
+  String get capArtist => 'ศิลปิน';
+
+  @override
+  String get capDislike => 'ไม่สนใจ';
+
+  @override
+  String get capEditPlaylist => 'แก้ไขเพลย์ลิสต์';
+
+  @override
+  String get capFavorites => 'รายการโปรด';
+
+  @override
+  String get capHistory => 'ประวัติการฟัง';
+
+  @override
+  String get capLyrics => 'เนื้อเพลง';
+
+  @override
+  String get capPlaybackStatus => 'สถานะการเล่น';
+
+  @override
+  String get capPlaylist => 'เพลย์ลิสต์';
+
+  @override
+  String get capRadio => 'วิทยุ';
+
+  @override
+  String get capScrobble => 'Scrobbling';
+
+  @override
+  String get capSimilar => 'เพลงคล้ายกัน';
+
+  @override
+  String get capSuggest => 'คำแนะนำการค้นหา';
+
+  @override
+  String get capTrackMenu => 'เมนูเพลง';
+
+  @override
+  String get navProfile => 'โปรไฟล์';
+
+  @override
+  String get officialDiscordDesc => 'แสดงเพลงที่กำลังฟังบน Discord';
+
+  @override
+  String get officialEmbyDesc => 'เชื่อมต่อกับเซิร์ฟเวอร์ Emby';
+
+  @override
+  String get officialJellyfinDesc => 'เชื่อมต่อกับเซิร์ฟเวอร์ Jellyfin';
+
+  @override
+  String get officialLastfmDesc => 'บันทึกเพลงที่ฟังไปยัง Last.fm';
+
+  @override
+  String get officialListenbrainzDesc =>
+      'ส่งข้อมูลการฟังไปยัง ListenBrainz หรือเซิร์ฟเวอร์ที่โฮสต์เอง';
+
+  @override
+  String get officialPlexDesc => 'เชื่อมต่อกับ Plex Media Server';
+
+  @override
+  String get officialSubsonicDesc =>
+      'เชื่อมต่อกับ Navidrome และเซิร์ฟเวอร์ Subsonic อื่นๆ';
+
+  @override
+  String get officialWebdavDesc =>
+      'เล่นเพลงจากเซิร์ฟเวอร์ WebDAV เช่น NAS, Nextcloud หรือ OpenList';
+  @override
+  String get pluginAnyProgram => 'โปรแกรมใดก็ได้ในเครื่อง';
+
+  @override
+  String get pluginAutoUpdate => 'อัปเดตอัตโนมัติ';
+
+  @override
+  String get pluginAutoUpdateDetail =>
+      'ติดตั้งเวอร์ชันใหม่ในพื้นหลัง เวอร์ชันที่ขอสิทธิ์เพิ่มจะยังคงต้องให้คุณยืนยัน';
+
+  @override
+  String get pluginAutoUpdateUnsupported =>
+      'ใช้ได้เฉพาะปลั๊กอินที่ติดตั้งจาก GitHub หรือระบุคลัง GitHub ใน plugin.json';
+
+  @override
+  String get pluginCapabilitiesProvided => 'ความสามารถที่มีให้';
+
+  @override
+  String get pluginCheckUpdate => 'ตรวจหาอัปเดต';
+
+  @override
+  String get pluginChooseFolder => 'เลือกโฟลเดอร์';
+
+  @override
+  String get pluginComingSoon => 'เร็วๆ นี้';
+
+  @override
+  String get pluginDeleteEllipsis => 'ลบปลั๊กอิน…';
+
+  @override
+  String get pluginDevDocs => 'คู่มือพัฒนาปลั๊กอิน ›';
+
+  @override
+  String get pluginDiagnostics => 'บันทึกการวินิจฉัย';
+
+  @override
+  String get pluginDiagnosticsEmpty => 'ยังไม่มีบันทึกการวินิจฉัย';
+
+  @override
+  String get pluginDiagnosticsEmptySub =>
+      'ข้อความคอนโซล เหตุการณ์วงจรชีวิต และผลลัพธ์การเรียกใช้งานในเซสชันนี้จะแสดงที่นี่';
+
+  @override
+  String get pluginDisable => 'ปิดใช้งานปลั๊กอิน';
+
+  @override
+  String get pluginDisabledBadge => 'ปิดใช้งาน';
+
+  @override
+  String get pluginDisabledHint => 'ปลั๊กอินถูกปิดใช้งาน เปิดใช้เพื่อให้มีผล';
+
+  @override
+  String get pluginEmptyHint => 'รองรับลิงก์ GitHub';
+
+  @override
+  String get pluginEmptyTitle => 'ยังไม่ได้ติดตั้งปลั๊กอิน';
+
+  @override
+  String get pluginErrClosed => 'ปลั๊กอินปิดอยู่';
+
+  @override
+  String get pluginErrEmptyLink => 'โปรดกรอกลิงก์';
+
+  @override
+  String get pluginErrGithubRateLimit =>
+      'GitHub ปฏิเสธคำขอชั่วคราว (เกินขีดจำกัดคำขอ) โปรดลองใหม่ภายหลัง';
+
+  @override
+  String get pluginErrInvalidLink => 'ไม่รู้จักลิงก์นี้';
+
+  @override
+  String get pluginErrInvalidZip =>
+      'ไฟล์ที่ดาวน์โหลดไม่ใช่ไฟล์ .zip ที่ถูกต้อง';
+
+  @override
+  String get pluginErrLoadTimeout => 'หมดเวลาการโหลด';
+
+  @override
+  String get pluginErrManifestIdLocal => 'id \"local\" ถูกสงวนไว้';
+
+  @override
+  String get pluginErrManifestNoName => 'ไม่มีฟิลด์ name';
+
+  @override
+  String get pluginErrManifestObject => 'plugin.json ต้องเป็นอ็อบเจกต์ JSON';
+
+  @override
+  String get pluginErrNoManifestInLink => 'ไม่พบ plugin.json ในลิงก์นี้';
+
+  @override
+  String get pluginErrOomDisabled =>
+      'ปลั๊กอินใช้หน่วยความจำหมด จึงถูกปิดใช้งาน';
+
+  @override
+  String get pluginErrSyncOverlap =>
+      'โฟลเดอร์ต้นทางซ้อนทับกับโฟลเดอร์ปลั๊กอินที่ติดตั้งไว้';
+
+  @override
+  String get pluginErrSyncSymlink =>
+      'ปลั๊กอินแบบ symlink ไม่จำเป็นต้องเขียนทับ ให้โหลดปลั๊กอินใหม่แทน';
+
+  @override
+  String get pluginErrTooLarge => 'ปลั๊กอินมีขนาดใหญ่เกินไป (เกิน 50 MB)';
+
+  @override
+  String get pluginFind => 'ค้นหาปลั๊กอิน';
+
+  @override
+  String get pluginGetIt => 'รับเลย ›';
+
+  @override
+  String get pluginHasUpdate => 'มีอัปเดต';
+
+  @override
+  String get pluginInstallFromLink => 'ติดตั้งจากลิงก์';
+
+  @override
+  String get pluginInstallFromLinkHint => 'คลัง GitHub, Release หรือไฟล์ .zip';
+
+  @override
+  String get pluginInstallFromLocal => 'ติดตั้งจากโฟลเดอร์ในเครื่อง…';
+
+  @override
+  String get pluginInstallFromZip => 'ติดตั้งจากไฟล์ .zip…';
+
+  @override
+  String get pluginInstallPlaceholder => 'github.com/owner/repo';
+
+  @override
+  String get pluginInstallPrompt =>
+      'วางลิงก์คลัง GitHub\nหรือลิงก์ดาวน์โหลดปลั๊กอิน';
+
+  @override
+  String get pluginInstallSupportHint =>
+      'รองรับคลัง GitHub, Release, plugin.json และลิงก์ .zip';
+
+  @override
+  String get pluginInstallTitle => 'ติดตั้งปลั๊กอิน';
+
+  @override
+  String get pluginInstalling => 'กำลังติดตั้ง…';
+
+  @override
+  String get pluginLatestCode => 'โค้ดล่าสุด';
+
+  @override
+  String get pluginLocalFolder => 'โฟลเดอร์ในเครื่อง';
+
+  @override
+  String get pluginLocalSourceMissingMessage =>
+      'โฟลเดอร์เดิมถูกย้ายหรือเข้าถึงไม่ได้ โปรดเลือกโฟลเดอร์ใหม่เพื่อซิงก์';
+
+  @override
+  String get pluginLocalSourceMissingTitle => 'ไม่พบโฟลเดอร์ต้นทางในเครื่อง';
+
+  @override
+  String get pluginLocalZip => '.zip ในเครื่อง';
+
+  @override
+  String get pluginNextStep => 'ถัดไป';
+
+  @override
+  String get pluginNotLoadedBadge => 'ไม่ได้โหลด';
+
+  @override
+  String get pluginNotLoadedStatus => 'โหลดปลั๊กอินไม่สำเร็จ';
+
+  @override
+  String get pluginOnlyYourServer =>
+      'เข้าถึงเฉพาะเซิร์ฟเวอร์ที่ตั้งค่าไว้เท่านั้น';
+
+  @override
+  String get pluginOpenDir => 'เปิดโฟลเดอร์ปลั๊กอิน';
+
+  @override
+  String get pluginPermAnyWebsite => 'เว็บไซต์ใดก็ได้';
+
+  @override
+  String get pluginPermAnyWebsiteDetail => 'สามารถเชื่อมต่อกับเว็บไซต์ใดก็ได้';
+
+  @override
+  String get pluginPermAnyWebsiteFull => 'สามารถเข้าถึงเว็บไซต์ใดก็ได้';
+
+  @override
+  String get pluginPermIpc => 'เชื่อมต่อกับแอปในเครื่อง';
+
+  @override
+  String get pluginPermNetwork => 'การเข้าถึงเครือข่าย';
+
+  @override
+  String get pluginPermNoNetwork => 'ไม่เข้าถึงเครือข่าย';
+
+  @override
+  String get pluginPermNoNetworkDetail => 'ไม่เชื่อมต่อกับเว็บไซต์ใดๆ';
+
+  @override
+  String get pluginPermPlayerLyrics => 'อ่านเนื้อเพลงปัจจุบัน';
+
+  @override
+  String get pluginPermPlayerLyricsDetail =>
+      'สามารถดูเนื้อเพลงและคำแปลของเพลงปัจจุบัน';
+
+  @override
+  String get pluginPermPlayerState => 'อ่านสถานะการเล่น';
+
+  @override
+  String get pluginPermPlayerStateDetail =>
+      'สามารถดูเพลงปัจจุบัน สถานะเล่น/หยุด และตำแหน่งเวลา';
+
+  @override
+  String get pluginPermProcess => 'เรียกใช้โปรแกรมในเครื่อง';
+
+  @override
+  String get pluginPermProcessBadge => 'ต้องอนุญาตแยกต่างหาก';
+
+  @override
+  String get pluginPermSignInDetail =>
+      'เปิดหน้าเข้าสู่ระบบและอ่านคุกกี้หลังเข้าสู่ระบบ';
+
+  @override
+  String get pluginPermStorage => 'พื้นที่จัดเก็บในเครื่อง';
+
+  @override
+  String get pluginPermStorageDetail =>
+      'บันทึกการตั้งค่า สถานะเข้าสู่ระบบ และแคช';
+
+  @override
+  String get pluginPermissionsNeeded => 'สิทธิ์ที่จำเป็น';
+
+  @override
+  String get pluginReading => 'กำลังอ่าน…';
+
+  @override
+  String get pluginReload => 'โหลดปลั๊กอินใหม่';
+
+  @override
+  String get pluginSectionAccount => 'บัญชี';
+
+  @override
+  String get pluginSectionCapabilities => 'ความสามารถ';
+
+  @override
+  String get pluginSectionPermissions => 'สิทธิ์การเข้าถึง';
+
+  @override
+  String get pluginSectionUpdates => 'การอัปเดต';
+
+  @override
+  String get pluginSettingsEllipsis => 'ตั้งค่าปลั๊กอิน…';
+
+  @override
+  String get pluginSettingsTitle => 'ตั้งค่าปลั๊กอิน';
+
+  @override
+  String get pluginSignInAccount => 'เข้าสู่ระบบ';
+
+  @override
+  String get pluginSignInSyncHint =>
+      'เข้าสู่ระบบเพื่อซิงก์รายการโปรดและเพลย์ลิสต์';
+
+  @override
+  String get pluginSyncLocal => 'ซิงก์จากเครื่อง';
+
+  @override
+  String get pluginSyncing => 'กำลังซิงก์…';
+
+  @override
+  String get pluginTabInstalled => 'ติดตั้งแล้ว';
+
+  @override
+  String get pluginTabOfficial => 'ทางการ';
+
+  @override
+  String get pluginTestConnection => 'ทดสอบการเชื่อมต่อ';
+
+  @override
+  String get pluginTestOk => 'เชื่อมต่อสำเร็จ';
+
+  @override
+  String get pluginTesting => 'กำลังทดสอบ…';
+
+  @override
+  String get pluginThirdPartyHint =>
+      'ปลั๊กอินภายนอกดูแลโดยผู้พัฒนาของแต่ละรายการ';
+
+  @override
+  String get pluginTrustHint =>
+      'โปรดติดตั้งปลั๊กอินจากแหล่งที่เชื่อถือได้เท่านั้น';
+
+  @override
+  String get pluginUninstallBtn => 'ถอนการติดตั้งปลั๊กอิน';
+
+  @override
+  String get pluginUninstallEllipsis => 'ถอนการติดตั้งปลั๊กอิน…';
+
+  @override
+  String get pluginUninstallMessage =>
+      'การตั้งค่าและข้อมูลการเข้าสู่ระบบของปลั๊กอินจะถูกลบไปด้วย';
+
+  @override
+  String get pluginYourServer => 'เซิร์ฟเวอร์ที่คุณตั้งค่าไว้';
+
+  @override
+  String get settingsPlugins => 'ปลั๊กอิน';
+
+  @override
+  String get sourceShowInFileManager => 'แสดงในตัวจัดการไฟล์';
+
+  @override
+  String get stateNone => 'ไม่มี';
+
+  @override
+  String get statePleaseSelect => 'เลือก';
+
+  @override
+  String get stateSaved => 'บันทึกแล้ว';
+
+  @override
+  String get stateSigningInShort => 'เข้าสู่ระบบ…';
 }

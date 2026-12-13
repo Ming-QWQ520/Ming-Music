@@ -98,6 +98,9 @@ class _MingMusicState extends State<MingMusic> {
     state.initLocalLibrary();
     // 内置源（本地音乐已由 initLocalLibrary 装载；网易云源在此注册）。
     state.initSources();
+    // YesPlayMusic 原版插件机制（第四十五批恢复）：装载用户插件目录
+    //（%APPDATA%/MingMusic/plugins，可从设置页安装 YesPlayMusic 插件生态）。
+    state.loadPlugins();
     Updater.instance.start();
   }
 
