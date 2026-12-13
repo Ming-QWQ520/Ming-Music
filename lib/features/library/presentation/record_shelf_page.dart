@@ -28,7 +28,6 @@ import '../../../core/widgets/cover_image.dart'
     show CoverImage, CoverSize, fetchBytes;
 import '../../auth/data/netease_auth_repository.dart' show NeteaseUserAlbum;
 import '../../auth/providers/auth_providers.dart';
-import '../../discover/data/netease_repository.dart';
 import '../../discover/data/netease_providers.dart' show neteaseRepositoryProvider;
 import '../../player/services/dominant_color.dart' show extractDominantColor;
 import '../../player/providers/player_providers.dart';
