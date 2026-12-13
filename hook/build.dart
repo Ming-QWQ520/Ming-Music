@@ -47,9 +47,13 @@ void main(List<String> args) async {
         'Foundation',
         if (os == OS.macOS) ...['AudioToolbox', 'AudioUnit'],
       ],
-      // MSVC：源码注释是 UTF-8 中文，按 UTF-8 读免得在中文系统上报 C4819。
+      // MSVC：audio_tap.c（WASAPI 采集）用 <stdatomic.h>/_Atomic，
+      // /std:c11 下必须显式打开 C11 原子操作；源码注释是 UTF-8 中文，
+      // 按 UTF-8 读免得在中文系统上报 C4819。
+      //（第四十四批：第四十一批移除 QuickJS 时误删了 /experimental:c11atomics，
+      //  Windows CI 实证 cl exit 2；旧工程同源文件带此标志构建成功——回补）
       flags: os == OS.windows
-          ? ['/utf-8']
+          ? ['/experimental:c11atomics', '/utf-8']
           : ['-fvisibility=hidden', '-Wno-everything'],
     ).run(
       input: input,
