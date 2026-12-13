@@ -144,7 +144,17 @@ class PluginProcess {
       proc.stdout
           .transform(utf8.decoder)
           .transform(const LineSplitter())
-          .listen(_line, onDone: _eof, onError: (_) => _eof());
+          .listen(
+            _line,
+            onDone: () {
+              _complete(_outDone);
+              _eof();
+            },
+            onError: (_) {
+              _complete(_outDone);
+              _eof();
+            },
+          );
       proc.stderr.transform(utf8.decoder).listen((s) {
         _err.write(s);
         if (_err.length > _maxErr) {
@@ -153,9 +163,14 @@ class PluginProcess {
             ..clear()
             ..write(t.substring(t.length - _maxErr));
         }
-      }, onError: (_) {});
+      }, onDone: () => _complete(_errDone), onError: (_) => _complete(_errDone));
       proc.exitCode.then((_) => _eof());
-    }, onError: (Object e) => _eof());
+    }, onError: (Object e) {
+      // 启动失败：两条流不会再有事件，直接完结，wait() 不挂起
+      _complete(_outDone);
+      _complete(_errDone);
+      _eof();
+    });
   }
 
   static const _maxErr = 64 << 10, _maxLines = 10000;
@@ -167,6 +182,17 @@ class PluginProcess {
   final _readers = Queue<Completer<String?>>();
   final _err = StringBuffer();
   Future<void> _stdin = Future.value();
+
+  // wait() 等齐 stdout/stderr 两条流 + 退出码（第四十五批补：旧实现只等
+  // exitCode，stderr 数据事件在慢机器/CI 高负载下可能晚于退出事件送达，
+  // run 后立刻读 stderr 会拿到空串 —— 实证 Android CI 49094056205
+  // host_apps_test「Expected contains 'oops' Actual ''」竞态）
+  final _outDone = Completer<void>();
+  final _errDone = Completer<void>();
+
+  static void _complete(Completer<void> c) {
+    if (!c.isCompleted) c.complete();
+  }
 
   int get pid => _proc?.pid ?? 0;
   String get errorOutput => _err.toString();
@@ -197,7 +223,16 @@ class PluginProcess {
     return c.future;
   }
 
-  Future<int> wait() async => (await _started).exitCode;
+  /// 退出码；等齐 stdout / stderr 两条流全部送达后才完成 —— 慢机器上
+  /// stderr 数据事件可能晚于退出事件，不等流会在后续读 stderr 时拿到
+  /// 尚未写入的空串（见类字段注释的 CI 竞态实证）。
+  Future<int> wait() async {
+    final proc = await _started;
+    final code = proc.exitCode;
+    // 流的 onDone 与 exitCode 独立触发；三者都完成后才返回
+    await Future.wait(<Future<void>>[code, _outDone.future, _errDone.future]);
+    return code;
+  }
 
   void write(String text) => _stdin = _stdin
       .then((_) async {
