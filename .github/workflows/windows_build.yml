@@ -94,6 +94,15 @@ jobs:
       - name: Show Flutter version
         run: flutter --version
 
+      # 第四十三批：VS2026（windows-2025-vs2026 镜像）上原生资产钩子
+      # （hook/build.dart → native_toolchain_c）解析 MSVC 环境不稳定：
+      # 提前用 msvc-dev-cmd 导入 vcvars64 的 INCLUDE/LIB/PATH，钩子子进程
+      # 直接继承 MSVC 环境，不再依赖 environmentFromBatchFile 的批处理探测。
+      - name: Set up MSVC environment (vcvars64)
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
       - name: Install dependencies
         run: flutter pub get
 
@@ -101,8 +110,10 @@ jobs:
         shell: bash
         run: flutter analyze --no-fatal-infos
 
+      # 第四十三批：临时加 -v —— 若原生资产钩子再失败，钩子 stderr 可直接
+      # 出现在日志中定位根因（成功后可移除）
       - name: Build Windows release
-        run: flutter build windows --release
+        run: flutter build windows --release -v
 
       # 产物校验：ming_music.exe + 全部依赖 dll
       - name: Verify build output
