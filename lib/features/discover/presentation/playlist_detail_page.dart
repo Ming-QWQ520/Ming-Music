@@ -1445,10 +1445,9 @@ class _SwipeSongRow extends ConsumerWidget {
                     ],
                   ),
                   const SizedBox(height: 3),
+                  // 需求：副行仅显示歌手（与通用 SongTile 一致，不再拼接专辑名）
                   Text(
-                    song.album.isEmpty
-                        ? song.artists
-                        : '${song.artists} - ${song.album}',
+                    song.artists,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: subtitleColor, fontSize: 12.5),

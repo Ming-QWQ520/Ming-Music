@@ -172,6 +172,7 @@ class NeteaseSource extends Source {
     'liked',
     'isLiked',
     'like',
+    'scrobble',
     'album',
     'artist',
     'saveAlbum',
@@ -1047,6 +1048,30 @@ class NeteaseSource extends Source {
     storage
       ..remove('likedIds')
       ..remove('likedAt');
+  }
+
+  // ───── 听歌打卡（与 Android 端对齐） ─────
+
+  /// 听歌打卡（/scrobble）：与 Android 端（netease_repository.dart）同一端点、
+  /// 同一参数语义——id/sourceid 缺省回退歌曲自身 id，time 为实际收听秒数；
+  /// 服务端同时计入「听歌排行」与「最近播放」。未登录或非数字曲目（本地
+  /// 文件等）静默跳过，不影响播放。
+  @override
+  Future<void> scrobble(
+    m.Track track, {
+    required DateTime startedAt,
+    required int playedMs,
+  }) async {
+    final id = int.tryParse(track.id);
+    if (id == null || id <= 0) return;
+    if (!hasSession) return;
+    final time = (playedMs / 1000).round();
+    if (time <= 0) return;
+    await client.getJson('/scrobble', {
+      'id': '$id',
+      'sourceid': '$id',
+      'time': '$time',
+    });
   }
 
   // ───── 相似歌曲 / 最近播放 ─────

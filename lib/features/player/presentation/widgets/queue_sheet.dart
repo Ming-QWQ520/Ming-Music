@@ -703,6 +703,15 @@ class _HistoryPane extends StatelessWidget {
                                 ),
                               ),
                             ),
+                            // 需求：VIP 标识紧跟歌名右侧（不再是行尾括号文字）
+                            if (t.isVipOnly)
+                              const WidgetSpan(
+                                alignment: PlaceholderAlignment.middle,
+                                child: Padding(
+                                  padding: EdgeInsets.only(left: 5),
+                                  child: VipBadge(height: 12),
+                                ),
+                              ),
                             TextSpan(
                               text: ' · ${t.artist}',
                               style: TextStyle(
@@ -710,14 +719,6 @@ class _HistoryPane extends StatelessWidget {
                                 color: Colors.white.withValues(alpha: 0.45),
                               ),
                             ),
-                            if (t.isVipOnly)
-                              const TextSpan(
-                                text: '（VIP）',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: Colors.white38,
-                                ),
-                              ),
                           ],
                         ),
                         maxLines: 1,
@@ -806,19 +807,15 @@ class _QueueRow extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         child: Row(
           children: <Widget>[
-            // ① 当前播放标识（抖动条纹）；非当前曲占位对齐
+            // ② 当前播放标识（抖动条纹）；非当前曲占位对齐
             SizedBox(
               width: 16,
               height: 16,
               child: current ? _EqBars(playing: playing) : null,
             ),
             const SizedBox(width: 8),
-            // ② VIP 标识（是才显示；无网未缓存同规则暗淡）
-            if (track.isVipOnly) ...<Widget>[
-              Opacity(opacity: dim ? 0.38 : 1.0, child: VipBadge(height: 13)),
-              const SizedBox(width: 6),
-            ],
             // ③ 「歌名 - 歌手」：歌手紧靠歌名，左右各一空格（单行 ellipsis）
+            // 需求：VIP 标识紧跟歌名右侧（不再放在行最左）
             Expanded(
               child: Text.rich(
                 TextSpan(
@@ -831,6 +828,17 @@ class _QueueRow extends ConsumerWidget {
                         fontWeight: current ? FontWeight.w600 : FontWeight.w400,
                       ),
                     ),
+                    if (track.isVipOnly)
+                      WidgetSpan(
+                        alignment: PlaceholderAlignment.middle,
+                        child: Opacity(
+                          opacity: dim ? 0.38 : 1.0,
+                          child: const Padding(
+                            padding: EdgeInsets.only(left: 6),
+                            child: VipBadge(height: 13),
+                          ),
+                        ),
+                      ),
                     const TextSpan(
                       text: ' - ',
                       style: TextStyle(color: Colors.white38, fontSize: 13.5),

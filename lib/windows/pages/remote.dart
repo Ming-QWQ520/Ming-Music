@@ -1366,7 +1366,7 @@ class _RemoteSearchPageState extends State<RemoteSearchPage> {
     final s = _src(context, widget.source);
     final showSuggestions = _supportsSuggestions(s) && _suggestions.isNotEmpty;
     return Padding(
-      padding: const EdgeInsets.only(top: 20),
+      padding: const EdgeInsets.only(top: 12),
       child: Listener(
         behavior: HitTestBehavior.translucent,
         onPointerDown: _closeSuggestionsOutside,

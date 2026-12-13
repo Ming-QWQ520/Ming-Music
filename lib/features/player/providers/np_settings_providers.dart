@@ -162,4 +162,24 @@ class NpSettingsNotifier extends Notifier<NpPlayerSettings> {
   }
 
   void reset() => _commit(NpPlayerSettings.defaults);
+
+  /// 歌词设置恢复默认（需求：仅重置歌词相关字段——字号/行距/对齐/翻译/
+  /// 居中/淡出/模糊/高亮/逐字颜色/顶部信息条/封面歌词；播放页显示模式、
+  /// 背景与播放条形状等其它设置不受影响）。
+  void resetLyrics() => _commit(
+        state.copyWith(
+          lyricFontSize: NpPlayerSettings.defaults.lyricFontSize,
+          lyricLineGap: NpPlayerSettings.defaults.lyricLineGap,
+          lyricAlign: NpPlayerSettings.defaults.lyricAlign,
+          showTranslation: NpPlayerSettings.defaults.showTranslation,
+          lyricAlwaysCenter: NpPlayerSettings.defaults.lyricAlwaysCenter,
+          lyricFade: NpPlayerSettings.defaults.lyricFade,
+          lyricBlur: NpPlayerSettings.defaults.lyricBlur,
+          highlightPlayed: NpPlayerSettings.defaults.highlightPlayed,
+          yrcPlayed: NpPlayerSettings.defaults.yrcPlayed,
+          yrcUnplayed: NpPlayerSettings.defaults.yrcUnplayed,
+          showLyricsHeader: NpPlayerSettings.defaults.showLyricsHeader,
+          coverLyrics: NpPlayerSettings.defaults.coverLyrics,
+        ),
+      );
 }

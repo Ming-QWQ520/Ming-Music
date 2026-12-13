@@ -76,7 +76,7 @@ class _AlbumPageState extends State<AlbumPage> {
     final al = app.albumOf(widget.id);
     if (al == null) {
       return Padding(
-        padding: const EdgeInsets.fromLTRB(40, 20, 40, 0),
+        padding: const EdgeInsets.fromLTRB(40, 12, 40, 0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -120,7 +120,7 @@ class _AlbumPageState extends State<AlbumPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const SizedBox(height: 20),
+                        const SizedBox(height: 12),
                         BackBtn(onTap: app.back),
                         const SizedBox(height: 36),
                         Flexible(child: _AlbumCover(id: al.cover)),

@@ -96,10 +96,10 @@ class _SettingsPageState extends State<SettingsPage> {
     final currentNav = _nav.value;
     return Stack(
       children: [
-        Positioned(left: 40, top: 20, child: BackBtn(onTap: app.back)),
+        Positioned(left: 40, top: 12, child: BackBtn(onTap: app.back)),
         Positioned(
           left: 38,
-          top: 72,
+          top: 64,
           // Line height fixed to Archivo: CJK fallback fonts like PingFang have different line heights, so titles would jump when switching languages
           child: CjkText(
             l.navSettings,
@@ -1007,7 +1007,7 @@ class _AboutTab extends StatelessWidget {
   }
 }
 
-/// Version, update check, anonymous stats, project links and log files, in one card.
+/// Version, update check, project links and log files, in one card.
 class _About extends StatelessWidget {
   const _About();
 

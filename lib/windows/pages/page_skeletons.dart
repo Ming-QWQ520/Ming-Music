@@ -214,7 +214,7 @@ class PlaylistSkeleton extends StatelessWidget {
         Positioned(left: 40, top: 20, child: BackBtn(onTap: app.back)),
         Positioned(
           left: 40,
-          top: 84,
+          top: 76,
           child: _Shine(
             child: Container(
               width: 340,
@@ -258,7 +258,7 @@ class PlaylistSkeleton extends StatelessWidget {
         Positioned(
           left: 412,
           right: 40,
-          top: 84,
+          top: 76,
           bottom: 0,
           child: _Shine(
             child: Column(

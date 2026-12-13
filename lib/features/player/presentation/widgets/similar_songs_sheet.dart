@@ -14,6 +14,8 @@ import '../../../discover/data/netease_providers.dart'
 import '../../../library/domain/track.dart';
 import '../../providers/player_providers.dart';
 import '../../../../core/widgets/sheet_host.dart' show showMingSheet;
+import '../../../discover/presentation/widgets/song_tile.dart'
+    show VipBadge;
 
 import '../../../../core/widgets/app_notify.dart';
 
@@ -176,24 +178,8 @@ class _SimilarSongsSheetState extends ConsumerState<_SimilarSongsSheet> {
                           ),
                           if (s.isVipOnly) ...<Widget>[
                             const SizedBox(width: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
-                                vertical: 1,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppConstants.brandColor,
-                                borderRadius: BorderRadius.circular(3),
-                              ),
-                              child: const Text(
-                                'VIP',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ),
+                            // 需求：统一使用透明底白字描边 VipBadge（与 SongTile 一致）
+                            const VipBadge(),
                           ],
                         ],
                       ),

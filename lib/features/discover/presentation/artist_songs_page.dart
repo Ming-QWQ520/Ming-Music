@@ -13,6 +13,7 @@ import '../../library/domain/track.dart';
 import '../../player/providers/player_providers.dart';
 import '../data/netease_providers.dart' show neteaseRepositoryProvider;
 import 'widgets/song_actions_sheet.dart';
+import 'widgets/song_tile.dart' show VipBadge;
 
 import '../../../core/widgets/app_notify.dart';
 
@@ -116,6 +117,11 @@ class _ArtistSongsPageState extends ConsumerState<ArtistSongsPage> {
                         style: const TextStyle(fontSize: 15),
                       ),
                     ),
+                    // 需求：VIP 标识紧跟歌曲名称右侧（与通用 SongTile 一致）
+                    if (s.isVipOnly) ...<Widget>[
+                      const SizedBox(width: 6),
+                      const VipBadge(),
+                    ],
                     if (s.mvId != null && s.mvId! > 0) ...<Widget>[
                       const SizedBox(width: 5),
                       Icon(
@@ -135,26 +141,6 @@ class _ArtistSongsPageState extends ConsumerState<ArtistSongsPage> {
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
-                trailing: s.isVipOnly
-                    ? Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 4,
-                          vertical: 1,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppConstants.brandColor,
-                          borderRadius: BorderRadius.circular(3),
-                        ),
-                        child: const Text(
-                          'VIP',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      )
-                    : null,
                 onTap: () => _play(s),
                 // 需求：所有歌曲长按弹出统一操作菜单
                 onLongPress: () => showSongActionsSheet(context, s.toTrack()),

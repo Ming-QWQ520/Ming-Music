@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'dart:ui' show AppExitResponse;
 
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -41,14 +40,6 @@ Future<void> windowsMain() async {
   // Hydrate previously extracted cover colors from disk so cached covers hit synchronously on launch.
   CoverColors.instance.initDiskCache(
     p.join(AppState.resolvedCacheRoot(), 'cover_colors.json'),
-  );
-  // Precompute the dominant color of every cover (48×48 thumbnails, tens of ms) so pages get colors synchronously without flicker
-  final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
-  await CoverColors.instance.preload(
-    manifest
-        .listAssets()
-        .where((a) => a.startsWith('assets/covers/') && a.endsWith('.jpg'))
-        .map((a) => a.substring('assets/covers/'.length, a.length - 4)),
   );
   runApp(const MingMusic());
 }

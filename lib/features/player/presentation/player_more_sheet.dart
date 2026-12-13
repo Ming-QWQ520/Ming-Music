@@ -38,6 +38,7 @@ import '../providers/player_providers.dart';
 import 'np_settings_sheet.dart';
 import 'share_to_friend_sheet.dart';
 import 'widgets/quality_sheet.dart';
+import '../../discover/presentation/widgets/song_tile.dart' show VipBadge;
 import '../../../core/widgets/sheet_host.dart' show GlassSheet, showMingSheet;
 
 /// 弹出播放页自定义底部菜单
@@ -213,24 +214,8 @@ class _PlayerMoreSheetState extends ConsumerState<_PlayerMoreSheet> {
                               ),
                               if (track.isVipOnly) ...<Widget>[
                                 const SizedBox(width: 6),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 4,
-                                    vertical: 1,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: AppConstants.brandColor,
-                                    borderRadius: BorderRadius.circular(3),
-                                  ),
-                                  child: const Text(
-                                    'VIP',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 9.5,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                ),
+                                // 需求：统一使用透明底白字描边 VipBadge（与 SongTile 一致）
+                                const VipBadge(),
                               ],
                             ],
                           ),

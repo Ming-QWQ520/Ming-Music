@@ -78,7 +78,8 @@ void _applyWindowState(Object? state) {
 }
 
 /// Minimize, maximize and close for Windows, where the app draws its own title bar.
-/// Sized and styled like the Windows 11 caption buttons (46 × 32, Segoe glyphs).
+/// Compact caption buttons (34 × 24, Segoe glyphs) — tighter than the Windows 11
+/// defaults (46 × 32) to keep the self-drawn title bar slim.
 class WindowButtons extends StatefulWidget {
   const WindowButtons({super.key});
 
@@ -179,8 +180,8 @@ class _CaptionButton extends StatelessWidget {
             ? const Color(0xFFFFFFFF)
             : P.ink.withValues(alpha: _active.value ? 1 : 0.4);
         return Container(
-          width: 40,
-          height: 28,
+          width: 34,
+          height: 24,
           color: bg,
           alignment: Alignment.center,
           child: Text(
@@ -188,7 +189,7 @@ class _CaptionButton extends StatelessWidget {
             style: TextStyle(
               fontFamily: 'Segoe Fluent Icons',
               fontFamilyFallback: const ['Segoe MDL2 Assets'],
-              fontSize: 9,
+              fontSize: 8,
               color: fg,
             ),
           ),
@@ -260,12 +261,12 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
             child: RepaintBoundary(child: Rail()),
           ),
           // The empty area of the top title bar supports dragging and double-click to zoom (avoiding the back button on the left and buttons on the right)
-          // （需求：紧凑自绘标题栏 —— 拖拽条从 72px 收紧到 44px）
+          // （需求：紧凑自绘标题栏 —— 拖拽条再从 44px 收紧到 36px，与 24px 高的紧凑窗口按钮匹配）
           const Positioned(
             left: 168,
-            right: 96,
+            right: 104,
             top: 0,
-            height: 44,
+            height: 36,
             child: DragWindow(),
           ),
           const Positioned(
@@ -764,7 +765,7 @@ class Rail extends StatelessWidget {
           Positioned.fill(
             child: Column(
               children: [
-                const SizedBox(height: 56),
+                const SizedBox(height: 48),
                 // 需求：左侧导航栏品牌图标改为本项目自带圆角的 App 图标
                 //（assets/icon/app_icon.png，与 Android 端同一张），
                 // 不再使用 YesPlayMusic 椭圆 logo 的着色渲染。

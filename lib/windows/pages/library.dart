@@ -21,7 +21,7 @@ import 'remote.dart' show Notice, errorText;
 import 'links.dart';
 
 /// Height of the library header (tab row); page content starts below it.
-const _headerH = 122.0;
+const _headerH = 114.0;
 
 class LibraryPage extends StatelessWidget {
   const LibraryPage({super.key, required this.tab});
@@ -149,10 +149,10 @@ class _LibraryHeader extends StatelessWidget {
         children: [
           // The library is a top-level sidebar page, so no back button.
           // Coverflow is another view of the current tab, so its entry sits at
-          // the right end of the tab row, centered on the tabs (y = 86).
+          // the right end of the tab row, centered on the tabs (y = 78).
           Positioned(
             right: 40,
-            top: 66,
+            top: 58,
             child: IconBtn(
               key: const Key('library-coverflow'),
               'coverflow',
@@ -163,8 +163,8 @@ class _LibraryHeader extends StatelessWidget {
           ),
           Positioned(
             left: 40,
-            // Right below the 72-high title bar drag area, level with the Settings title
-            top: 72,
+            // Right below the compact title bar strip, level with the Settings title
+            top: 64,
             child: LineTabs(
               showLine: false,
               items: [for (final t in tabs) (t.$1, t.$2)],
@@ -173,7 +173,7 @@ class _LibraryHeader extends StatelessWidget {
             ),
           ),
           // Sort control sits left of the Coverflow button (40 wide + 24 gap)
-          if (right != null) Positioned(right: 104, top: 77, child: right!),
+          if (right != null) Positioned(right: 104, top: 69, child: right!),
         ],
       ),
     );

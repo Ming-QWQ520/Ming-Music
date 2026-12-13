@@ -202,7 +202,6 @@ const _icons = {
   'compass', 'edit', 'grid', 'heart-filled', 'heart', 'home',
   'info',
   'library',
-  'mcp',
   'more',
   'music',
   'mute',

@@ -130,13 +130,7 @@ class _DesktopVinylState extends ConsumerState<DesktopVinyl>
                         ],
                         stops: const <double>[0.0, 0.55, 1.0],
                       ),
-                      boxShadow: <BoxShadow>[
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.55),
-                          blurRadius: 40,
-                          offset: const Offset(0, 16),
-                        ),
-                      ],
+                      // 需求：封面阴影整体移除（含桌面端黑胶唱盘投影）
                     ),
                     child: Stack(
                       alignment: Alignment.center,

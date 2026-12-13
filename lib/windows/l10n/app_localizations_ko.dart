@@ -28,9 +28,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get navSettings => '설정';
 
   @override
-  String get navProfile => '프로필';
-
-  @override
   String get actionPlay => '재생';
 
   @override
@@ -109,21 +106,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get actionOpen => '열기';
 
   @override
-  String get actionSave => '저장';
-
-  @override
-  String get actionSaving => '저장 중…';
-
-  @override
-  String get actionDone => '완료';
-
-  @override
-  String get actionApply => '적용';
-
-  @override
-  String get actionCopy => '복사';
-
-  @override
   String get actionReset => '초기화';
 
   @override
@@ -151,27 +133,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get actionViewFullText => '전체 보기';
 
   @override
-  String get actionShow => '표시';
-
-  @override
-  String get actionHide => '숨기기';
-
-  @override
-  String get actionReload => '새로고침';
-
-  @override
-  String get actionInstall => '설치';
-
-  @override
-  String get actionUpdate => '업데이트';
-
-  @override
-  String get actionUninstall => '제거';
-
-  @override
-  String get actionEnable => '활성화';
-
-  @override
   String get actionSignIn => '로그인';
 
   @override
@@ -179,9 +140,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get actionManageSources => '음악 소스 관리';
-
-  @override
-  String get actionManagePlugins => '플러그인 관리';
 
   @override
   String get actionGoSearch => '검색으로 이동';
@@ -205,30 +163,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get stateSigningIn => '로그인 중…';
 
   @override
-  String get stateSigningInShort => '로그인 중…';
-
-  @override
   String get stateSignedIn => '로그인됨';
 
   @override
   String get stateNotSignedIn => '로그인되지 않음';
 
   @override
-  String get stateNone => '없음';
-
-  @override
-  String get statePleaseSelect => '선택하세요';
-
-  @override
   String get stateCopied => '복사됨';
-
-  @override
-  String get stateSaved => '저장됨';
-
-  @override
-  String stateSaveFailed(String error) {
-    return '저장 실패: $error';
-  }
 
   @override
   String get miniShuffleOn => '셔플: 켜짐';
@@ -326,9 +267,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get shortcutGroupPlayback => '재생';
 
   @override
-  String get shortcutGroupUi => '인터페이스';
-
-  @override
   String get shortcutGroupMediaKeys => '미디어 키';
 
   @override
@@ -371,16 +309,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get shortcutSwitchTab => '사이드바 탭 전환';
 
   @override
-  String get shortcutKeyRangeTo => '~';
-
-  @override
   String get shortcutMediaKeysLabel => '키보드 미디어 키 및 이어폰 버튼';
-
-  @override
-  String get shortcutTypingHintMac => '텍스트 입력 중에는 ⌘F와 Esc만 작동합니다';
-
-  @override
-  String get shortcutTypingHintOther => '텍스트 입력 중에는 Ctrl+F와 Esc만 작동합니다';
 
   @override
   String get menuBarSettings => '설정…';
@@ -414,9 +343,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsShortcuts => '단축키';
-
-  @override
-  String get settingsPlugins => '플러그인';
 
   @override
   String get settingsAbout => '정보';
@@ -485,9 +411,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get aboutAutoCheck => '자동으로 업데이트 확인';
 
   @override
-  String get aboutAnalytics => '익명 사용 통계 보내기';
-
-  @override
   String get aboutSourceAndFeedback => '소스 코드 및 피드백';
 
   @override
@@ -517,15 +440,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get updaterCheckFailed => '업데이트 확인 실패';
-
-  @override
-  String storageClearTitle(String size) {
-    return '캐시 $size를 지울까요?';
-  }
-
-  @override
-  String get storageClearMessage =>
-      'API, 오디오 및 이미지 캐시가 모두 삭제되며\n필요할 때 다시 가져옵니다.';
 
   @override
   String storageCleared(String size) {
@@ -633,9 +547,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get sourceOpenInFileManager => '파일 관리자에서 열기';
 
   @override
-  String get sourceShowInFileManager => '파일 관리자에서 보기';
-
-  @override
   String get sourceStopScanningFolder => '이 폴더 스캔 중지';
 
   @override
@@ -677,454 +588,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get sourceNotFound => '음악 소스를 찾을 수 없습니다';
 
   @override
-  String pluginsLoadedToast(int count) {
-    return '플러그인 $count개 불러옴';
-  }
-
-  @override
-  String get pluginFind => '플러그인 찾기';
-
-  @override
-  String get pluginInstallTitle => '플러그인 설치';
-
-  @override
-  String get pluginTabInstalled => '설치됨';
-
-  @override
-  String get pluginTabOfficial => '공식 플러그인';
-
-  @override
-  String get pluginOpenDir => '플러그인 폴더 열기';
-
-  @override
-  String get pluginThirdPartyHint => '비공식 플러그인은 각 개발자가 관리합니다';
-
-  @override
-  String get pluginDevDocs => '플러그인 개발 문서 ›';
-
-  @override
-  String get pluginComingSoon => '출시 예정';
-
-  @override
-  String get pluginInstallFromLink => '링크로 설치';
-
-  @override
-  String get pluginInstallFromLinkHint => 'GitHub 저장소, Release 또는 .zip';
-
-  @override
-  String pluginUninstallTitle(String name) {
-    return '\"$name\"을(를) 제거할까요?';
-  }
-
-  @override
-  String get pluginUninstallMessage => '플러그인 설정과 로그인 정보도 함께 삭제됩니다';
-
-  @override
-  String pluginUninstalled(String name) {
-    return '\"$name\" 제거됨';
-  }
-
-  @override
-  String pluginUpdateAvailable(String version) {
-    return '$version(으)로 업데이트 가능';
-  }
-
-  @override
-  String pluginNeedSetting(String field) {
-    return '$field 입력 필요';
-  }
-
-  @override
   String pluginSignedInAs(String name) {
     return '$name(으)로 로그인됨';
-  }
-
-  @override
-  String pluginDisabledToast(String name) {
-    return '\"$name\" 비활성화됨';
-  }
-
-  @override
-  String pluginEnabledToast(String name) {
-    return '\"$name\" 활성화됨';
-  }
-
-  @override
-  String get pluginHasUpdate => '업데이트';
-
-  @override
-  String get pluginSignInAccount => '계정 로그인';
-
-  @override
-  String get pluginSettingsEllipsis => '플러그인 설정…';
-
-  @override
-  String get pluginDisable => '플러그인 비활성화';
-
-  @override
-  String get pluginReload => '플러그인 새로고침';
-
-  @override
-  String get pluginUninstallEllipsis => '플러그인 제거…';
-
-  @override
-  String get pluginDeleteEllipsis => '플러그인 삭제…';
-
-  @override
-  String get pluginDisabledBadge => '비활성';
-
-  @override
-  String get pluginNotLoadedBadge => '로드 안 됨';
-
-  @override
-  String get pluginNotLoadedStatus => '플러그인을 불러오지 못했습니다';
-
-  @override
-  String get pluginEmptyTitle => '설치된 플러그인이 없습니다';
-
-  @override
-  String get pluginEmptyHint => 'GitHub 링크 지원';
-
-  @override
-  String get pluginSettingsTitle => '플러그인 설정';
-
-  @override
-  String get pluginTestConnection => '연결 테스트';
-
-  @override
-  String get pluginTesting => '테스트 중…';
-
-  @override
-  String get pluginTestOk => '연결되었습니다';
-
-  @override
-  String get pluginSectionAccount => '계정';
-
-  @override
-  String get pluginSectionCapabilities => '기능';
-
-  @override
-  String get pluginSectionPermissions => '권한';
-
-  @override
-  String get pluginDisabledHint => '플러그인이 비활성화되어 있습니다. 활성화하면 적용됩니다';
-
-  @override
-  String get pluginUninstallBtn => '플러그인 제거';
-
-  @override
-  String get pluginSignInSyncHint => '로그인하여 즐겨찾기와 플레이리스트 동기화';
-
-  @override
-  String get pluginGetIt => '받기 ›';
-
-  @override
-  String pluginUpdatedToast(String name) {
-    return '\"$name\" 업데이트됨';
-  }
-
-  @override
-  String pluginInstalledToast(String name) {
-    return '\"$name\" 설치됨';
-  }
-
-  @override
-  String pluginInstallFailed(String error) {
-    return '설치 실패: $error';
-  }
-
-  @override
-  String get pluginInstallPrompt => 'GitHub 저장소 주소 또는\n플러그인 다운로드 링크를 붙여넣으세요';
-
-  @override
-  String get pluginInstallPlaceholder => 'github.com/owner/repo';
-
-  @override
-  String get pluginInstallSupportHint =>
-      'GitHub 저장소, Release, plugin.json 및 .zip 링크 지원';
-
-  @override
-  String get pluginReading => '읽는 중…';
-
-  @override
-  String get pluginNextStep => '다음';
-
-  @override
-  String get pluginInstallFromLocal => '로컬 폴더에서 설치…';
-
-  @override
-  String pluginPublishedAgo(String ago) {
-    return ', $ago 게시됨';
-  }
-
-  @override
-  String get pluginLocalFolder => '로컬 폴더';
-
-  @override
-  String get pluginLatestCode => '최신 코드';
-
-  @override
-  String pluginInstalledVersion(String version) {
-    return '설치됨 $version';
-  }
-
-  @override
-  String get pluginPermissionsNeeded => '필요한 권한';
-
-  @override
-  String get pluginPermNoNetwork => '네트워크 접근 없음';
-
-  @override
-  String get pluginPermNoNetworkDetail => '어떤 웹사이트에도 연결하지 않음';
-
-  @override
-  String get pluginPermAnyWebsite => '모든 웹사이트 접근';
-
-  @override
-  String get pluginPermAnyWebsiteDetail => '모든 웹사이트에 연결 가능';
-
-  @override
-  String get pluginPermAnyWebsiteFull => '모든 웹사이트에 접근 가능';
-
-  @override
-  String get pluginPermNetwork => '네트워크 접근';
-
-  @override
-  String get pluginPermPlayerState => '재생 상태 읽기';
-
-  @override
-  String get pluginPermPlayerStateDetail => '현재 트랙, 재생/일시 정지 상태와 위치를 볼 수 있습니다';
-
-  @override
-  String get pluginPermPlayerLyrics => '현재 가사 읽기';
-
-  @override
-  String get pluginPermPlayerLyricsDetail => '현재 트랙의 가사와 번역을 볼 수 있습니다';
-
-  @override
-  String get pluginPermSignInDetail => '로그인 페이지를 열고 로그인 후 쿠키를 읽습니다';
-
-  @override
-  String get pluginPermProcess => '로컬 프로그램 실행';
-
-  @override
-  String get pluginPermProcessBadge => '별도 허용 필요';
-
-  @override
-  String pluginPermProcessDetail(String programs) {
-    return '$programs. 기본 꺼짐, 플러그인 설정에서 켤 수 있음';
-  }
-
-  @override
-  String get pluginPermIpc => '로컬 앱에 연결';
-
-  @override
-  String pluginPermIpcDetail(String names) {
-    return '이 컴퓨터의 다른 앱과 통신: $names';
-  }
-
-  @override
-  String get pluginPermStorage => '데이터 저장';
-
-  @override
-  String get pluginPermStorageDetail => '설정, 로그인 상태 및 캐시 저장';
-
-  @override
-  String get pluginCapabilitiesProvided => '제공하는 기능';
-
-  @override
-  String get pluginTrustHint => '신뢰할 수 있는 출처의 플러그인만 설치하세요';
-
-  @override
-  String get pluginInstalling => '설치 중…';
-
-  @override
-  String get pluginYourServer => '설정한 서버';
-
-  @override
-  String pluginCanAccessHosts(String hosts) {
-    return '$hosts 접근 가능';
-  }
-
-  @override
-  String pluginCanAccessHostsMore(String hosts, int count) {
-    return '$hosts 외 총 $count개 접근 가능';
-  }
-
-  @override
-  String get pluginOnlyYourServer => '설정에서 지정한 서버에만 접근';
-
-  @override
-  String pluginAndYourServer(String hosts) {
-    return '$hosts 및 설정에서 지정한 서버';
-  }
-
-  @override
-  String get pluginAnyProgram => '임의의 로컬 프로그램';
-
-  @override
-  String get officialJellyfinDesc => 'Jellyfin 서버에 연결';
-
-  @override
-  String get officialPlexDesc => 'Plex Media Server에 연결';
-
-  @override
-  String get officialSubsonicDesc => 'Navidrome 등 Subsonic 서버에 연결';
-
-  @override
-  String get officialEmbyDesc => 'Emby 서버에 연결';
-
-  @override
-  String get officialLastfmDesc => '들은 곡을 Last.fm에 기록';
-
-  @override
-  String get officialListenbrainzDesc => '들은 곡을 ListenBrainz나 자체 호스팅 서버에 기록';
-
-  @override
-  String get officialDiscordDesc => '듣고 있는 곡을 Discord에 표시';
-
-  @override
-  String get officialWebdavDesc =>
-      'NAS, Nextcloud, OpenList 등 WebDAV 서버의 음악 재생';
-
-  @override
-  String get capSuggest => '검색 제안';
-
-  @override
-  String get capLyrics => '가사';
-
-  @override
-  String get capPlaylist => '플레이리스트';
-
-  @override
-  String get capEditPlaylist => '플레이리스트 편집';
-
-  @override
-  String get capFavorites => '즐겨찾기';
-
-  @override
-  String get capAlbum => '앨범';
-
-  @override
-  String get capArtist => '아티스트';
-
-  @override
-  String get capRadio => '라디오';
-
-  @override
-  String get capSimilar => '비슷한 곡 추천';
-
-  @override
-  String get capHistory => '재생 기록';
-
-  @override
-  String get capScrobble => '스크로블';
-
-  @override
-  String get capPlaybackStatus => '재생 상태';
-
-  @override
-  String get capDislike => '관심 없음';
-
-  @override
-  String get capTrackMenu => '곡 메뉴';
-
-  @override
-  String get mcpPortRangeError => '포트 번호는 1024 ~ 65535 사이여야 합니다';
-
-  @override
-  String mcpPortUpdated(int port) {
-    return '포트가 $port(으)로 업데이트되었습니다';
-  }
-
-  @override
-  String mcpCopiedLabel(String label) {
-    return '$label 복사됨';
-  }
-
-  @override
-  String mcpRunning(String url) {
-    return '실행 중 · $url';
-  }
-
-  @override
-  String get mcpStopped => '중지됨';
-
-  @override
-  String get mcpEnableLocal => '로컬 MCP 서버 활성화';
-
-  @override
-  String get mcpEnableHint => '127.0.0.1에서만 수신하며 외부 AI 클라이언트가 재생과 검색을 제어합니다';
-
-  @override
-  String mcpSessions(int count) {
-    return '$count개 세션';
-  }
-
-  @override
-  String get mcpListenPort => '수신 포트';
-
-  @override
-  String get mcpPortHint => '기본값 18888 (Streamable HTTP)';
-
-  @override
-  String get mcpLazyMode => 'MCP 지연 로딩 모드';
-
-  @override
-  String mcpLazyHintOn(int core, int lazy) {
-    return '초기에 핵심 도구 $core개만 노출 + 필요 시 확장 도구 $lazy개 탐색';
-  }
-
-  @override
-  String mcpLazyHintOff(int total) {
-    return '현재 음악 소스가 지원하는 전체 $total개 도구를 모두 노출';
-  }
-
-  @override
-  String get mcpReadOnly => '읽기 전용 안전 모드';
-
-  @override
-  String get mcpReadOnlyHint => '플레이리스트 수정, 댓글 작성, 좋아요 등 쓰기 작업 차단';
-
-  @override
-  String get mcpAuthSection => '보안 인증';
-
-  @override
-  String get mcpRequireToken => 'Bearer Token 요구';
-
-  @override
-  String get mcpRequireTokenHint =>
-      '활성화 시 클라이언트는 Authorization: Bearer <token> 헤더를 포함해야 합니다';
-
-  @override
-  String get mcpHttpConfigTitle => '클라이언트 설정 (Streamable HTTP)';
-
-  @override
-  String get mcpHttpConfigDesc =>
-      'Antigravity, Cursor, Claude 등 HTTP MCP 지원 클라이언트용:';
-
-  @override
-  String get mcpCopyHttpConfig => 'HTTP 설정 복사';
-
-  @override
-  String get mcpHttpConfigLabel => 'Streamable HTTP 설정';
-
-  @override
-  String get mcpStdioConfigTitle => 'Stdio 브리지 설정 (자동 실행 지원)';
-
-  @override
-  String get mcpStdioConfigDesc =>
-      'stdio 전용 클라이언트용. 앱이 꺼져 있을 때 요청이 오면 자동으로 백그라운드에서 실행됩니다:';
-
-  @override
-  String get mcpCopyStdioConfig => 'Stdio 브리지 설정 복사';
-
-  @override
-  String get mcpStdioConfigLabel => 'Stdio 브리지 설정';
-
-  @override
-  String mcpPortStartFailed(int port, String error) {
-    return '포트 $port 시작 실패: $error';
   }
 
   @override
@@ -1384,11 +849,6 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String searchMcpQueueName(String query) {
-    return '검색: $query';
-  }
-
-  @override
   String get commentSortHot => '인기순';
 
   @override
@@ -1475,11 +935,6 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String pluginUiFrom(String name) {
-    return '$name에서';
-  }
-
-  @override
   String get signInQrFailed => 'QR 코드 생성 실패';
 
   @override
@@ -1550,16 +1005,6 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String timeDaysAgo(int count) {
     return '$count일 전';
-  }
-
-  @override
-  String timeMonthsAgo(int count) {
-    return '$count개월 전';
-  }
-
-  @override
-  String timeYearsAgo(int count) {
-    return '$count년 전';
   }
 
   @override
@@ -1727,158 +1172,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get toastPlaylistUnsaved => '저장 취소됨';
 
   @override
-  String pluginErrIdTaken(String id) {
-    return 'id $id이(가) 이미 사용 중입니다';
-  }
-
-  @override
-  String pluginErrMinAppVersion(String required, String current) {
-    return 'MingMusic $required 이상이 필요합니다 (현재: $current)';
-  }
-
-  @override
-  String get pluginErrEmptyLink => '링크를 입력하세요';
-
-  @override
-  String get pluginErrInvalidLink => '인식할 수 없는 링크입니다';
-
-  @override
-  String pluginErrDownloadNetwork(String error) {
-    return '다운로드 실패, 네트워크를 확인하세요: $error';
-  }
-
-  @override
-  String pluginErrRepoNotFound(String slug) {
-    return 'GitHub 저장소 $slug을(를) 찾을 수 없습니다';
-  }
-
-  @override
-  String pluginErrNoManifestInPath(String path) {
-    return '$path에 plugin.json이 없습니다';
-  }
-
-  @override
-  String get pluginErrNoManifestInLink => '이 링크에서 plugin.json을 찾을 수 없습니다';
-
-  @override
-  String pluginErrMissingEntry(String file) {
-    return '진입 파일 $file이(가) 없습니다';
-  }
-
-  @override
-  String pluginErrNotFoundUrl(String url) {
-    return '$url을(를) 찾을 수 없습니다';
-  }
-
-  @override
-  String get pluginErrGithubRateLimit =>
-      'GitHub가 요청을 일시 거부했습니다(요청 한도 초과). 나중에 다시 시도하세요';
-
-  @override
-  String pluginErrDownloadHttp(int code) {
-    return '다운로드 실패: HTTP $code';
-  }
-
-  @override
-  String get pluginErrTooLarge => '플러그인이 너무 큽니다 (50 MB 초과)';
-
-  @override
-  String get pluginErrInvalidZip => '다운로드한 파일이 유효한 .zip이 아닙니다';
-
-  @override
-  String pluginErrManifestJson(String error) {
-    return 'plugin.json이 유효한 JSON이 아닙니다: $error';
-  }
-
-  @override
-  String get pluginErrManifestObject => 'plugin.json은 객체여야 합니다';
-
-  @override
-  String pluginErrManifestPlayer(String value) {
-    return 'permissions.player에 지원하지 않는 값 \"$value\"이 있습니다. \"state\"와 \"lyrics\"만 지원합니다';
-  }
-
-  @override
-  String pluginErrManifestIdChars(String id) {
-    return 'id \"$id\"에는 소문자, 숫자 및 . _ -만 사용할 수 있습니다';
-  }
-
-  @override
-  String get pluginErrManifestIdLocal => 'id \"local\"은 예약어입니다';
-
-  @override
-  String get pluginErrManifestNoName => 'name이 없습니다';
-
-  @override
-  String pluginErrManifestMain(String file) {
-    return 'main \"$file\"은(는) 플러그인 폴더 내의 .js 파일이어야 합니다';
-  }
-
-  @override
-  String pluginErrManifestIcon(String file) {
-    return 'icon \"$file\"은(는) 플러그인 폴더 내의 png, jpg 또는 webp 파일이어야 합니다';
-  }
-
-  @override
-  String pluginErrStopped(String name) {
-    return '$name이(가) 중지되었습니다';
-  }
-
-  @override
-  String pluginErrNoManifestDir(String dir) {
-    return '$dir: plugin.json이 없습니다';
-  }
-
-  @override
-  String pluginErrMinVersionSimple(String name, String version) {
-    return '$name에는 MingMusic $version 이상이 필요합니다';
-  }
-
-  @override
-  String pluginErrProcessExited(String name) {
-    return '$name: 플러그인 프로세스가 예기치 않게 종료되었습니다';
-  }
-
-  @override
-  String pluginErrNotObject(String name, String op) {
-    return '$name.$op이(가) 객체를 반환하지 않았습니다';
-  }
-
-  @override
-  String pluginErrNotArray(String name, String op) {
-    return '$name.$op이(가) 배열을 반환하지 않았습니다';
-  }
-
-  @override
-  String pluginErrInvalidStreamUrl(String name) {
-    return '$name이(가) 잘못된 재생 URL을 반환했습니다';
-  }
-
-  @override
-  String pluginErrDuplicateId(String id) {
-    return '다른 플러그인과 id가 중복됩니다: $id';
-  }
-
-  @override
-  String pluginErrTimeoutDisabled(int seconds) {
-    return '플러그인이 $seconds초 이상 응답하지 않아 비활성화되었습니다';
-  }
-
-  @override
-  String get pluginErrOomDisabled => '플러그인 메모리가 부족하여 비활성화되었습니다';
-
-  @override
-  String get pluginErrLoadTimeout => '불러오기 시간 초과';
-
-  @override
-  String pluginErrOpTimeout(String op, int seconds) {
-    return '$op 시간 초과 ($seconds초)';
-  }
-
-  @override
-  String get pluginErrClosed => '플러그인이 종료되었습니다';
-
-  @override
   String sourceErrUnsupported(String name, String op) {
     return '$name에서 $op을(를) 지원하지 않습니다';
   }
@@ -1886,56 +1179,6 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String sourceErrNotFound(String source) {
     return '소스를 찾을 수 없습니다: $source';
-  }
-
-  @override
-  String get actionReplace => '교체';
-
-  @override
-  String pluginIdConflict(String name, String source) {
-    return '「$name」이(가) $source에서 이미 설치되어 있습니다. id는 같지만 출처가 다릅니다. 교체하면 해당 플러그인의 설정, 로그인 상태, 허용한 권한이 삭제됩니다.';
-  }
-
-  @override
-  String pluginIdConflictUnknown(String name) {
-    return '「$name」이(가) 같은 id로 이미 설치되어 있지만 같은 출처인지 확인할 수 없습니다. 교체하면 해당 플러그인의 설정, 로그인 상태, 허용한 권한이 삭제됩니다.';
-  }
-
-  @override
-  String get pluginCheckUpdate => '업데이트 확인';
-
-  @override
-  String pluginUpToDate(String name) {
-    return '「$name」은(는) 최신 버전입니다';
-  }
-
-  @override
-  String pluginUpdateFoundToast(String name, String version) {
-    return '「$name」을(를) $version(으)로 업데이트할 수 있습니다';
-  }
-
-  @override
-  String pluginUpdateCheckFailed(String error) {
-    return '업데이트를 확인하지 못했습니다: $error';
-  }
-
-  @override
-  String get pluginSectionUpdates => '업데이트';
-
-  @override
-  String get pluginAutoUpdate => '자동 업데이트';
-
-  @override
-  String get pluginAutoUpdateDetail =>
-      '새 버전을 백그라운드에서 설치합니다. 새 권한을 요청하는 버전은 직접 확인해야 합니다.';
-
-  @override
-  String get pluginAutoUpdateUnsupported =>
-      'GitHub에서 설치했거나 plugin.json에 GitHub 저장소가 지정된 플러그인만 지원합니다.';
-
-  @override
-  String pluginAutoUpdatedToast(String name, String version) {
-    return '「$name」을(를) $version(으)로 업데이트했습니다';
   }
 
   @override
@@ -2093,56 +1336,4 @@ class AppLocalizationsKo extends AppLocalizations {
   String shortcutConflictUsedBy(String action) {
     return '「$action」에서 사용 중';
   }
-
-  @override
-  String get pluginInstallFromZip => '.zip 파일에서 설치…';
-
-  @override
-  String get pluginLocalZip => '로컬 .zip';
-
-  @override
-  String get pluginSyncLocal => '로컬에서 동기화';
-
-  @override
-  String get actionSync => '동기화';
-
-  @override
-  String get pluginSyncing => '동기화 중…';
-
-  @override
-  String pluginSyncedToast(String name) {
-    return '“$name” 동기화됨';
-  }
-
-  @override
-  String get pluginLocalSourceMissingTitle => '로컬 폴더를 찾을 수 없음';
-
-  @override
-  String get pluginLocalSourceMissingMessage =>
-      '원본 폴더가 이동되었거나 읽을 수 없습니다. 새 폴더를 선택하세요.';
-
-  @override
-  String get pluginChooseFolder => '폴더 선택';
-
-  @override
-  String get pluginErrSyncSymlink =>
-      '심볼릭 링크 플러그인은 덮어쓰기 동기화를 지원하지 않습니다. 다시 불러오세요';
-
-  @override
-  String get pluginErrSyncOverlap => '원본 폴더가 설치된 플러그인 디렉터리와 겹칩니다';
-
-  @override
-  String pluginErrSyncIdMismatch(String expected, String actual) {
-    return '폴더의 플러그인 id가 $actual입니다($expected 필요)';
-  }
-
-  @override
-  String get pluginDiagnostics => '진단 로그';
-
-  @override
-  String get pluginDiagnosticsEmpty => '아직 진단 기록이 없습니다';
-
-  @override
-  String get pluginDiagnosticsEmptySub =>
-      '이 앱 세션의 콘솔 출력, 수명 주기 이벤트, 호출 결과가 여기에 표시됩니다';
 }

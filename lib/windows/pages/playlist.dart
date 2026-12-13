@@ -504,10 +504,10 @@ class _PlaylistPageState extends State<PlaylistPage> {
     final canDelete = own && (source?.can(Op.deletePlaylist) ?? false);
     return Stack(
       children: [
-        Positioned(left: 40, top: 20, child: BackBtn(onTap: app.back)),
+        Positioned(left: 40, top: 12, child: BackBtn(onTap: app.back)),
         Positioned(
           left: 40,
-          top: 84,
+          top: 76,
           child: FadeIn(
             dy: 20,
             child: _Panel(
@@ -529,7 +529,7 @@ class _PlaylistPageState extends State<PlaylistPage> {
         Positioned(
           left: 412,
           right: 40,
-          top: 84,
+          top: 76,
           bottom: 0,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

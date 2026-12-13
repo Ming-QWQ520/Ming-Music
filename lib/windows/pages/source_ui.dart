@@ -54,7 +54,7 @@ void useSource(AppState app, String id, String name) {
   showToast(L.sourceSwitchedTo(name));
 }
 
-/// 源图标：本地音乐用音符图标，内置源用随包资产 `assets/plugins/<id>.png`
+/// 源图标：本地音乐用音符图标，内置源用随包资产 `assets/sources/<id>.png`
 /// （资产缺失时回退到首字符圆标）。
 class SourceIcon extends StatelessWidget {
   const SourceIcon({
@@ -91,7 +91,7 @@ class SourceIcon extends StatelessWidget {
         color: P.raised,
       ),
       child: Image.asset(
-        'assets/plugins/$id.png',
+        'assets/sources/$id.png',
         width: size,
         height: size,
         fit: BoxFit.cover,

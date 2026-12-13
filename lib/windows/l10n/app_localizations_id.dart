@@ -28,9 +28,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get navSettings => 'Pengaturan';
 
   @override
-  String get navProfile => 'Profil';
-
-  @override
   String get actionPlay => 'Putar';
 
   @override
@@ -109,21 +106,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get actionOpen => 'Buka';
 
   @override
-  String get actionSave => 'Simpan';
-
-  @override
-  String get actionSaving => 'Menyimpan…';
-
-  @override
-  String get actionDone => 'Selesai';
-
-  @override
-  String get actionApply => 'Terapkan';
-
-  @override
-  String get actionCopy => 'Salin';
-
-  @override
   String get actionReset => 'Reset';
 
   @override
@@ -151,27 +133,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get actionViewFullText => 'Baca selengkapnya';
 
   @override
-  String get actionShow => 'Tampilkan';
-
-  @override
-  String get actionHide => 'Sembunyikan';
-
-  @override
-  String get actionReload => 'Muat ulang';
-
-  @override
-  String get actionInstall => 'Pasang';
-
-  @override
-  String get actionUpdate => 'Perbarui';
-
-  @override
-  String get actionUninstall => 'Copot';
-
-  @override
-  String get actionEnable => 'Aktifkan';
-
-  @override
   String get actionSignIn => 'Masuk';
 
   @override
@@ -179,9 +140,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get actionManageSources => 'Kelola sumber';
-
-  @override
-  String get actionManagePlugins => 'Kelola plugin';
 
   @override
   String get actionGoSearch => 'Ke Pencarian';
@@ -205,30 +163,13 @@ class AppLocalizationsId extends AppLocalizations {
   String get stateSigningIn => 'Sedang masuk…';
 
   @override
-  String get stateSigningInShort => 'Masuk…';
-
-  @override
   String get stateSignedIn => 'Sudah masuk';
 
   @override
   String get stateNotSignedIn => 'Belum masuk';
 
   @override
-  String get stateNone => 'Tidak ada';
-
-  @override
-  String get statePleaseSelect => 'Pilih';
-
-  @override
   String get stateCopied => 'Disalin';
-
-  @override
-  String get stateSaved => 'Tersimpan';
-
-  @override
-  String stateSaveFailed(String error) {
-    return 'Gagal menyimpan: $error';
-  }
 
   @override
   String get miniShuffleOn => 'Acak: Aktif';
@@ -326,9 +267,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get shortcutGroupPlayback => 'Pemutaran';
 
   @override
-  String get shortcutGroupUi => 'Antarmuka';
-
-  @override
   String get shortcutGroupMediaKeys => 'Tombol media';
 
   @override
@@ -371,19 +309,8 @@ class AppLocalizationsId extends AppLocalizations {
   String get shortcutSwitchTab => 'Pindah tab bilah samping';
 
   @override
-  String get shortcutKeyRangeTo => 'hingga';
-
-  @override
   String get shortcutMediaKeysLabel =>
       'Tombol media keyboard & tombol headphone';
-
-  @override
-  String get shortcutTypingHintMac =>
-      'Saat mengetik, hanya ⌘F dan Esc yang aktif';
-
-  @override
-  String get shortcutTypingHintOther =>
-      'Saat mengetik, hanya Ctrl+F dan Esc yang aktif';
 
   @override
   String get menuBarSettings => 'Pengaturan…';
@@ -417,9 +344,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get settingsShortcuts => 'Pintasan';
-
-  @override
-  String get settingsPlugins => 'Plugin';
 
   @override
   String get settingsAbout => 'Tentang';
@@ -490,9 +414,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get aboutAutoCheck => 'Periksa pembaruan otomatis';
 
   @override
-  String get aboutAnalytics => 'Kirim statistik penggunaan anonim';
-
-  @override
   String get aboutSourceAndFeedback => 'Kode sumber & masukan';
 
   @override
@@ -522,15 +443,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get updaterCheckFailed => 'Gagal memeriksa pembaruan';
-
-  @override
-  String storageClearTitle(String size) {
-    return 'Bersihkan cache $size?';
-  }
-
-  @override
-  String get storageClearMessage =>
-      'Cache API, audio, dan gambar akan dihapus\ndan diambil ulang saat diperlukan.';
 
   @override
   String storageCleared(String size) {
@@ -638,9 +550,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get sourceOpenInFileManager => 'Buka di pengelola file';
 
   @override
-  String get sourceShowInFileManager => 'Tampilkan di pengelola file';
-
-  @override
   String get sourceStopScanningFolder => 'Berhenti memindai folder ini';
 
   @override
@@ -682,472 +591,8 @@ class AppLocalizationsId extends AppLocalizations {
   String get sourceNotFound => 'Sumber musik tidak ditemukan';
 
   @override
-  String pluginsLoadedToast(int count) {
-    return '$count plugin dimuat';
-  }
-
-  @override
-  String get pluginFind => 'Cari plugin';
-
-  @override
-  String get pluginInstallTitle => 'Pasang plugin';
-
-  @override
-  String get pluginTabInstalled => 'Terpasang';
-
-  @override
-  String get pluginTabOfficial => 'Resmi';
-
-  @override
-  String get pluginOpenDir => 'Buka folder plugin';
-
-  @override
-  String get pluginThirdPartyHint =>
-      'Plugin pihak ketiga dikelola oleh pembuatnya masing-masing';
-
-  @override
-  String get pluginDevDocs => 'Dokumentasi plugin ›';
-
-  @override
-  String get pluginComingSoon => 'Segera hadir';
-
-  @override
-  String get pluginInstallFromLink => 'Pasang dari tautan';
-
-  @override
-  String get pluginInstallFromLinkHint =>
-      'Repositori GitHub, Release, atau .zip';
-
-  @override
-  String pluginUninstallTitle(String name) {
-    return 'Copot \"$name\"?';
-  }
-
-  @override
-  String get pluginUninstallMessage =>
-      'Pengaturan dan data masuk plugin akan ikut dihapus';
-
-  @override
-  String pluginUninstalled(String name) {
-    return '\"$name\" dicopot';
-  }
-
-  @override
-  String pluginUpdateAvailable(String version) {
-    return 'Pembaruan tersedia: $version';
-  }
-
-  @override
-  String pluginNeedSetting(String field) {
-    return 'Perlu mengisi $field';
-  }
-
-  @override
   String pluginSignedInAs(String name) {
     return 'Masuk sebagai $name';
-  }
-
-  @override
-  String pluginDisabledToast(String name) {
-    return '\"$name\" dinonaktifkan';
-  }
-
-  @override
-  String pluginEnabledToast(String name) {
-    return '\"$name\" diaktifkan';
-  }
-
-  @override
-  String get pluginHasUpdate => 'Ada pembaruan';
-
-  @override
-  String get pluginSignInAccount => 'Masuk akun';
-
-  @override
-  String get pluginSettingsEllipsis => 'Pengaturan plugin…';
-
-  @override
-  String get pluginDisable => 'Nonaktifkan plugin';
-
-  @override
-  String get pluginReload => 'Muat ulang plugin';
-
-  @override
-  String get pluginUninstallEllipsis => 'Copot plugin…';
-
-  @override
-  String get pluginDeleteEllipsis => 'Hapus plugin…';
-
-  @override
-  String get pluginDisabledBadge => 'Nonaktif';
-
-  @override
-  String get pluginNotLoadedBadge => 'Tidak dimuat';
-
-  @override
-  String get pluginNotLoadedStatus => 'Plugin gagal dimuat';
-
-  @override
-  String get pluginEmptyTitle => 'Belum ada plugin terpasang';
-
-  @override
-  String get pluginEmptyHint => 'Mendukung tautan GitHub';
-
-  @override
-  String get pluginSettingsTitle => 'Pengaturan plugin';
-
-  @override
-  String get pluginTestConnection => 'Uji koneksi';
-
-  @override
-  String get pluginTesting => 'Menguji…';
-
-  @override
-  String get pluginTestOk => 'Terhubung';
-
-  @override
-  String get pluginSectionAccount => 'Akun';
-
-  @override
-  String get pluginSectionCapabilities => 'Kemampuan';
-
-  @override
-  String get pluginSectionPermissions => 'Izin';
-
-  @override
-  String get pluginDisabledHint =>
-      'Plugin nonaktif. Aktifkan untuk menggunakan';
-
-  @override
-  String get pluginUninstallBtn => 'Copot plugin';
-
-  @override
-  String get pluginSignInSyncHint =>
-      'Masuk untuk menyinkronkan favorit dan playlist';
-
-  @override
-  String get pluginGetIt => 'Dapatkan ›';
-
-  @override
-  String pluginUpdatedToast(String name) {
-    return '\"$name\" diperbarui';
-  }
-
-  @override
-  String pluginInstalledToast(String name) {
-    return '\"$name\" terpasang';
-  }
-
-  @override
-  String pluginInstallFailed(String error) {
-    return 'Gagal memasang: $error';
-  }
-
-  @override
-  String get pluginInstallPrompt =>
-      'Tempel URL repositori GitHub\natau tautan unduhan plugin';
-
-  @override
-  String get pluginInstallPlaceholder => 'github.com/pemilik/repo';
-
-  @override
-  String get pluginInstallSupportHint =>
-      'Mendukung repositori GitHub, Release, plugin.json, dan tautan .zip';
-
-  @override
-  String get pluginReading => 'Membaca…';
-
-  @override
-  String get pluginNextStep => 'Berikutnya';
-
-  @override
-  String get pluginInstallFromLocal => 'Pasang dari folder lokal…';
-
-  @override
-  String pluginPublishedAgo(String ago) {
-    return ', dirilis $ago';
-  }
-
-  @override
-  String get pluginLocalFolder => 'Folder lokal';
-
-  @override
-  String get pluginLatestCode => 'Kode terbaru';
-
-  @override
-  String pluginInstalledVersion(String version) {
-    return 'Terpasang $version';
-  }
-
-  @override
-  String get pluginPermissionsNeeded => 'Izin yang diperlukan';
-
-  @override
-  String get pluginPermNoNetwork => 'Tanpa akses jaringan';
-
-  @override
-  String get pluginPermNoNetworkDetail => 'Tidak terhubung ke situs mana pun';
-
-  @override
-  String get pluginPermAnyWebsite => 'Situs web mana pun';
-
-  @override
-  String get pluginPermAnyWebsiteDetail =>
-      'Dapat terhubung ke situs web mana pun';
-
-  @override
-  String get pluginPermAnyWebsiteFull => 'Dapat mengakses situs web mana pun';
-
-  @override
-  String get pluginPermNetwork => 'Akses jaringan';
-
-  @override
-  String get pluginPermPlayerState => 'Baca status pemutaran';
-
-  @override
-  String get pluginPermPlayerStateDetail =>
-      'Dapat melihat lagu saat ini, status putar/jeda, dan posisi';
-
-  @override
-  String get pluginPermPlayerLyrics => 'Baca lirik saat ini';
-
-  @override
-  String get pluginPermPlayerLyricsDetail =>
-      'Dapat melihat lirik dan terjemahan lagu saat ini';
-
-  @override
-  String get pluginPermSignInDetail =>
-      'Membuka halaman masuk dan membaca cookie setelah masuk';
-
-  @override
-  String get pluginPermProcess => 'Jalankan program lokal';
-
-  @override
-  String get pluginPermProcessBadge => 'Perlu izin terpisah';
-
-  @override
-  String pluginPermProcessDetail(String programs) {
-    return '$programs. Nonaktif secara default; dapat diaktifkan di pengaturan plugin';
-  }
-
-  @override
-  String get pluginPermIpc => 'Hubungkan ke aplikasi lokal';
-
-  @override
-  String pluginPermIpcDetail(String names) {
-    return 'Berkomunikasi dengan aplikasi lain di komputer ini: $names';
-  }
-
-  @override
-  String get pluginPermStorage => 'Penyimpanan lokal';
-
-  @override
-  String get pluginPermStorageDetail =>
-      'Menyimpan pengaturan, status masuk, dan cache';
-
-  @override
-  String get pluginCapabilitiesProvided => 'Kemampuan yang disediakan';
-
-  @override
-  String get pluginTrustHint => 'Hanya pasang plugin dari sumber tepercaya';
-
-  @override
-  String get pluginInstalling => 'Memasang…';
-
-  @override
-  String get pluginYourServer => 'server yang Anda atur';
-
-  @override
-  String pluginCanAccessHosts(String hosts) {
-    return 'Mengakses $hosts';
-  }
-
-  @override
-  String pluginCanAccessHostsMore(String hosts, int count) {
-    return 'Mengakses $hosts dan total $count';
-  }
-
-  @override
-  String get pluginOnlyYourServer =>
-      'Hanya mengakses server yang diatur di pengaturan';
-
-  @override
-  String pluginAndYourServer(String hosts) {
-    return '$hosts, serta server yang diatur di pengaturan';
-  }
-
-  @override
-  String get pluginAnyProgram => 'Program lokal mana pun';
-
-  @override
-  String get officialJellyfinDesc => 'Hubungkan ke server Jellyfin';
-
-  @override
-  String get officialPlexDesc => 'Hubungkan ke Plex Media Server';
-
-  @override
-  String get officialSubsonicDesc =>
-      'Hubungkan ke Navidrome dan server Subsonic lainnya';
-
-  @override
-  String get officialEmbyDesc => 'Hubungkan ke server Emby';
-
-  @override
-  String get officialLastfmDesc => 'Catat lagu yang Anda dengarkan ke Last.fm';
-
-  @override
-  String get officialListenbrainzDesc =>
-      'Scrobble ke ListenBrainz atau server mandiri';
-
-  @override
-  String get officialDiscordDesc =>
-      'Tampilkan lagu yang sedang diputar di Discord';
-
-  @override
-  String get officialWebdavDesc =>
-      'Putar musik dari server WebDAV seperti NAS, Nextcloud, atau OpenList';
-
-  @override
-  String get capSuggest => 'Saran pencarian';
-
-  @override
-  String get capLyrics => 'Lirik';
-
-  @override
-  String get capPlaylist => 'Playlist';
-
-  @override
-  String get capEditPlaylist => 'Edit playlist';
-
-  @override
-  String get capFavorites => 'Favorit';
-
-  @override
-  String get capAlbum => 'Album';
-
-  @override
-  String get capArtist => 'Artis';
-
-  @override
-  String get capRadio => 'Radio';
-
-  @override
-  String get capSimilar => 'Serupa';
-
-  @override
-  String get capHistory => 'Riwayat';
-
-  @override
-  String get capScrobble => 'Scrobbling';
-
-  @override
-  String get capPlaybackStatus => 'Status pemutaran';
-
-  @override
-  String get capDislike => 'Tidak suka';
-
-  @override
-  String get capTrackMenu => 'Menu lagu';
-
-  @override
-  String get mcpPortRangeError => 'Port harus di antara 1024 dan 65535';
-
-  @override
-  String mcpPortUpdated(int port) {
-    return 'Port diperbarui ke $port';
-  }
-
-  @override
-  String mcpCopiedLabel(String label) {
-    return '$label disalin';
-  }
-
-  @override
-  String mcpRunning(String url) {
-    return 'Berjalan · $url';
-  }
-
-  @override
-  String get mcpStopped => 'Berhenti';
-
-  @override
-  String get mcpEnableLocal => 'Aktifkan server MCP lokal';
-
-  @override
-  String get mcpEnableHint =>
-      'Hanya mendengarkan di 127.0.0.1 agar klien AI eksternal dapat mengontrol pemutaran dan pencarian';
-
-  @override
-  String mcpSessions(int count) {
-    return '$count sesi';
-  }
-
-  @override
-  String get mcpListenPort => 'Port';
-
-  @override
-  String get mcpPortHint => 'Default 18888 (Streamable HTTP)';
-
-  @override
-  String get mcpLazyMode => 'Mode muat lambat MCP';
-
-  @override
-  String mcpLazyHintOn(int core, int lazy) {
-    return 'Awalnya mengekspos $core alat inti + $lazy alat tambahan sesuai permintaan';
-  }
-
-  @override
-  String mcpLazyHintOff(int total) {
-    return 'Mengekspos semua $total alat yang didukung oleh sumber saat ini';
-  }
-
-  @override
-  String get mcpReadOnly => 'Mode aman baca-saja';
-
-  @override
-  String get mcpReadOnlyHint =>
-      'Memblokir tindakan tulis seperti mengedit playlist, berkomentar, dan menyukai';
-
-  @override
-  String get mcpAuthSection => 'Autentikasi';
-
-  @override
-  String get mcpRequireToken => 'Wajibkan Bearer Token';
-
-  @override
-  String get mcpRequireTokenHint =>
-      'Klien harus menyertakan header Authorization: Bearer <token>';
-
-  @override
-  String get mcpHttpConfigTitle => 'Konfigurasi klien (Streamable HTTP)';
-
-  @override
-  String get mcpHttpConfigDesc =>
-      'Untuk klien HTTP MCP seperti Antigravity, Cursor, dan Claude:';
-
-  @override
-  String get mcpCopyHttpConfig => 'Salin konfigurasi HTTP';
-
-  @override
-  String get mcpHttpConfigLabel => 'Konfigurasi Streamable HTTP';
-
-  @override
-  String get mcpStdioConfigTitle =>
-      'Konfigurasi jembatan Stdio (bangun otomatis)';
-
-  @override
-  String get mcpStdioConfigDesc =>
-      'Untuk klien khusus stdio; otomatis membangunkan aplikasi di latar belakang jika belum berjalan:';
-
-  @override
-  String get mcpCopyStdioConfig => 'Salin konfigurasi Stdio';
-
-  @override
-  String get mcpStdioConfigLabel => 'Konfigurasi jembatan Stdio';
-
-  @override
-  String mcpPortStartFailed(int port, String error) {
-    return 'Gagal memulai di port $port: $error';
   }
 
   @override
@@ -1409,11 +854,6 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String searchMcpQueueName(String query) {
-    return 'Cari: $query';
-  }
-
-  @override
   String get commentSortHot => 'Populer';
 
   @override
@@ -1501,11 +941,6 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String pluginUiFrom(String name) {
-    return 'Dari $name';
-  }
-
-  @override
   String get signInQrFailed => 'Gagal membuat kode QR';
 
   @override
@@ -1580,16 +1015,6 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String timeDaysAgo(int count) {
     return '$count hari lalu';
-  }
-
-  @override
-  String timeMonthsAgo(int count) {
-    return '$count bln lalu';
-  }
-
-  @override
-  String timeYearsAgo(int count) {
-    return '$count thn lalu';
   }
 
   @override
@@ -1758,162 +1183,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get toastPlaylistUnsaved => 'Dihapus dari pustaka';
 
   @override
-  String pluginErrIdTaken(String id) {
-    return 'id $id sudah digunakan';
-  }
-
-  @override
-  String pluginErrMinAppVersion(String required, String current) {
-    return 'Memerlukan MingMusic $required atau lebih baru (saat ini: $current)';
-  }
-
-  @override
-  String get pluginErrEmptyLink => 'Masukkan tautan';
-
-  @override
-  String get pluginErrInvalidLink => 'Tautan tidak dikenali';
-
-  @override
-  String pluginErrDownloadNetwork(String error) {
-    return 'Unduhan gagal, periksa jaringan Anda: $error';
-  }
-
-  @override
-  String pluginErrRepoNotFound(String slug) {
-    return 'Repositori GitHub $slug tidak ditemukan';
-  }
-
-  @override
-  String pluginErrNoManifestInPath(String path) {
-    return 'plugin.json tidak ditemukan di $path';
-  }
-
-  @override
-  String get pluginErrNoManifestInLink =>
-      'plugin.json tidak ditemukan di tautan ini';
-
-  @override
-  String pluginErrMissingEntry(String file) {
-    return 'Plugin kehilangan file entri $file';
-  }
-
-  @override
-  String pluginErrNotFoundUrl(String url) {
-    return 'Tidak ditemukan: $url';
-  }
-
-  @override
-  String get pluginErrGithubRateLimit =>
-      'GitHub menolak permintaan sementara (batas laju). Coba lagi nanti';
-
-  @override
-  String pluginErrDownloadHttp(int code) {
-    return 'Unduhan gagal: HTTP $code';
-  }
-
-  @override
-  String get pluginErrTooLarge =>
-      'Ukuran plugin terlalu besar (melebihi 50 MB)';
-
-  @override
-  String get pluginErrInvalidZip =>
-      'File yang diunduh bukan arsip .zip yang valid';
-
-  @override
-  String pluginErrManifestJson(String error) {
-    return 'plugin.json bukan JSON yang valid: $error';
-  }
-
-  @override
-  String get pluginErrManifestObject => 'plugin.json harus berupa objek JSON';
-
-  @override
-  String pluginErrManifestPlayer(String value) {
-    return 'permissions.player berisi nilai tidak didukung \"$value\"; hanya \"state\" dan \"lyrics\" yang didukung';
-  }
-
-  @override
-  String pluginErrManifestIdChars(String id) {
-    return 'id \"$id\" hanya boleh berisi huruf kecil, angka, dan . _ -';
-  }
-
-  @override
-  String get pluginErrManifestIdLocal => 'id \"local\" sudah dicadangkan';
-
-  @override
-  String get pluginErrManifestNoName => 'Field name tidak ada';
-
-  @override
-  String pluginErrManifestMain(String file) {
-    return 'main \"$file\" harus berupa file .js di dalam folder plugin';
-  }
-
-  @override
-  String pluginErrManifestIcon(String file) {
-    return 'icon \"$file\" harus berupa file png, jpg, atau webp di dalam folder plugin';
-  }
-
-  @override
-  String pluginErrStopped(String name) {
-    return '$name berhenti';
-  }
-
-  @override
-  String pluginErrNoManifestDir(String dir) {
-    return '$dir: plugin.json tidak ditemukan';
-  }
-
-  @override
-  String pluginErrMinVersionSimple(String name, String version) {
-    return '$name memerlukan MingMusic $version atau lebih baru';
-  }
-
-  @override
-  String pluginErrProcessExited(String name) {
-    return '$name: proses plugin berhenti secara tak terduga';
-  }
-
-  @override
-  String pluginErrNotObject(String name, String op) {
-    return '$name.$op tidak mengembalikan objek';
-  }
-
-  @override
-  String pluginErrNotArray(String name, String op) {
-    return '$name.$op tidak mengembalikan array';
-  }
-
-  @override
-  String pluginErrInvalidStreamUrl(String name) {
-    return '$name mengembalikan URL streaming yang tidak valid';
-  }
-
-  @override
-  String pluginErrDuplicateId(String id) {
-    return 'id plugin duplikat: $id';
-  }
-
-  @override
-  String pluginErrTimeoutDisabled(int seconds) {
-    return 'Plugin tidak merespons selama $seconds detik dan dinonaktifkan';
-  }
-
-  @override
-  String get pluginErrOomDisabled =>
-      'Plugin kehabisan memori dan dinonaktifkan';
-
-  @override
-  String get pluginErrLoadTimeout => 'Waktu muat habis';
-
-  @override
-  String pluginErrOpTimeout(String op, int seconds) {
-    return '$op kehabisan waktu ($seconds detik)';
-  }
-
-  @override
-  String get pluginErrClosed => 'Plugin ditutup';
-
-  @override
   String sourceErrUnsupported(String name, String op) {
     return '$name tidak mendukung $op';
   }
@@ -1921,56 +1190,6 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String sourceErrNotFound(String source) {
     return 'Sumber tidak ditemukan: $source';
-  }
-
-  @override
-  String get actionReplace => 'Ganti';
-
-  @override
-  String pluginIdConflict(String name, String source) {
-    return '\"$name\" sudah terpasang dari $source, sumber berbeda dengan id yang sama. Menggantinya akan menghapus pengaturan, status masuk, dan izin yang telah diberikan.';
-  }
-
-  @override
-  String pluginIdConflictUnknown(String name) {
-    return '\"$name\" sudah terpasang dengan id yang sama, tetapi sumbernya tidak dapat dipastikan. Menggantinya akan menghapus pengaturan, status masuk, dan izin yang telah diberikan.';
-  }
-
-  @override
-  String get pluginCheckUpdate => 'Periksa pembaruan';
-
-  @override
-  String pluginUpToDate(String name) {
-    return '\"$name\" sudah versi terbaru';
-  }
-
-  @override
-  String pluginUpdateFoundToast(String name, String version) {
-    return '\"$name\" dapat diperbarui ke $version';
-  }
-
-  @override
-  String pluginUpdateCheckFailed(String error) {
-    return 'Gagal memeriksa pembaruan: $error';
-  }
-
-  @override
-  String get pluginSectionUpdates => 'Pembaruan';
-
-  @override
-  String get pluginAutoUpdate => 'Perbarui otomatis';
-
-  @override
-  String get pluginAutoUpdateDetail =>
-      'Memasang versi baru di latar belakang. Versi yang meminta izin baru tetap memerlukan konfirmasi Anda.';
-
-  @override
-  String get pluginAutoUpdateUnsupported =>
-      'Hanya tersedia untuk plugin yang dipasang dari GitHub atau mencantumkan repositori GitHub di plugin.json.';
-
-  @override
-  String pluginAutoUpdatedToast(String name, String version) {
-    return '\"$name\" diperbarui ke $version';
   }
 
   @override
@@ -2129,57 +1348,4 @@ class AppLocalizationsId extends AppLocalizations {
   String shortcutConflictUsedBy(String action) {
     return 'Digunakan oleh \"$action\"';
   }
-
-  @override
-  String get pluginInstallFromZip => 'Pasang dari .zip…';
-
-  @override
-  String get pluginLocalZip => '.zip lokal';
-
-  @override
-  String get pluginSyncLocal => 'Sinkronkan dari lokal';
-
-  @override
-  String get actionSync => 'Sinkronkan';
-
-  @override
-  String get pluginSyncing => 'Menyinkronkan…';
-
-  @override
-  String pluginSyncedToast(String name) {
-    return '\"$name\" disinkronkan';
-  }
-
-  @override
-  String get pluginLocalSourceMissingTitle => 'Folder lokal tidak ditemukan';
-
-  @override
-  String get pluginLocalSourceMissingMessage =>
-      'Folder asli telah dipindahkan atau tidak dapat diakses. Pilih folder baru untuk menyinkronkan.';
-
-  @override
-  String get pluginChooseFolder => 'Pilih folder';
-
-  @override
-  String get pluginErrSyncSymlink =>
-      'Plugin symlink tidak perlu ditimpa; cukup muat ulang plugin';
-
-  @override
-  String get pluginErrSyncOverlap =>
-      'Folder sumber tumpang tindih dengan direktori plugin terpasang';
-
-  @override
-  String pluginErrSyncIdMismatch(String expected, String actual) {
-    return 'Folder berisi plugin \"$actual\", seharusnya \"$expected\"';
-  }
-
-  @override
-  String get pluginDiagnostics => 'Diagnostik';
-
-  @override
-  String get pluginDiagnosticsEmpty => 'Belum ada catatan diagnostik';
-
-  @override
-  String get pluginDiagnosticsEmptySub =>
-      'Output konsol, peristiwa siklus hidup, dan hasil panggilan dari sesi ini akan muncul di sini';
 }

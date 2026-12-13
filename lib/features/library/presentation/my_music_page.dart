@@ -1247,11 +1247,7 @@ class _PlaylistRowTile extends StatelessWidget {
           color: theme.colorScheme.onSurfaceVariant,
         ),
       ),
-      trailing: Icon(
-        Icons.chevron_right_rounded,
-        size: 18,
-        color: theme.colorScheme.onSurfaceVariant,
-      ),
+      // 需求：收藏歌单列表项右侧「>」箭头移除（点击整行即进入）
       onTap: () => context.push(
         '/playlist/${playlist.id}?name=${Uri.encodeComponent(playlist.name)}',
         extra: PlaylistMeta(

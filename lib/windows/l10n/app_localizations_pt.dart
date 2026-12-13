@@ -28,9 +28,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get navSettings => 'Configurações';
 
   @override
-  String get navProfile => 'Perfil';
-
-  @override
   String get actionPlay => 'Tocar';
 
   @override
@@ -109,21 +106,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get actionOpen => 'Abrir';
 
   @override
-  String get actionSave => 'Salvar';
-
-  @override
-  String get actionSaving => 'Salvando…';
-
-  @override
-  String get actionDone => 'Concluir';
-
-  @override
-  String get actionApply => 'Aplicar';
-
-  @override
-  String get actionCopy => 'Copiar';
-
-  @override
   String get actionReset => 'Redefinir';
 
   @override
@@ -151,27 +133,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get actionViewFullText => 'Ler mais';
 
   @override
-  String get actionShow => 'Mostrar';
-
-  @override
-  String get actionHide => 'Ocultar';
-
-  @override
-  String get actionReload => 'Recarregar';
-
-  @override
-  String get actionInstall => 'Instalar';
-
-  @override
-  String get actionUpdate => 'Atualizar';
-
-  @override
-  String get actionUninstall => 'Desinstalar';
-
-  @override
-  String get actionEnable => 'Ativar';
-
-  @override
   String get actionSignIn => 'Entrar';
 
   @override
@@ -179,9 +140,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get actionManageSources => 'Gerenciar fontes';
-
-  @override
-  String get actionManagePlugins => 'Gerenciar plugins';
 
   @override
   String get actionGoSearch => 'Ir para Busca';
@@ -205,30 +163,13 @@ class AppLocalizationsPt extends AppLocalizations {
   String get stateSigningIn => 'Entrando…';
 
   @override
-  String get stateSigningInShort => 'Entrando…';
-
-  @override
   String get stateSignedIn => 'Conectado';
 
   @override
   String get stateNotSignedIn => 'Desconectado';
 
   @override
-  String get stateNone => 'Nenhum';
-
-  @override
-  String get statePleaseSelect => 'Selecionar';
-
-  @override
   String get stateCopied => 'Copiado';
-
-  @override
-  String get stateSaved => 'Salvo';
-
-  @override
-  String stateSaveFailed(String error) {
-    return 'Falha ao salvar: $error';
-  }
 
   @override
   String get miniShuffleOn => 'Aleatório: ativado';
@@ -326,9 +267,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get shortcutGroupPlayback => 'Reprodução';
 
   @override
-  String get shortcutGroupUi => 'Interface';
-
-  @override
   String get shortcutGroupMediaKeys => 'Teclas de mídia';
 
   @override
@@ -371,19 +309,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get shortcutSwitchTab => 'Alternar aba lateral';
 
   @override
-  String get shortcutKeyRangeTo => 'a';
-
-  @override
   String get shortcutMediaKeysLabel =>
       'Teclas de mídia do teclado e botões do fone';
-
-  @override
-  String get shortcutTypingHintMac =>
-      'Ao digitar, apenas ⌘F e Esc ficam ativos';
-
-  @override
-  String get shortcutTypingHintOther =>
-      'Ao digitar, apenas Ctrl+F e Esc ficam ativos';
 
   @override
   String get menuBarSettings => 'Configurações…';
@@ -417,9 +344,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get settingsShortcuts => 'Atalhos';
-
-  @override
-  String get settingsPlugins => 'Plugins';
 
   @override
   String get settingsAbout => 'Sobre';
@@ -490,9 +414,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get aboutAutoCheck => 'Verificar atualizações automaticamente';
 
   @override
-  String get aboutAnalytics => 'Enviar estatísticas anônimas de uso';
-
-  @override
   String get aboutSourceAndFeedback => 'Código-fonte e feedback';
 
   @override
@@ -522,15 +443,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get updaterCheckFailed => 'Falha ao verificar atualizações';
-
-  @override
-  String storageClearTitle(String size) {
-    return 'Limpar $size de cache?';
-  }
-
-  @override
-  String get storageClearMessage =>
-      'Os caches de API, áudio e imagens serão limpos\ne baixados novamente quando necessário.';
 
   @override
   String storageCleared(String size) {
@@ -638,9 +550,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get sourceOpenInFileManager => 'Abrir no gerenciador de arquivos';
 
   @override
-  String get sourceShowInFileManager => 'Mostrar no gerenciador de arquivos';
-
-  @override
   String get sourceStopScanningFolder => 'Parar de escanear esta pasta';
 
   @override
@@ -694,467 +603,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get sourceNotFound => 'Fonte de música não encontrada';
 
   @override
-  String pluginsLoadedToast(int count) {
-    return '$count plugins carregados';
-  }
-
-  @override
-  String get pluginFind => 'Encontrar plugins';
-
-  @override
-  String get pluginInstallTitle => 'Instalar plugin';
-
-  @override
-  String get pluginTabInstalled => 'Instalados';
-
-  @override
-  String get pluginTabOfficial => 'Oficiais';
-
-  @override
-  String get pluginOpenDir => 'Abrir pasta de plugins';
-
-  @override
-  String get pluginThirdPartyHint =>
-      'Plugins de terceiros são mantidos por seus respectivos autores';
-
-  @override
-  String get pluginDevDocs => 'Documentação de plugins ›';
-
-  @override
-  String get pluginComingSoon => 'Em breve';
-
-  @override
-  String get pluginInstallFromLink => 'Instalar por link';
-
-  @override
-  String get pluginInstallFromLinkHint => 'Repositório GitHub, Release ou .zip';
-
-  @override
-  String pluginUninstallTitle(String name) {
-    return 'Desinstalar \"$name\"?';
-  }
-
-  @override
-  String get pluginUninstallMessage =>
-      'As configurações e os dados de login do plugin serão apagados';
-
-  @override
-  String pluginUninstalled(String name) {
-    return '\"$name\" desinstalado';
-  }
-
-  @override
-  String pluginUpdateAvailable(String version) {
-    return 'Atualização disponível: $version';
-  }
-
-  @override
-  String pluginNeedSetting(String field) {
-    return 'Requer $field';
-  }
-
-  @override
   String pluginSignedInAs(String name) {
     return 'Conectado como $name';
-  }
-
-  @override
-  String pluginDisabledToast(String name) {
-    return '\"$name\" desativado';
-  }
-
-  @override
-  String pluginEnabledToast(String name) {
-    return '\"$name\" ativado';
-  }
-
-  @override
-  String get pluginHasUpdate => 'Atualizar';
-
-  @override
-  String get pluginSignInAccount => 'Entrar';
-
-  @override
-  String get pluginSettingsEllipsis => 'Configurações do plugin…';
-
-  @override
-  String get pluginDisable => 'Desativar plugin';
-
-  @override
-  String get pluginReload => 'Recarregar plugins';
-
-  @override
-  String get pluginUninstallEllipsis => 'Desinstalar plugin…';
-
-  @override
-  String get pluginDeleteEllipsis => 'Excluir plugin…';
-
-  @override
-  String get pluginDisabledBadge => 'Desativado';
-
-  @override
-  String get pluginNotLoadedBadge => 'Não carregado';
-
-  @override
-  String get pluginNotLoadedStatus => 'Falha ao carregar o plugin';
-
-  @override
-  String get pluginEmptyTitle => 'Nenhum plugin instalado';
-
-  @override
-  String get pluginEmptyHint => 'Instale via link do GitHub';
-
-  @override
-  String get pluginSettingsTitle => 'Configurações do plugin';
-
-  @override
-  String get pluginTestConnection => 'Testar conexão';
-
-  @override
-  String get pluginTesting => 'Testando…';
-
-  @override
-  String get pluginTestOk => 'Conectado';
-
-  @override
-  String get pluginSectionAccount => 'Conta';
-
-  @override
-  String get pluginSectionCapabilities => 'Recursos';
-
-  @override
-  String get pluginSectionPermissions => 'Permissões';
-
-  @override
-  String get pluginDisabledHint => 'Plugin desativado. Ative para usar';
-
-  @override
-  String get pluginUninstallBtn => 'Desinstalar plugin';
-
-  @override
-  String get pluginSignInSyncHint =>
-      'Entre para sincronizar favoritos e playlists';
-
-  @override
-  String get pluginGetIt => 'Obter ›';
-
-  @override
-  String pluginUpdatedToast(String name) {
-    return '\"$name\" atualizado';
-  }
-
-  @override
-  String pluginInstalledToast(String name) {
-    return '\"$name\" instalado';
-  }
-
-  @override
-  String pluginInstallFailed(String error) {
-    return 'Falha na instalação: $error';
-  }
-
-  @override
-  String get pluginInstallPrompt =>
-      'Cole o link de um repositório GitHub\nou o link de download do plugin';
-
-  @override
-  String get pluginInstallPlaceholder => 'github.com/autor/repositorio';
-
-  @override
-  String get pluginInstallSupportHint =>
-      'Compatível com repositórios GitHub, Releases, plugin.json e links .zip';
-
-  @override
-  String get pluginReading => 'Lendo…';
-
-  @override
-  String get pluginNextStep => 'Avançar';
-
-  @override
-  String get pluginInstallFromLocal => 'Instalar de pasta local…';
-
-  @override
-  String pluginPublishedAgo(String ago) {
-    return ', publicado $ago';
-  }
-
-  @override
-  String get pluginLocalFolder => 'Pasta local';
-
-  @override
-  String get pluginLatestCode => 'Código mais recente';
-
-  @override
-  String pluginInstalledVersion(String version) {
-    return 'Instalado $version';
-  }
-
-  @override
-  String get pluginPermissionsNeeded => 'Permissões necessárias';
-
-  @override
-  String get pluginPermNoNetwork => 'Sem acesso à rede';
-
-  @override
-  String get pluginPermNoNetworkDetail => 'Não se conecta a nenhum site';
-
-  @override
-  String get pluginPermAnyWebsite => 'Qualquer site';
-
-  @override
-  String get pluginPermAnyWebsiteDetail => 'Pode se conectar a qualquer site';
-
-  @override
-  String get pluginPermAnyWebsiteFull => 'Pode acessar qualquer site';
-
-  @override
-  String get pluginPermNetwork => 'Acesso à rede';
-
-  @override
-  String get pluginPermPlayerState => 'Ler estado de reprodução';
-
-  @override
-  String get pluginPermPlayerStateDetail =>
-      'Pode ver a faixa atual, estado tocar/pausar e progresso';
-
-  @override
-  String get pluginPermPlayerLyrics => 'Ler letra atual';
-
-  @override
-  String get pluginPermPlayerLyricsDetail =>
-      'Pode ver a letra e a tradução da faixa atual';
-
-  @override
-  String get pluginPermSignInDetail =>
-      'Abre uma página de login e lê os cookies após entrar';
-
-  @override
-  String get pluginPermProcess => 'Executar programas locais';
-
-  @override
-  String get pluginPermProcessBadge => 'Requer autorização';
-
-  @override
-  String pluginPermProcessDetail(String programs) {
-    return '$programs. Desativado por padrão; pode ser ativado nas configurações do plugin';
-  }
-
-  @override
-  String get pluginPermIpc => 'Conectar a apps locais';
-
-  @override
-  String pluginPermIpcDetail(String names) {
-    return 'Comunica-se com outros apps neste computador: $names';
-  }
-
-  @override
-  String get pluginPermStorage => 'Armazenamento local';
-
-  @override
-  String get pluginPermStorageDetail =>
-      'Armazena configurações, estado de login e cache';
-
-  @override
-  String get pluginCapabilitiesProvided => 'Recursos oferecidos';
-
-  @override
-  String get pluginTrustHint => 'Instale apenas plugins de fontes confiáveis';
-
-  @override
-  String get pluginInstalling => 'Instalando…';
-
-  @override
-  String get pluginYourServer => 'seu servidor configurado';
-
-  @override
-  String pluginCanAccessHosts(String hosts) {
-    return 'Acessa $hosts';
-  }
-
-  @override
-  String pluginCanAccessHostsMore(String hosts, int count) {
-    return 'Acessa $hosts e $count no total';
-  }
-
-  @override
-  String get pluginOnlyYourServer => 'Acessa apenas o servidor configurado';
-
-  @override
-  String pluginAndYourServer(String hosts) {
-    return '$hosts e o servidor configurado';
-  }
-
-  @override
-  String get pluginAnyProgram => 'Qualquer programa local';
-
-  @override
-  String get officialJellyfinDesc => 'Conecte-se a um servidor Jellyfin';
-
-  @override
-  String get officialPlexDesc => 'Conecte-se ao Plex Media Server';
-
-  @override
-  String get officialSubsonicDesc =>
-      'Conecte-se ao Navidrome e outros servidores Subsonic';
-
-  @override
-  String get officialEmbyDesc => 'Conecte-se a um servidor Emby';
-
-  @override
-  String get officialLastfmDesc => 'Registre o que você ouve no Last.fm';
-
-  @override
-  String get officialListenbrainzDesc =>
-      'Faça scrobble para o ListenBrainz ou servidor próprio';
-
-  @override
-  String get officialDiscordDesc => 'Mostre o que você está ouvindo no Discord';
-
-  @override
-  String get officialWebdavDesc =>
-      'Reproduza músicas de servidores WebDAV como NAS, Nextcloud ou OpenList';
-
-  @override
-  String get capSuggest => 'Sugestões';
-
-  @override
-  String get capLyrics => 'Letras';
-
-  @override
-  String get capPlaylist => 'Playlists';
-
-  @override
-  String get capEditPlaylist => 'Editar playlists';
-
-  @override
-  String get capFavorites => 'Favoritos';
-
-  @override
-  String get capAlbum => 'Álbuns';
-
-  @override
-  String get capArtist => 'Artistas';
-
-  @override
-  String get capRadio => 'Rádio';
-
-  @override
-  String get capSimilar => 'Semelhantes';
-
-  @override
-  String get capHistory => 'Histórico';
-
-  @override
-  String get capScrobble => 'Scrobbling';
-
-  @override
-  String get capPlaybackStatus => 'Status de reprodução';
-
-  @override
-  String get capDislike => 'Não gostei';
-
-  @override
-  String get capTrackMenu => 'Menu da faixa';
-
-  @override
-  String get mcpPortRangeError => 'A porta deve estar entre 1024 e 65535';
-
-  @override
-  String mcpPortUpdated(int port) {
-    return 'Porta atualizada para $port';
-  }
-
-  @override
-  String mcpCopiedLabel(String label) {
-    return '$label copiada';
-  }
-
-  @override
-  String mcpRunning(String url) {
-    return 'Em execução · $url';
-  }
-
-  @override
-  String get mcpStopped => 'Parado';
-
-  @override
-  String get mcpEnableLocal => 'Ativar servidor MCP local';
-
-  @override
-  String get mcpEnableHint =>
-      'Escuta apenas em 127.0.0.1 para clientes de IA externos controlarem reprodução e busca';
-
-  @override
-  String mcpSessions(int count) {
-    return '$count sessões';
-  }
-
-  @override
-  String get mcpListenPort => 'Porta';
-
-  @override
-  String get mcpPortHint => 'Padrão 18888 (Streamable HTTP)';
-
-  @override
-  String get mcpLazyMode => 'Modo de carregamento sob demanda MCP';
-
-  @override
-  String mcpLazyHintOn(int core, int lazy) {
-    return 'Expõe inicialmente $core ferramentas principais + $lazy ferramentas estendidas sob demanda';
-  }
-
-  @override
-  String mcpLazyHintOff(int total) {
-    return 'Expõe todas as $total ferramentas compatíveis com a fonte atual';
-  }
-
-  @override
-  String get mcpReadOnly => 'Modo seguro somente leitura';
-
-  @override
-  String get mcpReadOnlyHint =>
-      'Bloqueia ações de escrita como editar playlists, comentar e curtir';
-
-  @override
-  String get mcpAuthSection => 'Autenticação';
-
-  @override
-  String get mcpRequireToken => 'Exigir Bearer Token';
-
-  @override
-  String get mcpRequireTokenHint =>
-      'Os clientes devem enviar o cabeçalho Authorization: Bearer <token>';
-
-  @override
-  String get mcpHttpConfigTitle => 'Configuração do cliente (Streamable HTTP)';
-
-  @override
-  String get mcpHttpConfigDesc =>
-      'Para clientes HTTP MCP como Antigravity, Cursor e Claude:';
-
-  @override
-  String get mcpCopyHttpConfig => 'Copiar config. HTTP';
-
-  @override
-  String get mcpHttpConfigLabel => 'Configuração Streamable HTTP';
-
-  @override
-  String get mcpStdioConfigTitle =>
-      'Configuração de ponte Stdio (despertar automático)';
-
-  @override
-  String get mcpStdioConfigDesc =>
-      'Para clientes apenas stdio; inicia o app em segundo plano automaticamente se não estiver aberto:';
-
-  @override
-  String get mcpCopyStdioConfig => 'Copiar config. Stdio';
-
-  @override
-  String get mcpStdioConfigLabel => 'Configuração de ponte Stdio';
-
-  @override
-  String mcpPortStartFailed(int port, String error) {
-    return 'Falha ao iniciar na porta $port: $error';
   }
 
   @override
@@ -1418,11 +868,6 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String searchMcpQueueName(String query) {
-    return 'Busca: $query';
-  }
-
-  @override
   String get commentSortHot => 'Populares';
 
   @override
@@ -1510,11 +955,6 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String pluginUiFrom(String name) {
-    return 'De $name';
-  }
-
-  @override
   String get signInQrFailed => 'Falha ao gerar código QR';
 
   @override
@@ -1589,16 +1029,6 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String timeDaysAgo(int count) {
     return 'há $count d';
-  }
-
-  @override
-  String timeMonthsAgo(int count) {
-    return 'há $count meses';
-  }
-
-  @override
-  String timeYearsAgo(int count) {
-    return 'há $count anos';
   }
 
   @override
@@ -1771,160 +1201,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get toastPlaylistUnsaved => 'Removida da biblioteca';
 
   @override
-  String pluginErrIdTaken(String id) {
-    return 'id $id já está em uso';
-  }
-
-  @override
-  String pluginErrMinAppVersion(String required, String current) {
-    return 'Requer MingMusic $required ou superior (atual: $current)';
-  }
-
-  @override
-  String get pluginErrEmptyLink => 'Insira um link';
-
-  @override
-  String get pluginErrInvalidLink => 'Link não reconhecido';
-
-  @override
-  String pluginErrDownloadNetwork(String error) {
-    return 'Falha no download, verifique sua rede: $error';
-  }
-
-  @override
-  String pluginErrRepoNotFound(String slug) {
-    return 'Repositório GitHub $slug não encontrado';
-  }
-
-  @override
-  String pluginErrNoManifestInPath(String path) {
-    return 'plugin.json não encontrado em $path';
-  }
-
-  @override
-  String get pluginErrNoManifestInLink =>
-      'plugin.json não encontrado neste link';
-
-  @override
-  String pluginErrMissingEntry(String file) {
-    return 'O plugin não tem o arquivo de entrada $file';
-  }
-
-  @override
-  String pluginErrNotFoundUrl(String url) {
-    return 'Não encontrado: $url';
-  }
-
-  @override
-  String get pluginErrGithubRateLimit =>
-      'O GitHub recusou a solicitação temporariamente (limite de taxa). Tente novamente mais tarde';
-
-  @override
-  String pluginErrDownloadHttp(int code) {
-    return 'Falha no download: HTTP $code';
-  }
-
-  @override
-  String get pluginErrTooLarge => 'O plugin é muito grande (excede 50 MB)';
-
-  @override
-  String get pluginErrInvalidZip => 'O arquivo baixado não é um .zip válido';
-
-  @override
-  String pluginErrManifestJson(String error) {
-    return 'plugin.json não é um JSON válido: $error';
-  }
-
-  @override
-  String get pluginErrManifestObject => 'plugin.json deve ser um objeto JSON';
-
-  @override
-  String pluginErrManifestPlayer(String value) {
-    return 'permissions.player contém valor não suportado \"$value\"; apenas \"state\" e \"lyrics\" são suportados';
-  }
-
-  @override
-  String pluginErrManifestIdChars(String id) {
-    return 'id \"$id\" só pode conter letras minúsculas, dígitos e . _ -';
-  }
-
-  @override
-  String get pluginErrManifestIdLocal => 'id \"local\" é reservado';
-
-  @override
-  String get pluginErrManifestNoName => 'Campo name ausente';
-
-  @override
-  String pluginErrManifestMain(String file) {
-    return 'main \"$file\" deve ser um arquivo .js dentro da pasta do plugin';
-  }
-
-  @override
-  String pluginErrManifestIcon(String file) {
-    return 'icon \"$file\" deve ser um arquivo png, jpg ou webp dentro da pasta do plugin';
-  }
-
-  @override
-  String pluginErrStopped(String name) {
-    return '$name parou';
-  }
-
-  @override
-  String pluginErrNoManifestDir(String dir) {
-    return '$dir: plugin.json ausente';
-  }
-
-  @override
-  String pluginErrMinVersionSimple(String name, String version) {
-    return '$name requer MingMusic $version ou superior';
-  }
-
-  @override
-  String pluginErrProcessExited(String name) {
-    return '$name: o processo do plugin foi encerrado inesperadamente';
-  }
-
-  @override
-  String pluginErrNotObject(String name, String op) {
-    return '$name.$op não retornou um objeto';
-  }
-
-  @override
-  String pluginErrNotArray(String name, String op) {
-    return '$name.$op não retornou uma lista';
-  }
-
-  @override
-  String pluginErrInvalidStreamUrl(String name) {
-    return '$name retornou um endereço de reprodução inválido';
-  }
-
-  @override
-  String pluginErrDuplicateId(String id) {
-    return 'id de plugin duplicado: $id';
-  }
-
-  @override
-  String pluginErrTimeoutDisabled(int seconds) {
-    return 'O plugin não respondeu em ${seconds}s e foi desativado';
-  }
-
-  @override
-  String get pluginErrOomDisabled =>
-      'O plugin ficou sem memória e foi desativado';
-
-  @override
-  String get pluginErrLoadTimeout => 'Tempo limite de carregamento excedido';
-
-  @override
-  String pluginErrOpTimeout(String op, int seconds) {
-    return '$op expirou (${seconds}s)';
-  }
-
-  @override
-  String get pluginErrClosed => 'Plugin fechado';
-
-  @override
   String sourceErrUnsupported(String name, String op) {
     return '$name não oferece suporte a $op';
   }
@@ -1932,56 +1208,6 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String sourceErrNotFound(String source) {
     return 'Fonte não encontrada: $source';
-  }
-
-  @override
-  String get actionReplace => 'Substituir';
-
-  @override
-  String pluginIdConflict(String name, String source) {
-    return '\"$name\" já está instalado de $source, uma fonte diferente com o mesmo id. Substituí-lo limpará suas configurações, login e permissões concedidas.';
-  }
-
-  @override
-  String pluginIdConflictUnknown(String name) {
-    return '\"$name\" já está instalado com o mesmo id, mas não é possível confirmar se vem da mesma fonte. Substituí-lo limpará suas configurações, login e permissões concedidas.';
-  }
-
-  @override
-  String get pluginCheckUpdate => 'Verificar atualizações';
-
-  @override
-  String pluginUpToDate(String name) {
-    return '\"$name\" já está atualizado';
-  }
-
-  @override
-  String pluginUpdateFoundToast(String name, String version) {
-    return '\"$name\" pode ser atualizado para $version';
-  }
-
-  @override
-  String pluginUpdateCheckFailed(String error) {
-    return 'Não foi possível verificar atualizações: $error';
-  }
-
-  @override
-  String get pluginSectionUpdates => 'Atualizações';
-
-  @override
-  String get pluginAutoUpdate => 'Atualizar automaticamente';
-
-  @override
-  String get pluginAutoUpdateDetail =>
-      'Instala novas versões em segundo plano. Versões que pedirem novas permissões ainda exigirão sua confirmação.';
-
-  @override
-  String get pluginAutoUpdateUnsupported =>
-      'Disponível apenas para plugins instalados do GitHub ou com repositório GitHub declarado em plugin.json.';
-
-  @override
-  String pluginAutoUpdatedToast(String name, String version) {
-    return '\"$name\" atualizado para $version';
   }
 
   @override
@@ -2140,57 +1366,4 @@ class AppLocalizationsPt extends AppLocalizations {
   String shortcutConflictUsedBy(String action) {
     return 'Usado por \"$action\"';
   }
-
-  @override
-  String get pluginInstallFromZip => 'Instalar de .zip…';
-
-  @override
-  String get pluginLocalZip => '.zip local';
-
-  @override
-  String get pluginSyncLocal => 'Sincronizar da pasta local';
-
-  @override
-  String get actionSync => 'Sincronizar';
-
-  @override
-  String get pluginSyncing => 'Sincronizando…';
-
-  @override
-  String pluginSyncedToast(String name) {
-    return '\"$name\" sincronizado';
-  }
-
-  @override
-  String get pluginLocalSourceMissingTitle => 'Pasta local não encontrada';
-
-  @override
-  String get pluginLocalSourceMissingMessage =>
-      'A pasta original foi movida ou não pode ser acessada. Escolha uma nova pasta para sincronizar.';
-
-  @override
-  String get pluginChooseFolder => 'Escolher pasta';
-
-  @override
-  String get pluginErrSyncSymlink =>
-      'Plugins em link simbólico não precisam ser sobrescritos; recarregue os plugins';
-
-  @override
-  String get pluginErrSyncOverlap =>
-      'A pasta de origem sobrepõe a pasta do plugin instalado';
-
-  @override
-  String pluginErrSyncIdMismatch(String expected, String actual) {
-    return 'A pasta contém o plugin \"$actual\", esperado \"$expected\"';
-  }
-
-  @override
-  String get pluginDiagnostics => 'Diagnóstico';
-
-  @override
-  String get pluginDiagnosticsEmpty => 'Nenhum registro de diagnóstico';
-
-  @override
-  String get pluginDiagnosticsEmptySub =>
-      'Saídas do console, eventos de ciclo de vida e resultados de chamadas desta sessão aparecerão aqui';
 }

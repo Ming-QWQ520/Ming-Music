@@ -28,9 +28,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get navSettings => '設定';
 
   @override
-  String get navProfile => 'プロフィール';
-
-  @override
   String get actionPlay => '再生';
 
   @override
@@ -109,21 +106,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get actionOpen => '開く';
 
   @override
-  String get actionSave => '保存';
-
-  @override
-  String get actionSaving => '保存中…';
-
-  @override
-  String get actionDone => '完了';
-
-  @override
-  String get actionApply => '適用';
-
-  @override
-  String get actionCopy => 'コピー';
-
-  @override
   String get actionReset => 'リセット';
 
   @override
@@ -151,27 +133,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get actionViewFullText => '全文を表示';
 
   @override
-  String get actionShow => '表示';
-
-  @override
-  String get actionHide => '非表示';
-
-  @override
-  String get actionReload => '再読み込み';
-
-  @override
-  String get actionInstall => 'インストール';
-
-  @override
-  String get actionUpdate => 'アップデート';
-
-  @override
-  String get actionUninstall => 'アンインストール';
-
-  @override
-  String get actionEnable => '有効化';
-
-  @override
   String get actionSignIn => 'ログイン';
 
   @override
@@ -179,9 +140,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get actionManageSources => '音楽ソースを管理';
-
-  @override
-  String get actionManagePlugins => 'プラグインを管理';
 
   @override
   String get actionGoSearch => '検索へ';
@@ -205,30 +163,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get stateSigningIn => 'ログイン中…';
 
   @override
-  String get stateSigningInShort => 'ログイン中…';
-
-  @override
   String get stateSignedIn => 'ログイン済み';
 
   @override
   String get stateNotSignedIn => '未ログイン';
 
   @override
-  String get stateNone => 'なし';
-
-  @override
-  String get statePleaseSelect => '選択してください';
-
-  @override
   String get stateCopied => 'コピーしました';
-
-  @override
-  String get stateSaved => '保存しました';
-
-  @override
-  String stateSaveFailed(String error) {
-    return '保存に失敗しました：$error';
-  }
 
   @override
   String get miniShuffleOn => 'シャッフル：オン';
@@ -326,9 +267,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get shortcutGroupPlayback => '再生';
 
   @override
-  String get shortcutGroupUi => 'インターフェース';
-
-  @override
   String get shortcutGroupMediaKeys => 'メディアキー';
 
   @override
@@ -371,16 +309,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get shortcutSwitchTab => 'サイドバーのタブを切替';
 
   @override
-  String get shortcutKeyRangeTo => '〜';
-
-  @override
   String get shortcutMediaKeysLabel => 'キーボードのメディアキーとイヤホンボタン';
-
-  @override
-  String get shortcutTypingHintMac => 'テキスト入力中は ⌘F と Esc のみ有効です';
-
-  @override
-  String get shortcutTypingHintOther => 'テキスト入力中は Ctrl+F と Esc のみ有効です';
 
   @override
   String get menuBarSettings => '設定…';
@@ -414,9 +343,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsShortcuts => 'ショートカット';
-
-  @override
-  String get settingsPlugins => 'プラグイン';
 
   @override
   String get settingsAbout => 'このアプリについて';
@@ -485,9 +411,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get aboutAutoCheck => 'アップデートを自動確認';
 
   @override
-  String get aboutAnalytics => '匿名の利用統計を送信';
-
-  @override
   String get aboutSourceAndFeedback => 'ソースコードとフィードバック';
 
   @override
@@ -517,14 +440,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get updaterCheckFailed => 'アップデートの確認に失敗しました';
-
-  @override
-  String storageClearTitle(String size) {
-    return '$size のキャッシュを消去しますか？';
-  }
-
-  @override
-  String get storageClearMessage => 'API・音声・画像のキャッシュがすべて消去され、\n必要時に再取得されます。';
 
   @override
   String storageCleared(String size) {
@@ -632,9 +547,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get sourceOpenInFileManager => 'ファイルマネージャーで開く';
 
   @override
-  String get sourceShowInFileManager => 'ファイルマネージャーで表示';
-
-  @override
   String get sourceStopScanningFolder => 'このフォルダのスキャンを停止';
 
   @override
@@ -676,455 +588,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get sourceNotFound => 'この音楽ソースが見つかりません';
 
   @override
-  String pluginsLoadedToast(int count) {
-    return '$count 個のプラグインを読み込みました';
-  }
-
-  @override
-  String get pluginFind => 'プラグインを探す';
-
-  @override
-  String get pluginInstallTitle => 'プラグインをインストール';
-
-  @override
-  String get pluginTabInstalled => 'インストール済み';
-
-  @override
-  String get pluginTabOfficial => '公式プラグイン';
-
-  @override
-  String get pluginOpenDir => 'プラグインフォルダを開く';
-
-  @override
-  String get pluginThirdPartyHint => '公式以外のプラグインは各作者によって保守されています';
-
-  @override
-  String get pluginDevDocs => 'プラグイン開発ドキュメント ›';
-
-  @override
-  String get pluginComingSoon => '近日公開';
-
-  @override
-  String get pluginInstallFromLink => 'リンクからインストール';
-
-  @override
-  String get pluginInstallFromLinkHint => 'GitHub リポジトリ、Release、または .zip';
-
-  @override
-  String pluginUninstallTitle(String name) {
-    return '「$name」をアンインストールしますか？';
-  }
-
-  @override
-  String get pluginUninstallMessage => 'プラグインの設定とログイン状態も削除されます';
-
-  @override
-  String pluginUninstalled(String name) {
-    return '「$name」をアンインストールしました';
-  }
-
-  @override
-  String pluginUpdateAvailable(String version) {
-    return '$version にアップデート可能';
-  }
-
-  @override
-  String pluginNeedSetting(String field) {
-    return '$field の設定が必要です';
-  }
-
-  @override
   String pluginSignedInAs(String name) {
     return '$name としてログイン中';
-  }
-
-  @override
-  String pluginDisabledToast(String name) {
-    return '「$name」を無効化しました';
-  }
-
-  @override
-  String pluginEnabledToast(String name) {
-    return '「$name」を有効化しました';
-  }
-
-  @override
-  String get pluginHasUpdate => '更新あり';
-
-  @override
-  String get pluginSignInAccount => 'アカウントにログイン';
-
-  @override
-  String get pluginSettingsEllipsis => 'プラグイン設定…';
-
-  @override
-  String get pluginDisable => 'プラグインを無効化';
-
-  @override
-  String get pluginReload => 'プラグインを再読み込み';
-
-  @override
-  String get pluginUninstallEllipsis => 'プラグインをアンインストール…';
-
-  @override
-  String get pluginDeleteEllipsis => 'プラグインを削除…';
-
-  @override
-  String get pluginDisabledBadge => '無効';
-
-  @override
-  String get pluginNotLoadedBadge => '未読み込み';
-
-  @override
-  String get pluginNotLoadedStatus => 'プラグインが読み込まれていません';
-
-  @override
-  String get pluginEmptyTitle => 'プラグインはまだありません';
-
-  @override
-  String get pluginEmptyHint => 'GitHub リンクに対応';
-
-  @override
-  String get pluginSettingsTitle => 'プラグイン設定';
-
-  @override
-  String get pluginTestConnection => '接続をテスト';
-
-  @override
-  String get pluginTesting => 'テスト中…';
-
-  @override
-  String get pluginTestOk => '接続できました';
-
-  @override
-  String get pluginSectionAccount => 'アカウント';
-
-  @override
-  String get pluginSectionCapabilities => '機能';
-
-  @override
-  String get pluginSectionPermissions => '権限';
-
-  @override
-  String get pluginDisabledHint => 'プラグインは無効です。有効にすると反映されます';
-
-  @override
-  String get pluginUninstallBtn => 'プラグインをアンインストール';
-
-  @override
-  String get pluginSignInSyncHint => 'ログインするとお気に入りやプレイリストを同期できます';
-
-  @override
-  String get pluginGetIt => '取得 ›';
-
-  @override
-  String pluginUpdatedToast(String name) {
-    return '「$name」をアップデートしました';
-  }
-
-  @override
-  String pluginInstalledToast(String name) {
-    return '「$name」をインストールしました';
-  }
-
-  @override
-  String pluginInstallFailed(String error) {
-    return 'インストール失敗：$error';
-  }
-
-  @override
-  String get pluginInstallPrompt =>
-      'GitHub リポジトリ URL、\nまたはプラグインのダウンロードリンクを貼り付け';
-
-  @override
-  String get pluginInstallPlaceholder => 'github.com/owner/repo';
-
-  @override
-  String get pluginInstallSupportHint =>
-      'GitHub リポジトリ、Release、plugin.json、.zip リンクに対応';
-
-  @override
-  String get pluginReading => '読み込み中…';
-
-  @override
-  String get pluginNextStep => '次へ';
-
-  @override
-  String get pluginInstallFromLocal => 'ローカルフォルダからインストール…';
-
-  @override
-  String pluginPublishedAgo(String ago) {
-    return '、$agoに公開';
-  }
-
-  @override
-  String get pluginLocalFolder => 'ローカルフォルダ';
-
-  @override
-  String get pluginLatestCode => '最新コード';
-
-  @override
-  String pluginInstalledVersion(String version) {
-    return 'インストール済み $version';
-  }
-
-  @override
-  String get pluginPermissionsNeeded => '必要な権限';
-
-  @override
-  String get pluginPermNoNetwork => 'ネットワークアクセスなし';
-
-  @override
-  String get pluginPermNoNetworkDetail => 'どのウェブサイトにも接続しません';
-
-  @override
-  String get pluginPermAnyWebsite => '任意のウェブサイトにアクセス';
-
-  @override
-  String get pluginPermAnyWebsiteDetail => 'すべてのウェブサイトに接続可能';
-
-  @override
-  String get pluginPermAnyWebsiteFull => '任意のウェブサイトにアクセス可能';
-
-  @override
-  String get pluginPermNetwork => 'ネットワークアクセス';
-
-  @override
-  String get pluginPermPlayerState => '再生状態の読み取り';
-
-  @override
-  String get pluginPermPlayerStateDetail => '現在の曲、再生/一時停止状態、再生位置を確認できます';
-
-  @override
-  String get pluginPermPlayerLyrics => '現在の歌詞の読み取り';
-
-  @override
-  String get pluginPermPlayerLyricsDetail => '現在の曲の歌詞と翻訳を確認できます';
-
-  @override
-  String get pluginPermSignInDetail => 'ログインページを開き、ログイン後の Cookie を読み取ります';
-
-  @override
-  String get pluginPermProcess => 'ローカルプログラムの実行';
-
-  @override
-  String get pluginPermProcessBadge => '個別許可が必要';
-
-  @override
-  String pluginPermProcessDetail(String programs) {
-    return '$programs。デフォルトでオフ、プラグイン設定で有効化できます';
-  }
-
-  @override
-  String get pluginPermIpc => 'ローカルアプリに接続';
-
-  @override
-  String pluginPermIpcDetail(String names) {
-    return 'このコンピューター上の他のアプリと通信：$names';
-  }
-
-  @override
-  String get pluginPermStorage => 'データの保存';
-
-  @override
-  String get pluginPermStorageDetail => '設定、ログイン状態、キャッシュを保存します';
-
-  @override
-  String get pluginCapabilitiesProvided => '提供される機能';
-
-  @override
-  String get pluginTrustHint => '信頼できる提供元のプラグインのみインストールしてください';
-
-  @override
-  String get pluginInstalling => 'インストール中…';
-
-  @override
-  String get pluginYourServer => '設定したサーバー';
-
-  @override
-  String pluginCanAccessHosts(String hosts) {
-    return '$hosts にアクセス可能';
-  }
-
-  @override
-  String pluginCanAccessHostsMore(String hosts, int count) {
-    return '$hosts など計 $count 件にアクセス可能';
-  }
-
-  @override
-  String get pluginOnlyYourServer => '設定で指定したサーバーのみにアクセス';
-
-  @override
-  String pluginAndYourServer(String hosts) {
-    return '$hosts、および設定で指定したサーバー';
-  }
-
-  @override
-  String get pluginAnyProgram => '任意のローカルプログラム';
-
-  @override
-  String get officialJellyfinDesc => 'Jellyfin サーバーに接続';
-
-  @override
-  String get officialPlexDesc => 'Plex Media Server に接続';
-
-  @override
-  String get officialSubsonicDesc => 'Navidrome などの Subsonic サーバーに接続';
-
-  @override
-  String get officialEmbyDesc => 'Emby サーバーに接続';
-
-  @override
-  String get officialLastfmDesc => '再生した曲を Last.fm に記録';
-
-  @override
-  String get officialListenbrainzDesc => '再生した曲を ListenBrainz やセルフホストに記録';
-
-  @override
-  String get officialDiscordDesc => '聴いている曲を Discord に表示';
-
-  @override
-  String get officialWebdavDesc =>
-      'NAS、Nextcloud、OpenList などの WebDAV サーバーの音楽を再生';
-
-  @override
-  String get capSuggest => '検索候補';
-
-  @override
-  String get capLyrics => '歌詞';
-
-  @override
-  String get capPlaylist => 'プレイリスト';
-
-  @override
-  String get capEditPlaylist => 'プレイリスト編集';
-
-  @override
-  String get capFavorites => 'お気に入り';
-
-  @override
-  String get capAlbum => 'アルバム';
-
-  @override
-  String get capArtist => 'アーティスト';
-
-  @override
-  String get capRadio => 'ラジオ';
-
-  @override
-  String get capSimilar => '類似曲おすすめ';
-
-  @override
-  String get capHistory => '再生履歴';
-
-  @override
-  String get capScrobble => 'Scrobble';
-
-  @override
-  String get capPlaybackStatus => '再生状態';
-
-  @override
-  String get capDislike => '興味なし';
-
-  @override
-  String get capTrackMenu => '曲メニュー';
-
-  @override
-  String get mcpPortRangeError => 'ポート番号は 1024〜65535 の範囲で指定してください';
-
-  @override
-  String mcpPortUpdated(int port) {
-    return 'ポートを $port に更新しました';
-  }
-
-  @override
-  String mcpCopiedLabel(String label) {
-    return '$label をコピーしました';
-  }
-
-  @override
-  String mcpRunning(String url) {
-    return '稼働中 · $url';
-  }
-
-  @override
-  String get mcpStopped => '停止中';
-
-  @override
-  String get mcpEnableLocal => 'ローカル MCP サーバーを有効化';
-
-  @override
-  String get mcpEnableHint => '127.0.0.1 のみで待機し、外部 AI クライアントから再生や検索を操作可能にします';
-
-  @override
-  String mcpSessions(int count) {
-    return '$count セッション';
-  }
-
-  @override
-  String get mcpListenPort => '待機ポート';
-
-  @override
-  String get mcpPortHint => 'デフォルト 18888（Streamable HTTP）';
-
-  @override
-  String get mcpLazyMode => 'MCP 遅延読み込みモード';
-
-  @override
-  String mcpLazyHintOn(int core, int lazy) {
-    return '初期時は $core 個のコアツールのみ公開し、必要に応じ $lazy 個の拡張ツールを検出';
-  }
-
-  @override
-  String mcpLazyHintOff(int total) {
-    return '現在の音楽ソースが対応する全 $total 個のツールをすべて公開';
-  }
-
-  @override
-  String get mcpReadOnly => '読み取り専用セーフモード';
-
-  @override
-  String get mcpReadOnlyHint => 'プレイリスト編集、コメント投稿、いいね等の書き込み操作をブロック';
-
-  @override
-  String get mcpAuthSection => 'セキュリティ認証';
-
-  @override
-  String get mcpRequireToken => 'Bearer Token を要求';
-
-  @override
-  String get mcpRequireTokenHint =>
-      '有効にすると Authorization: Bearer <token> ヘッダーが必要になります';
-
-  @override
-  String get mcpHttpConfigTitle => 'クライアント設定（Streamable HTTP）';
-
-  @override
-  String get mcpHttpConfigDesc =>
-      'Antigravity、Cursor、Claude など HTTP MCP 対応クライアント向け：';
-
-  @override
-  String get mcpCopyHttpConfig => 'HTTP 設定をコピー';
-
-  @override
-  String get mcpHttpConfigLabel => 'Streamable HTTP 設定';
-
-  @override
-  String get mcpStdioConfigTitle => 'Stdio ブリッジ設定（自動起動対応）';
-
-  @override
-  String get mcpStdioConfigDesc =>
-      'stdio のみ対応のクライアント向け。リクエスト時にアプリ未起動ならバックグラウンドで自動起動します：';
-
-  @override
-  String get mcpCopyStdioConfig => 'Stdio ブリッジ設定をコピー';
-
-  @override
-  String get mcpStdioConfigLabel => 'Stdio ブリッジ設定';
-
-  @override
-  String mcpPortStartFailed(int port, String error) {
-    return 'ポート $port の起動に失敗しました：$error';
   }
 
   @override
@@ -1384,11 +849,6 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String searchMcpQueueName(String query) {
-    return '検索：$query';
-  }
-
-  @override
   String get commentSortHot => '人気順';
 
   @override
@@ -1475,11 +935,6 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String pluginUiFrom(String name) {
-    return '「$name」から';
-  }
-
-  @override
   String get signInQrFailed => 'QR コードの生成に失敗しました';
 
   @override
@@ -1550,16 +1005,6 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String timeDaysAgo(int count) {
     return '$count 日前';
-  }
-
-  @override
-  String timeMonthsAgo(int count) {
-    return '$count か月前';
-  }
-
-  @override
-  String timeYearsAgo(int count) {
-    return '$count 年前';
   }
 
   @override
@@ -1727,158 +1172,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get toastPlaylistUnsaved => '保存を解除しました';
 
   @override
-  String pluginErrIdTaken(String id) {
-    return 'id $id は既に使用されています';
-  }
-
-  @override
-  String pluginErrMinAppVersion(String required, String current) {
-    return 'MingMusic $required 以降が必要です（現在：$current）';
-  }
-
-  @override
-  String get pluginErrEmptyLink => 'リンクを入力してください';
-
-  @override
-  String get pluginErrInvalidLink => 'リンクを認識できません';
-
-  @override
-  String pluginErrDownloadNetwork(String error) {
-    return 'ダウンロード失敗。ネットワークを確認してください：$error';
-  }
-
-  @override
-  String pluginErrRepoNotFound(String slug) {
-    return 'GitHub リポジトリ $slug が見つかりません';
-  }
-
-  @override
-  String pluginErrNoManifestInPath(String path) {
-    return '$path に plugin.json がありません';
-  }
-
-  @override
-  String get pluginErrNoManifestInLink => 'このリンクに plugin.json が見つかりませんでした';
-
-  @override
-  String pluginErrMissingEntry(String file) {
-    return 'エントリーファイル $file が見つかりません';
-  }
-
-  @override
-  String pluginErrNotFoundUrl(String url) {
-    return '$url が見つかりません';
-  }
-
-  @override
-  String get pluginErrGithubRateLimit =>
-      'GitHub がリクエストを一時拒否しました（アクセス制限）。しばらくしてから再試行してください';
-
-  @override
-  String pluginErrDownloadHttp(int code) {
-    return 'ダウンロード失敗：HTTP $code';
-  }
-
-  @override
-  String get pluginErrTooLarge => 'プラグインが大きすぎます（50 MB 超過）';
-
-  @override
-  String get pluginErrInvalidZip => 'ダウンロードしたファイルは有効な .zip ではありません';
-
-  @override
-  String pluginErrManifestJson(String error) {
-    return 'plugin.json が正しい JSON ではありません：$error';
-  }
-
-  @override
-  String get pluginErrManifestObject => 'plugin.json はオブジェクトである必要があります';
-
-  @override
-  String pluginErrManifestPlayer(String value) {
-    return 'permissions.player に未対応の値 \"$value\" があります。\"state\" と \"lyrics\" のみ使用できます';
-  }
-
-  @override
-  String pluginErrManifestIdChars(String id) {
-    return 'id \"$id\" には小文字英数字と . _ - のみ使用できます';
-  }
-
-  @override
-  String get pluginErrManifestIdLocal => 'id \"local\" は予約されています';
-
-  @override
-  String get pluginErrManifestNoName => 'name がありません';
-
-  @override
-  String pluginErrManifestMain(String file) {
-    return 'main \"$file\" はプラグインフォルダ内の .js ファイルである必要があります';
-  }
-
-  @override
-  String pluginErrManifestIcon(String file) {
-    return 'icon \"$file\" はプラグインフォルダ内の png / jpg / webp ファイルである必要があります';
-  }
-
-  @override
-  String pluginErrStopped(String name) {
-    return '$name は停止しました';
-  }
-
-  @override
-  String pluginErrNoManifestDir(String dir) {
-    return '$dir：plugin.json がありません';
-  }
-
-  @override
-  String pluginErrMinVersionSimple(String name, String version) {
-    return '$name には MingMusic $version 以降が必要です';
-  }
-
-  @override
-  String pluginErrProcessExited(String name) {
-    return '$name：プラグインプロセスが予期せず終了しました';
-  }
-
-  @override
-  String pluginErrNotObject(String name, String op) {
-    return '$name.$op の戻り値がオブジェクトではありません';
-  }
-
-  @override
-  String pluginErrNotArray(String name, String op) {
-    return '$name.$op の戻り値が配列ではありません';
-  }
-
-  @override
-  String pluginErrInvalidStreamUrl(String name) {
-    return '$name が無効な再生 URL を返しました';
-  }
-
-  @override
-  String pluginErrDuplicateId(String id) {
-    return '他のプラグインと id が重複しています：$id';
-  }
-
-  @override
-  String pluginErrTimeoutDisabled(int seconds) {
-    return 'プラグインが $seconds 秒以上応答しないため無効化しました';
-  }
-
-  @override
-  String get pluginErrOomDisabled => 'プラグインのメモリが不足したため無効化しました';
-
-  @override
-  String get pluginErrLoadTimeout => '読み込みがタイムアウトしました';
-
-  @override
-  String pluginErrOpTimeout(String op, int seconds) {
-    return '$op がタイムアウトしました（$seconds 秒）';
-  }
-
-  @override
-  String get pluginErrClosed => 'プラグインは終了しています';
-
-  @override
   String sourceErrUnsupported(String name, String op) {
     return '$name は $op に対応していません';
   }
@@ -1886,56 +1179,6 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String sourceErrNotFound(String source) {
     return 'ソースが見つかりません：$source';
-  }
-
-  @override
-  String get actionReplace => '置き換え';
-
-  @override
-  String pluginIdConflict(String name, String source) {
-    return '「$name」は $source からインストール済みで、id は同じですが入手元が異なります。置き換えると、その設定・ログイン状態・許可した権限は消去されます。';
-  }
-
-  @override
-  String pluginIdConflictUnknown(String name) {
-    return '「$name」は同じ id でインストール済みですが、同じ入手元か確認できません。置き換えると、その設定・ログイン状態・許可した権限は消去されます。';
-  }
-
-  @override
-  String get pluginCheckUpdate => 'アップデートを確認';
-
-  @override
-  String pluginUpToDate(String name) {
-    return '「$name」は最新です';
-  }
-
-  @override
-  String pluginUpdateFoundToast(String name, String version) {
-    return '「$name」を $version にアップデートできます';
-  }
-
-  @override
-  String pluginUpdateCheckFailed(String error) {
-    return 'アップデートを確認できませんでした：$error';
-  }
-
-  @override
-  String get pluginSectionUpdates => 'アップデート';
-
-  @override
-  String get pluginAutoUpdate => '自動アップデート';
-
-  @override
-  String get pluginAutoUpdateDetail =>
-      '新しいバージョンをバックグラウンドでインストールします。新しい権限を求めるバージョンは手動で確認が必要です。';
-
-  @override
-  String get pluginAutoUpdateUnsupported =>
-      'GitHub からインストールされたプラグイン、または plugin.json に GitHub リポジトリが記載されたプラグインのみ対応しています。';
-
-  @override
-  String pluginAutoUpdatedToast(String name, String version) {
-    return '「$name」を $version にアップデートしました';
   }
 
   @override
@@ -2093,55 +1336,4 @@ class AppLocalizationsJa extends AppLocalizations {
   String shortcutConflictUsedBy(String action) {
     return '「$action」で使用中';
   }
-
-  @override
-  String get pluginInstallFromZip => '.zip ファイルからインストール…';
-
-  @override
-  String get pluginLocalZip => 'ローカル .zip';
-
-  @override
-  String get pluginSyncLocal => 'ローカルから同期';
-
-  @override
-  String get actionSync => '同期';
-
-  @override
-  String get pluginSyncing => '同期中…';
-
-  @override
-  String pluginSyncedToast(String name) {
-    return '「$name」を同期しました';
-  }
-
-  @override
-  String get pluginLocalSourceMissingTitle => 'ローカルフォルダが見つかりません';
-
-  @override
-  String get pluginLocalSourceMissingMessage =>
-      '元のフォルダが移動されたか読み取れません。新しいフォルダを選択してください。';
-
-  @override
-  String get pluginChooseFolder => 'フォルダを選択';
-
-  @override
-  String get pluginErrSyncSymlink => 'シンボリックリンクのプラグインは上書き同期できません。再読み込みしてください';
-
-  @override
-  String get pluginErrSyncOverlap => 'ソースフォルダがインストール済みプラグインのディレクトリと重複しています';
-
-  @override
-  String pluginErrSyncIdMismatch(String expected, String actual) {
-    return 'フォルダ内のプラグイン id は $actual ですが、$expected が必要です';
-  }
-
-  @override
-  String get pluginDiagnostics => '診断ログ';
-
-  @override
-  String get pluginDiagnosticsEmpty => '診断記録はまだありません';
-
-  @override
-  String get pluginDiagnosticsEmptySub =>
-      'このアプリセッションのコンソール出力、ライフサイクルイベント、呼び出し結果がここに表示されます';
 }

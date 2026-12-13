@@ -51,10 +51,11 @@ Windows 端的诉求完全一致：
 | --- | --- | --- |
 | 源码并入主工程 | `lib/windows/` | YesPlayMusic 源码树直接存放于主工程 `lib/windows`（不再是独立工程），共享一份 pubspec / 依赖 / 测试与 CI |
 | 原生网易云音源 | `lib/windows/netease/` | 原内置「网易云源插件」的 Dart 原生实现（`netease_client.dart` 传输层 + `netease_mapping.dart` 协议映射 + `netease_source.dart` 全 op 面），对接 `musicapi.mingqwq.top`（NeteaseCloudMusicAPI Enhanced，与 Android 端同一部署、同一套端点、同样的 cookie 参数透传与 timestamp 防缓存语义） |
-| 插件系统 / MCP / 遥测移除 | `lib/windows/` | QuickJS 插件引擎、插件安装与诊断、MCP Server、GA4 遥测全部删除；`hook/build.dart` 只保留播放器所需的 mpv 回调保护 / WASAPI 采集 / 频谱 / 窗口几何原生库 |
+| 插件系统 / MCP / 遥测移除 | `lib/windows/`、`lib/windows/l10n/` | QuickJS 插件引擎、插件安装与诊断、MCP Server、GA4 遥测全部删除（含 17 语言 arb 中全部 plugin*/mcp*/能力徽章/匿名统计文案的孤儿键清理）；`hook/build.dart` 只保留播放器所需的 mpv 回调保护 / WASAPI 采集 / 频谱 / 窗口几何原生库 |
 | **MingMusic 品牌定制** | `lib/windows`、`windows/` 全域 | 产物 `ming_music.exe`、方法通道前缀 `ming_music/*`、数据目录 `%APPDATA%\MingMusic`、窗口 / 托盘 / 安装包显示名与图标 MingMusic；上游版权声明与许可证按 GPL-3.0 完整保留 |
-| 自绘标题栏紧凑化 | `lib/windows/shell.dart` | 拖拽条 72px → 44px，窗口按钮 46×32 → 40×28 |
+| 自绘标题栏紧凑化 | `lib/windows/shell.dart` | 拖拽条 72px → 44px → **36px**，窗口按钮 40×28 → **34×24**，各页标题带整体上移 8px（紧凑顶栏） |
 | 侧栏品牌图标 | `lib/windows/shell.dart` | YesPlayMusic 椭圆 logo → 本项目圆角 App 图标（`assets/icon/app_icon.png`，与 Android 端同图） |
+| 听歌打卡对齐 | `lib/windows/netease/netease_source.dart` | 补齐 Android 端同一 `/scrobble` 端点（听歌排行 + 最近播放同步）；资产目录 `assets/plugins/` → `assets/sources/`（去插件化） |
 | 更新源中性化 | `lib/windows/updater.dart` | 「检查更新」指向本仓库 Releases |
 | Windows 打包流水线 | `.github/workflows/windows_build.yml` | 单工程 analyze（0 error / 0 warning 闸门）+ 全量 test + 源码布局校验 + `flutter build windows --release` + 产物校验 |
 
@@ -135,9 +136,9 @@ Ming-Music/
 │   └── windows/                       # Windows 端 = YesPlayMusic 源码树（GPL-3.0）
 │       ├── netease/                   #   原生网易云音源（musicapi.mingqwq.top 直连）
 │       ├── music/, pages/, ui/        #   播放器 / 页面 / 组件（上游同源）
-│       ├── l10n/                      #   9 语言 arb + 生成文件
+│       ├── l10n/                      #   17 语言 arb + 生成文件
 │       └── ...
-├── assets/                            # 双端共享资产：icon / icons / fonts / plugins 图标
+├── assets/                            # 双端共享资产：icon / icons / fonts / sources 音源图标
 ├── test/                              # 全部单元测试（Android + Windows 端）
 ├── integration_test/                   # Windows 端 e2e
 ├── docs/yesplaymusic/                 # 上游版权文档（LICENSE / THIRD_PARTY_NOTICES 等）

@@ -5,10 +5,10 @@
 // queue logic. Only the playback engine is swapped for FakePlaybackEngine,
 // so nothing touches libmpv, the sound card, the network or any account.
 //
-// Deliberately NOT started: global shortcuts, MediaSession, the updater,
-// analytics and MCP. In main() those live in _MingMusicState.initState and
-// are app-process singletons; the e2e tree leaves them unattached instead of
-// muting them, which is why no E2E dart-define is needed.
+// Deliberately NOT started: global shortcuts, MediaSession and the updater.
+// In main() those live in _MingMusicState.initState and are app-process
+// singletons; the e2e tree leaves them unattached instead of muting them,
+// which is why no E2E dart-define is needed.
 //
 // Why not testWidgets: on macOS the desktop embedder enables the platform
 // semantics handle whenever an accessibility client probes the window, at a
@@ -169,8 +169,8 @@ class _E2EAppState extends State<E2EApp> {
     super.initState();
     // In-app shortcuts (⌘[ back, ⌘] forward, Space play/pause…) are pure
     // Dart and part of the shipped UI behavior, so the e2e app attaches them
-    // like _MingMusicState does. Global hotkeys/MediaSession/Updater/MCP
-    // stay off: they are process-level integrations, not UI behavior.
+    // like _MingMusicState does. Global hotkeys/MediaSession/Updater stay
+    // off: they are process-level integrations, not UI behavior.
     _keys.attach();
   }
 

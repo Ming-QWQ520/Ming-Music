@@ -6,9 +6,10 @@
 ///    切换中显示加载圈；长按封面全屏查看 + 保存；
 ///  - 封面 Hero 与 Mini 播放条同 tag —— 路由转场时无缝放大，配合背景模糊渐入；
 ///  - 方形封面：播放时保持尺寸，暂停时明显缩小；固定 106% 缩放（第十九批）；
-///  - 封面页⇄歌词页切换：Overlay + **RectTween** 封面飞行动画（420ms）——
-///    第十九批根治 Tween&lt;Rect&gt; 每帧 NoSuchMethodError 崩溃（实证日志
-///    连续 190 次 BuildError）；
+///  - 封面页⇄歌词页切换（第四十批）：双层常驻交叉淡入 —— 封面层永不重挂载
+///    （暂停缩放与布局位置跨切换保持），歌词层懒挂载后常驻；切换仅做
+///    透明度交叉过渡（playerPageFlip 时长），无 RectTween 飞行/归位计算；
+///    两模式底部浮层首行高度统一，避免测量回填引发归位跳动；
 ///  - 信息区（第十九批回退）：歌名/歌手/喜欢/评论回到**封面下方**的底部
 ///    浮层（第十八批曾上移至顶部，按用户反馈回退至上一轮样式）；
 ///    歌名过长平滑跑马灯；移除按键上方数量角标；
@@ -579,6 +580,11 @@ class _PlayerStackLayoutState extends ConsumerState<_PlayerStackLayout> {
   /// 底部浮层实测高度（初值给常见机型的估算值，首帧后校正）
   double _overlayHeight = 252;
 
+  /// 各模式（false=封面 / true=歌词）实测浮层高度缓存。
+  /// 需求：封面⇄歌词切换不再回填新值 —— 两模式取最大值后固定，
+  /// 归位零跳动（根治「切回封面后二次移动」残跳）。
+  final Map<bool, double> _modeHeights = <bool, double>{};
+
   final GlobalKey _overlayKey = GlobalKey();
 
   /// 需求（第四十批）：歌词层懒挂载 —— 首次切到歌词后**常驻**（保滚动/
@@ -590,8 +596,17 @@ class _PlayerStackLayoutState extends ConsumerState<_PlayerStackLayout> {
       if (!mounted) return;
       final BuildContext? ctx = _overlayKey.currentContext;
       final double? h = ctx?.size?.height;
-      if (h != null && h > 0 && (h - _overlayHeight).abs() > 0.5) {
-        setState(() => _overlayHeight = h);
+      if (h == null || h <= 0) return;
+      final double? prev = _modeHeights[widget.showLyrics];
+      if (prev != null && (h - prev).abs() <= 0.5) return;
+      _modeHeights[widget.showLyrics] = h;
+      // 两模式取较大者：任一模式下浮层都不会被遮挡，且切换不再变值
+      double target = 0;
+      for (final double v in _modeHeights.values) {
+        if (v > target) target = v;
+      }
+      if ((target - _overlayHeight).abs() > 0.5) {
+        setState(() => _overlayHeight = target);
       }
     });
   }
@@ -1757,9 +1772,11 @@ class _LyricsModeBottomBarState extends ConsumerState<_LyricsModeBottomBar> {
     final Color tint = Colors.white.withValues(alpha: 0.78);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 2, 12, 0),
+      // 需求：与封面模式 _InfoSection（约 69px）同高包络 —— 两模式底部浮层
+      // 总高度一致，切换后 _measureOverlay 不回填新值，封面归位零跳动。
+      padding: const EdgeInsets.fromLTRB(20, 3, 12, 12),
       child: SizedBox(
-        height: 44,
+        height: 54,
         child: Row(
           children: <Widget>[
             // 需求（第三十六批）：歌词设置键 =「圆形边框 + 横向三点」；

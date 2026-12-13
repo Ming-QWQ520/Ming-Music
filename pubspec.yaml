@@ -126,8 +126,8 @@ flutter:
     - assets/icons/png/24/
     - assets/icons/png/20/
     - assets/icons/png/16/
-    # Windows 端内置音乐源图标（网易云音乐）
-    - assets/plugins/
+    # Windows 端内置音乐源图标（网易云音乐，非插件，随包内置）
+    - assets/sources/
 
   fonts:
     # Windows 端（YesPlayMusic 移植）排版字体

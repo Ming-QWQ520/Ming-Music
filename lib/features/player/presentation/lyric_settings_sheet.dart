@@ -1,8 +1,8 @@
-/// 歌词设置抽屉（需求第三十六批）：
+/// 歌词设置抽屉（需求第三十六批；第四十二批补齐）：
 ///
 /// 播放页底部功能条「设置」键弹出 —— 一个抽屉包含播放页自定义面板中
 /// **歌词的全部设置**，并优化 UI 位置与排版：
-///  - 顶部：标题 + 恢复默认 + 关闭；
+///  - 顶部：标题 + 恢复默认（仅重置歌词相关字段，resetLyrics）+ 关闭；
 ///  - 分组卡片式排版（排版 / 效果 / 逐字颜色 / 歌词页），行内
 ///    「标签左 + 控件右」，滑杆满宽带数值徽标；
 ///  - 设置项与播放页自定义「歌词」页完全同源（同一 provider，
@@ -10,7 +10,7 @@
 ///    排版：字号 / 行间距 / 对齐 / 显示翻译副行 / 时刻保持居中；
 ///    效果：非活跃行淡出 / 非活跃行模糊 / 高亮已播放歌词；
 ///    逐字颜色：已唱颜色 / 未唱颜色；
-///    歌词页：顶部信息条开关。
+///    歌词页：顶部信息条开关 / 封面歌词（关闭/一行/两行）。
 library;
 
 import 'package:flutter/material.dart';
@@ -59,7 +59,9 @@ class LyricSettingsSheet extends ConsumerWidget {
                 const Spacer(),
                 TextButton(
                   onPressed: () {
-                    ref.read(npSettingsProvider.notifier).reset();
+                    // 需求：仅重置歌词相关设置（不再连带重置显示模式/
+                    // 背景与播放条形状等播放页其它自定义项）
+                    ref.read(npSettingsProvider.notifier).resetLyrics();
                   },
                   child: const Text(
                     '恢复默认',
@@ -194,6 +196,20 @@ class _LyricSettingsList extends ConsumerWidget {
               value: cfg.showLyricsHeader,
               onChanged: (bool v) =>
                   ref.read(npSettingsProvider.notifier).setShowLyricsHeader(v),
+            ),
+            // 需求（第四十二批）：补齐「封面歌词」——播放页自定义「封面」页
+            // 中的歌词预览设置同样属于歌词设置，抽屉内一并可调
+            _PickerTile<NpCoverLyricsMode>(
+              label: '封面歌词',
+              groups: const <(NpCoverLyricsMode, String)>[
+                (NpCoverLyricsMode.none, '关闭'),
+                (NpCoverLyricsMode.one, '一行'),
+                (NpCoverLyricsMode.two, '两行'),
+              ],
+              value: cfg.coverLyrics,
+              onChanged: (NpCoverLyricsMode v) => ref
+                  .read(npSettingsProvider.notifier)
+                  .setCoverLyrics(v),
             ),
           ],
         ),
