@@ -51,7 +51,11 @@ jobs:
         run: flutter test
 
       - name: Build release APK (split per ABI)
-        run: flutter build apk --release --split-per-abi
+        # 第四十五批补：专用 Android 入口（不 import lib/windows）——
+        # Android gen_snapshot 对 @Native 注解中 dart:ffi 类型存在
+        # 「Class with illegal cid, full-aot」崩溃（四 ABI 全灭 SIGABRT -6，
+        # 实证 49089826498/82f2655）。Windows 端代码本就不进移动端运行时。
+        run: flutter build apk --release --split-per-abi -t lib/main_android.dart
 
       # 回归闸门：2026-10 黑屏事故——AGP 9 默认开启 R8 minify，会裁掉
       # shared_preferences 2.5.x JNI 直连路径的 suspend 方法
