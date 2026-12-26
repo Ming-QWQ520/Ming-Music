@@ -9,6 +9,9 @@ Windows 端：**YesPlayMusic 3.1.1 源码构建，品牌定制为 MingMusic**（
 
 </div>
 
+
+**MingMusic** — a cross-platform music player built from one Flutter codebase: Android (Flutter 3.50 · Riverpod · just_audio) and Windows (a customised YesPlayMusic build). NetEase Cloud Music first-class, with word-by-word lyrics and an immersive player page.
+
 ---
 
 ## 项目简介
